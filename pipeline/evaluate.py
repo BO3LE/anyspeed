@@ -340,7 +340,7 @@ def main() -> int:
 # What the paper itself reports (text of Sec. 5; its per-cell values are only plotted in Fig. 4).
 PAPER = {
     "reference": "G. Cortes-Sebastia, B. Martin, E. Molina, X. Serra, R. Hennequin, \"PeakNetFP: Peak-based Neural Audio Fingerprinting Robust to Extreme Time Stretching\", ISMIR 2025 (arXiv:2506.21086)",
-    "note": "The paper searches for the 500 test tracks hidden among 100,000 distractor tracks; our index holds the 500 tracks only. Our task is easier, so our numbers are not directly comparable and should be higher. The paper's per-cell values are only plotted (Fig. 4); the statements below are from its text.",
+    "note": "The paper searches for the 500 test tracks hidden among 100,000 distractor tracks; our index holds the 500 tracks only. Our task is easier, so our numbers are not directly comparable and should be higher. The paper's per-cell values are only plotted (Fig. 4); the statements quoted here are from its text.",
     "claims": [
         {"text": "PeakNetFP reaches over 98% top-1 hit rate for 10-second queries at stretch factors from 0.7 to 1.4.", "source": "Sec. 4.2"},
         {"text": "At extreme factors (below 0.7 and above 1.4) its performance decreases a bit but stays over 90%.", "source": "Sec. 4.2"},

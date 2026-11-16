@@ -1,5 +1,5 @@
 {
- "generated_at": "2026-11-16T17:18:21Z",
+ "generated_at": "2026-11-16T17:32:05Z",
  "dataset": {
   "name": "PeakNetFP time-stretched test set (Zenodo 10.5281/zenodo.15646861)",
   "tracks": 500,
@@ -1153,7 +1153,7 @@
  },
  "paper": {
   "reference": "G. Cortes-Sebastia, B. Martin, E. Molina, X. Serra, R. Hennequin, \"PeakNetFP: Peak-based Neural Audio Fingerprinting Robust to Extreme Time Stretching\", ISMIR 2025 (arXiv:2506.21086)",
-  "note": "The paper searches for the 500 test tracks hidden among 100,000 distractor tracks; our index holds the 500 tracks only. Our task is easier, so our numbers are not directly comparable and should be higher. The paper's per-cell values are only plotted (Fig. 4); the statements below are from its text.",
+  "note": "The paper searches for the 500 test tracks hidden among 100,000 distractor tracks; our index holds the 500 tracks only. Our task is easier, so our numbers are not directly comparable and should be higher. The paper's per-cell values are only plotted (Fig. 4); the statements quoted here are from its text.",
   "claims": [
    {
     "text": "PeakNetFP reaches over 98% top-1 hit rate for 10-second queries at stretch factors from 0.7 to 1.4.",

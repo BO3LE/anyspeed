@@ -113,6 +113,13 @@ All from [`RESULTS.md`](RESULTS.md) — 2,000 queries per cell, 10-second clips 
 - **Caveat to say out loud:** our database is the 500 test songs only; the paper hides them among 100,000 others, so its task is harder and our numbers are not directly comparable.
 - **Model size:** 169,296 parameters; fingerprint database for 4.17 hours of music: 2.6 MB.
 
+### A song that shows the effect cleanly
+
+Open <https://anyspeed.vercel.app/speed-lab?track=000134&speed=1.35> — "Street Music" by AWOL, already set
+to 1.35×. Checked on the live site: PeakNetFP names it and reads 1.35×, Classic finds nothing, and the
+15-speed sweep ends 15 / 15 for PeakNetFP against 6 / 15 for Classic (only 0.9×–1.1×). About one song in
+seven still survives Classic at 1.4×, so use this one rather than a random pick.
+
 ### Before you start
 
 1. Open <https://anyspeed.vercel.app> and run one identification a minute before presenting — the first request after a pause is slower.
