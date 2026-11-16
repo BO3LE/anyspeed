@@ -88,7 +88,7 @@ phone-sized and a laptop-sized screen.
 - `pipeline/robustness_check.py`: simulated microphone path (not in the paper).
 - Results served by the API and drawn by the dashboard.
 
-**Done when:** `eval.json` is generated and the dashboard shows it. 
+**Done when:** `eval.json` is generated and the dashboard shows it. ✔ (run on the paper's own stretched files)
 
 ## Phase 7 — AI logs
 

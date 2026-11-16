@@ -305,8 +305,9 @@ flowchart LR
 
 `pipeline/evaluate.py` follows Sec. 4 of the PeakNetFP paper:
 
-- database: the 500 test clips; queries: the same clips stretched with SoX
-  `tempo` at 15 factors (0.5 … 2); clip lengths 2, 3, 5, 6, 10 s;
+- database: the 500 test clips; queries: the paper's own published stretched
+  copies of those clips (SoX `tempo`, 15 factors from 0.5 to 2); clip lengths
+  2, 3, 5, 6, 10 s;
 - 2,000 queries per (speed, length) cell — 4 random excerpts per track;
 - both engines answer every query.
 
