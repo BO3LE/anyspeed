@@ -36,3 +36,22 @@ cd services/api && pytest -q
 cd apps/web && npm run dev                   # http://localhost:3000
 cd ai-logs && node collector/export.mjs      # refresh the AI log store from Claude Code transcripts
 ```
+
+## Deployments
+
+| What | URL | Vercel project (root) |
+|---|---|---|
+| Website | https://anyspeed.vercel.app | `anyspeed` (`apps/web`) |
+| API | https://anyspeed-api.vercel.app | `anyspeed-api` (`services/api`, Frankfurt) |
+| AI build log | https://anyspeed-ai-logs.vercel.app | `anyspeed-ai-logs` (`site`, in the logs repo) |
+
+- Pushing `main` redeploys the website and the API. `API_URL` is read by the website **at build time**.
+- Song previews live in the Vercel Blob store `anyspeed-previews`; the API gets their base URL from `AUDIO_BASE_URL`.
+- The AI log refreshes locally after every turn (hook in `.claude/settings.json`). To publish it: `cd ai-logs && npm run publish-logs`.
+
+## After changing an engine
+
+1. `python pipeline/build_index.py …` if fingerprints change.
+2. `python pipeline/evaluate.py …` — this also recalibrates the decision thresholds in `services/api/data/index_meta.json`.
+3. `python pipeline/make_results_md.py …` — regenerates `docs/RESULTS.md`; never type results by hand.
+4. `pytest -q` in `services/api`, then push.

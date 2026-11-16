@@ -41,7 +41,7 @@ which is generated from the result files.
 - [x] Speed Lab: pitch-preserving stretch 0.5×–2×, identify, 15-speed sweep.
 - [x] Evaluation dashboard, Library, History, About.
 - [x] Responsive (phone and laptop), keyboard accessible, reduced-motion aware.
-- [x] Deployed; checked end to end against the production API.
+- [x] Deployed; checked end to end on the live site in Chromium and WebKit (upload → identify; Speed Lab at 1.35× and the 15-speed sweep).
 
 ### Evaluation
 - [x] 15 speeds × 5 clip lengths × 2,000 queries, both engines (300,000 answers).
@@ -60,7 +60,7 @@ which is generated from the result files.
 
 | Item | Why it is not done | Effort |
 |---|---|---|
-| Real microphone test on phones and laptops (Chrome, Safari) | Needs physical devices; only simulated so far. Safari has not been run at all | 1–2 hours of testing |
+| Real microphone test on phones and laptops | Needs physical devices. Checked so far, in headless browsers against the live site: file upload and the Speed Lab pass in Chromium and in the Safari engine (WebKit, desktop and iPhone profile); the microphone path ran only with a synthetic audio source | 1–2 hours of testing |
 | Evaluation on the paper's own pre-stretched files | 3.5 GB download on a slow connection; our queries are made with the same tool (SoX `tempo`) from the same clips | Download + 20 min run: `pipeline/evaluate.py --stretch-dir …` |
 | Shared history across devices | Needs a small Redis store (Upstash) connected to the API project; the code path exists and is tested with a fake | 10 minutes once the store is added |
 | Team names in the contribution table | Only the team can fill this in | `docs/PRESENTATION.md` |
