@@ -1,0 +1,237 @@
+{
+ "tracks": 150,
+ "clip_s": 10,
+ "decision": {
+  "classic_threshold": 17.0,
+  "peaknet": {
+   "threshold": 0.579,
+   "margin": 0.11,
+   "floor": 0.408
+  }
+ },
+ "note": "Simulated signal paths, not real recordings. 'unknown' = the same clip with its own track hidden from the index, i.e. a song that is not in the library; ideally 0.",
+ "speeds": {
+  "1": {
+   "clean": {
+    "classic_top1": 1.0,
+    "classic_found": 1.0,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 1.0,
+    "peaknet_found": 1.0,
+    "peaknet_unknown_accept": 0.013333333333333334,
+    "peaknet_median_score": 0.922
+   },
+   "noise 20 dB": {
+    "classic_top1": 1.0,
+    "classic_found": 1.0,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 1.0,
+    "peaknet_found": 1.0,
+    "peaknet_unknown_accept": 0.006666666666666667,
+    "peaknet_median_score": 0.913
+   },
+   "noise 10 dB": {
+    "classic_top1": 1.0,
+    "classic_found": 1.0,
+    "classic_unknown_accept": 0.013333333333333334,
+    "peaknet_top1": 0.9866666666666667,
+    "peaknet_found": 0.9733333333333334,
+    "peaknet_unknown_accept": 0.02666666666666667,
+    "peaknet_median_score": 0.864
+   },
+   "noise 5 dB": {
+    "classic_top1": 1.0,
+    "classic_found": 1.0,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 0.94,
+    "peaknet_found": 0.92,
+    "peaknet_unknown_accept": 0.02,
+    "peaknet_median_score": 0.792
+   },
+   "noise 0 dB": {
+    "classic_top1": 0.9933333333333333,
+    "classic_found": 0.9866666666666667,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 0.7733333333333333,
+    "peaknet_found": 0.6666666666666666,
+    "peaknet_unknown_accept": 0.013333333333333334,
+    "peaknet_median_score": 0.615
+   },
+   "room": {
+    "classic_top1": 1.0,
+    "classic_found": 1.0,
+    "classic_unknown_accept": 0.013333333333333334,
+    "peaknet_top1": 0.96,
+    "peaknet_found": 0.9,
+    "peaknet_unknown_accept": 0.02,
+    "peaknet_median_score": 0.648
+   },
+   "speaker": {
+    "classic_top1": 1.0,
+    "classic_found": 1.0,
+    "classic_unknown_accept": 0.006666666666666667,
+    "peaknet_top1": 1.0,
+    "peaknet_found": 1.0,
+    "peaknet_unknown_accept": 0.02,
+    "peaknet_median_score": 0.813
+   },
+   "mic (speaker + room + noise 15 dB)": {
+    "classic_top1": 1.0,
+    "classic_found": 1.0,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 0.9133333333333333,
+    "peaknet_found": 0.7666666666666667,
+    "peaknet_unknown_accept": 0.0,
+    "peaknet_median_score": 0.613
+   }
+  },
+  "1.2": {
+   "clean": {
+    "classic_top1": 0.9933333333333333,
+    "classic_found": 0.6,
+    "classic_unknown_accept": 0.006666666666666667,
+    "peaknet_top1": 1.0,
+    "peaknet_found": 1.0,
+    "peaknet_unknown_accept": 0.02,
+    "peaknet_median_score": 0.879
+   },
+   "noise 20 dB": {
+    "classic_top1": 0.9866666666666667,
+    "classic_found": 0.56,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 1.0,
+    "peaknet_found": 1.0,
+    "peaknet_unknown_accept": 0.006666666666666667,
+    "peaknet_median_score": 0.87
+   },
+   "noise 10 dB": {
+    "classic_top1": 0.9733333333333334,
+    "classic_found": 0.4866666666666667,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 0.9933333333333333,
+    "peaknet_found": 0.9866666666666667,
+    "peaknet_unknown_accept": 0.02,
+    "peaknet_median_score": 0.838
+   },
+   "noise 5 dB": {
+    "classic_top1": 0.9333333333333333,
+    "classic_found": 0.4,
+    "classic_unknown_accept": 0.013333333333333334,
+    "peaknet_top1": 0.96,
+    "peaknet_found": 0.9266666666666666,
+    "peaknet_unknown_accept": 0.02,
+    "peaknet_median_score": 0.776
+   },
+   "noise 0 dB": {
+    "classic_top1": 0.8666666666666667,
+    "classic_found": 0.22666666666666666,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 0.7666666666666667,
+    "peaknet_found": 0.66,
+    "peaknet_unknown_accept": 0.02666666666666667,
+    "peaknet_median_score": 0.615
+   },
+   "room": {
+    "classic_top1": 0.6466666666666666,
+    "classic_found": 0.11333333333333333,
+    "classic_unknown_accept": 0.006666666666666667,
+    "peaknet_top1": 0.98,
+    "peaknet_found": 0.9266666666666666,
+    "peaknet_unknown_accept": 0.013333333333333334,
+    "peaknet_median_score": 0.646
+   },
+   "speaker": {
+    "classic_top1": 0.9733333333333334,
+    "classic_found": 0.4866666666666667,
+    "classic_unknown_accept": 0.006666666666666667,
+    "peaknet_top1": 1.0,
+    "peaknet_found": 1.0,
+    "peaknet_unknown_accept": 0.006666666666666667,
+    "peaknet_median_score": 0.784
+   },
+   "mic (speaker + room + noise 15 dB)": {
+    "classic_top1": 0.6533333333333333,
+    "classic_found": 0.06666666666666667,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 0.9266666666666666,
+    "peaknet_found": 0.7466666666666667,
+    "peaknet_unknown_accept": 0.013333333333333334,
+    "peaknet_median_score": 0.612
+   }
+  },
+  "1.5": {
+   "clean": {
+    "classic_top1": 0.72,
+    "classic_found": 0.12666666666666668,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 1.0,
+    "peaknet_found": 1.0,
+    "peaknet_unknown_accept": 0.013333333333333334,
+    "peaknet_median_score": 0.822
+   },
+   "noise 20 dB": {
+    "classic_top1": 0.64,
+    "classic_found": 0.17333333333333334,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 1.0,
+    "peaknet_found": 1.0,
+    "peaknet_unknown_accept": 0.02,
+    "peaknet_median_score": 0.818
+   },
+   "noise 10 dB": {
+    "classic_top1": 0.66,
+    "classic_found": 0.12,
+    "classic_unknown_accept": 0.006666666666666667,
+    "peaknet_top1": 0.9866666666666667,
+    "peaknet_found": 0.98,
+    "peaknet_unknown_accept": 0.013333333333333334,
+    "peaknet_median_score": 0.785
+   },
+   "noise 5 dB": {
+    "classic_top1": 0.6,
+    "classic_found": 0.08666666666666667,
+    "classic_unknown_accept": 0.013333333333333334,
+    "peaknet_top1": 0.96,
+    "peaknet_found": 0.8933333333333333,
+    "peaknet_unknown_accept": 0.006666666666666667,
+    "peaknet_median_score": 0.728
+   },
+   "noise 0 dB": {
+    "classic_top1": 0.4266666666666667,
+    "classic_found": 0.04,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 0.7266666666666667,
+    "peaknet_found": 0.6,
+    "peaknet_unknown_accept": 0.02,
+    "peaknet_median_score": 0.599
+   },
+   "room": {
+    "classic_top1": 0.38,
+    "classic_found": 0.05333333333333334,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 0.98,
+    "peaknet_found": 0.8866666666666667,
+    "peaknet_unknown_accept": 0.02,
+    "peaknet_median_score": 0.623
+   },
+   "speaker": {
+    "classic_top1": 0.6533333333333333,
+    "classic_found": 0.08666666666666667,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 1.0,
+    "peaknet_found": 1.0,
+    "peaknet_unknown_accept": 0.006666666666666667,
+    "peaknet_median_score": 0.745
+   },
+   "mic (speaker + room + noise 15 dB)": {
+    "classic_top1": 0.32,
+    "classic_found": 0.03333333333333333,
+    "classic_unknown_accept": 0.0,
+    "peaknet_top1": 0.9266666666666666,
+    "peaknet_found": 0.7733333333333333,
+    "peaknet_unknown_accept": 0.02666666666666667,
+    "peaknet_median_score": 0.582
+   }
+  }
+ }
+}

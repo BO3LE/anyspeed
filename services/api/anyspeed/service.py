@@ -6,7 +6,6 @@ import json
 import os
 import secrets
 import time
-from dataclasses import replace
 from datetime import datetime, timezone
 
 import numpy as np
@@ -43,6 +42,41 @@ def new_run_id(now_ms: int | None = None) -> str:
     return f"run_{t}{r}"
 
 
+class DecisionTable:
+    """Found / not-found thresholds, as a function of clip length.
+
+    ``pipeline/evaluate.py`` calibrates them at the paper's clip lengths
+    (2, 3, 5, 6, 10 s) and stores them in ``index_meta.json``. Short clips give
+    wrong tracks more room to score well by chance, so they need stricter
+    values. Between calibrated lengths the values are interpolated; below the
+    shortest they are held; above the longest the PeakNetFP values are held and
+    the Classic threshold keeps growing at its last slope (a longer clip has
+    more hashes, hence more chance alignments).
+    """
+
+    def __init__(self, thresholds: dict):
+        d = peaknet_search.DEFAULT_CONFIG
+        rows = sorted(thresholds.get("by_length") or [], key=lambda r: r["seconds"])
+        if not rows:                                   # uncalibrated: one set of values for every length
+            rows = [{"seconds": 10.0, "classic": thresholds.get("classic", classic_engine.DEFAULT_CONFIG.threshold),
+                     "peaknet": thresholds.get("peaknet", d.threshold), "peaknet_margin": thresholds.get("peaknet_margin", d.margin),
+                     "peaknet_floor": thresholds.get("peaknet_floor", d.floor)}]
+        self.seconds = np.array([r["seconds"] for r in rows], dtype=np.float64)
+        self.table = {k: np.array([r[k] for r in rows], dtype=np.float64) for k in ("classic", "peaknet", "peaknet_margin", "peaknet_floor")}
+
+    def at(self, seconds: float) -> dict:
+        out = {k: float(np.interp(seconds, self.seconds, v)) for k, v in self.table.items()}
+        if len(self.seconds) >= 2 and seconds > self.seconds[-1]:
+            slope = (self.table["classic"][-1] - self.table["classic"][-2]) / (self.seconds[-1] - self.seconds[-2])
+            out["classic"] += max(0.0, float(slope)) * (seconds - float(self.seconds[-1]))
+        out["classic"] = float(np.ceil(out["classic"] - 1e-9))        # an aligned-hash count is a whole number
+        return out
+
+    def peaknet_threshold(self, seconds: float, runner_up: float) -> float:
+        t = self.at(seconds)
+        return peaknet_search.decision_threshold(runner_up, t["peaknet"], t["peaknet_margin"], t["peaknet_floor"])
+
+
 class Recognizer:
     def __init__(self, data_dir: str, audio_base_url: str | None = None):
         self.data_dir = data_dir
@@ -61,13 +95,11 @@ class Recognizer:
             with open(meta_path) as fh:
                 self.meta = json.load(fh)
         thresholds = self.meta.get("thresholds", {})
+        self.decision = DecisionTable(thresholds)
 
-        ccfg = replace(classic_engine.DEFAULT_CONFIG, threshold=int(thresholds.get("classic", classic_engine.DEFAULT_CONFIG.threshold)))
-        self.classic = ClassicIndex.load(os.path.join(data_dir, "classic_index.npz"), ccfg)
-
-        pcfg = replace(peaknet_search.DEFAULT_CONFIG, threshold=float(thresholds.get("peaknet", peaknet_search.DEFAULT_CONFIG.threshold)))
+        self.classic = ClassicIndex.load(os.path.join(data_dir, "classic_index.npz"), classic_engine.DEFAULT_CONFIG)
         self.model = PeakNetFP.load(os.path.join(data_dir, "peaknet_weights.npz"))
-        self.peaknet = PeakNetIndex.load(os.path.join(data_dir, "peaknet_db.npz"), os.path.join(data_dir, "peaknet.faiss"), pcfg)
+        self.peaknet = PeakNetIndex.load(os.path.join(data_dir, "peaknet_db.npz"), os.path.join(data_dir, "peaknet.faiss"), peaknet_search.DEFAULT_CONFIG)
 
         if self.classic.n_tracks != len(self.tracks) or self.peaknet.n_tracks != len(self.tracks):
             raise RuntimeError("index files do not match tracks.json - rebuild with pipeline/build_index.py")
@@ -159,8 +191,9 @@ class Recognizer:
         silent = level < SILENCE_DB
 
         results = {}
-        results["classic"] = self._run_classic(x, debug) if ("classic" in engines and not silent) else self._empty("classic", debug)
-        results["peaknet"] = self._run_peaknet(x, debug) if ("peaknet" in engines and not silent) else self._empty("peaknet", debug)
+        seconds = len(x) / SAMPLE_RATE
+        results["classic"] = self._run_classic(x, debug) if ("classic" in engines and not silent) else self._empty("classic", debug, seconds)
+        results["peaknet"] = self._run_peaknet(x, debug) if ("peaknet" in engines and not silent) else self._empty("peaknet", debug, seconds)
 
         c, p = results["classic"], results["peaknet"]
         if c["matched"] and p["matched"]:
@@ -194,8 +227,9 @@ class Recognizer:
             out.append({"track_id": t["id"], "title": t["title"], "artist": t["artist"], "score": round(float(score), 4)})
         return out
 
-    def _empty(self, engine: str, debug: bool) -> dict:
-        thr = self.classic.cfg.threshold if engine == "classic" else self.peaknet.cfg.threshold
+    def _empty(self, engine: str, debug: bool, seconds: float = 10.0) -> dict:
+        t = self.decision.at(seconds)
+        thr = t["classic"] if engine == "classic" else t["peaknet"]
         if not debug:
             dbg = None
         elif engine == "classic":
@@ -209,8 +243,9 @@ class Recognizer:
         t0 = time.perf_counter()
         r = self.classic.match(x, top_k=5, debug=debug)
         ms = (time.perf_counter() - t0) * 1000.0
-        thr = self.classic.cfg.threshold
-        out = self._empty("classic", debug)
+        seconds = len(x) / SAMPLE_RATE
+        thr = self.decision.at(seconds)["classic"]
+        out = self._empty("classic", debug, seconds)
         out["latency_ms"] = round(ms, 1)
         out["score"] = float(r["score"])
         out["confidence"] = round(classic_engine.confidence(r["score"], thr), 3)
@@ -231,8 +266,11 @@ class Recognizer:
         hop_s = SEGMENT_HOP / SAMPLE_RATE
         r = self.peaknet.match(emb, query_hop_s=hop_s, top_k=5, debug=debug)
         ms = (time.perf_counter() - t0) * 1000.0
-        thr = self.peaknet.cfg.threshold
-        out = self._empty("peaknet", debug)
+        seconds = len(x) / SAMPLE_RATE
+        runner_up = r["candidates"][1][1] if len(r["candidates"]) > 1 else 0.0
+        thr = self.decision.peaknet_threshold(seconds, runner_up)
+        out = self._empty("peaknet", debug, seconds)
+        out["threshold"] = round(thr, 4)
         out["latency_ms"] = round(ms, 1)
         out["score"] = round(float(r["score"]), 4)
         out["confidence"] = round(peaknet_search.confidence(r["score"], thr), 3)

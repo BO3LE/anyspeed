@@ -1,0 +1,9 @@
+{
+  "name": "anyspeed-pipeline-node",
+  "private": true,
+  "type": "module",
+  "description": "Node helpers for the offline pipeline (object-storage upload)",
+  "dependencies": {
+    "@vercel/blob": "^2.0.0"
+  }
+}

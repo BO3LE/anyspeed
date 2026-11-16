@@ -41,8 +41,50 @@
   }
  },
  "thresholds": {
-  "classic": 10,
-  "peaknet": 0.55
+  "by_length": [
+   {
+    "seconds": 2.0,
+    "classic": 12,
+    "peaknet": 0.736,
+    "peaknet_margin": 0.117,
+    "peaknet_floor": 0.579
+   },
+   {
+    "seconds": 3.0,
+    "classic": 13,
+    "peaknet": 0.693,
+    "peaknet_margin": 0.115,
+    "peaknet_floor": 0.529
+   },
+   {
+    "seconds": 5.0,
+    "classic": 15,
+    "peaknet": 0.647,
+    "peaknet_margin": 0.108,
+    "peaknet_floor": 0.47
+   },
+   {
+    "seconds": 6.0,
+    "classic": 15,
+    "peaknet": 0.634,
+    "peaknet_margin": 0.107,
+    "peaknet_floor": 0.452
+   },
+   {
+    "seconds": 10.0,
+    "classic": 17,
+    "peaknet": 0.579,
+    "peaknet_margin": 0.11,
+    "peaknet_floor": 0.408
+   }
+  ],
+  "classic": 17,
+  "peaknet": 0.579,
+  "peaknet_margin": 0.11,
+  "peaknet_floor": 0.408,
+  "calibrated": true,
+  "target_false_positive_rate": 0.01,
+  "method": "per clip length: quantiles of the scores given to unknown songs (query's own track removed from the database), all speeds pooled"
  },
  "build_seconds": {
   "fingerprint": 197.0,

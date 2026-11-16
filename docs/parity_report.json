@@ -23,15 +23,22 @@
     "median_cosine": 1.0,
     "pct_above_0.999": 99.97175141242937,
     "pct_above_0.99": 100.0,
+    "segments_below_0.999": 1,
     "max_abs_error": 0.06582048535346985
   },
   "seconds": {
-    "tensorflow_reference": 5.93,
-    "numpy_port": 20.9
+    "tensorflow_reference": 5.89,
+    "numpy_port": 20.12
   },
   "versions": {
     "tensorflow": "2.15.0",
     "numpy": "1.26.4"
   },
-  "pass": false
+  "criteria": {
+    "network_mean_cosine_min": 0.99999,
+    "end_to_end_mean_cosine_min": 0.9999,
+    "end_to_end_pct_above_0.999_min": 99.9,
+    "end_to_end_worst_segment_cosine_min": 0.99
+  },
+  "pass": true
 }

@@ -86,8 +86,21 @@ def _init(args: dict) -> None:
     _REC = Recognizer(args["data"])
 
 
+# "unknown_*": the same query with its own track removed from the database = a song that is not in the library
+COLUMNS = ["track", "speed_i", "length_i", "engine(0=classic,1=peaknet)", "hit", "score", "unknown_best", "speed_est", "second", "unknown_second"]
+
+
+def _scores(cands, track_idx):
+    """(top track, top score, runner-up score, best wrong score, second-best wrong score)."""
+    top = cands[0][0] if cands else -1
+    score = float(cands[0][1]) if cands else 0.0
+    second = float(cands[1][1]) if len(cands) > 1 else 0.0
+    wrong = [float(v) for t, v in cands if t != track_idx]
+    return top, score, second, (wrong[0] if wrong else 0.0), (wrong[1] if len(wrong) > 1 else 0.0)
+
+
 def _one_track(track_idx: int) -> np.ndarray:
-    """All queries for one track. Rows: [track, speed_i, length_i, engine, hit, score, wrong_best, speed_est]."""
+    """All queries for one track; one row per (query, engine) with the columns in COLUMNS."""
     from anyspeed.peaknet.frontend import peaks_from_audio
 
     rec, a = _REC, _ARGS
@@ -107,32 +120,42 @@ def _one_track(track_idx: int) -> np.ndarray:
                 if n > len(clip):
                     continue
                 # --- PeakNetFP: first (2 * seconds - 1) segments = the first `seconds` of the excerpt
-                r = rec.peaknet.match(emb[: 2 * seconds - 1], query_hop_s=0.5, top_k=5)
-                cands = r["candidates"]
-                top = cands[0][0] if cands else -1
-                wrong = max([s for t, s in cands if t != track_idx], default=0.0)
+                q = emb[: 2 * seconds - 1]
+                r = rec.peaknet.match(q, query_hop_s=0.5, top_k=5)
+                top, score, second, _, _ = _scores(r["candidates"], track_idx)
                 est = r["speed"] if r["speed"] is not None else np.nan
-                rows.append([track_idx, si, li, 1, float(top == track_idx), r["score"], wrong, est])
+                u = rec.peaknet.match(q, query_hop_s=0.5, top_k=5, exclude=track_idx)["candidates"]
+                unknown = float(u[0][1]) if u else 0.0
+                unknown2 = float(u[1][1]) if len(u) > 1 else 0.0
+                rows.append([track_idx, si, li, 1, float(top == track_idx), score, unknown, est, second, unknown2])
                 # --- Classic
                 c = rec.classic.match(clip[:n], top_k=5)
-                cands = c["candidates"]
-                top = cands[0][0] if cands else -1
-                wrong = max([s for t, s in cands if t != track_idx], default=0.0)
-                rows.append([track_idx, si, li, 0, float(top == track_idx), float(c["score"]), float(wrong), np.nan])
+                top, score, second, wrong, wrong2 = _scores(c["candidates"], track_idx)
+                rows.append([track_idx, si, li, 0, float(top == track_idx), score, wrong, np.nan, second, wrong2])
     return np.asarray(rows, dtype=np.float64)
 
 
-def summarise(rows: np.ndarray, speeds, lengths, thresholds: dict) -> dict:
+def decide(engine: int, length_i: np.ndarray, score: np.ndarray, runner_up: np.ndarray, th: dict) -> np.ndarray:
+    """The app's found / not-found rule, vectorised (same logic as anyspeed.service.DecisionTable)."""
+    table = th["by_length"]
+    li = length_i.astype(int)
+    col = lambda key: np.array([row[key] for row in table], dtype=np.float64)[li]
+    if engine == 0:
+        return score >= col("classic")
+    needed = np.minimum(col("peaknet"), np.maximum(col("peaknet_floor"), runner_up + col("peaknet_margin")))
+    return score >= needed
+
+
+def summarise(rows: np.ndarray, speeds, lengths, th: dict) -> dict:
     out = {}
     for engine, name in ((0, "classic"), (1, "peaknet")):
         e = rows[rows[:, 3] == engine]
-        thr = thresholds[name]
-        hit = np.full((len(lengths), len(speeds)), np.nan)
-        found = np.full_like(hit, np.nan)         # right track AND above the decision threshold
-        false_accept = np.full_like(hit, np.nan)  # wrong track accepted
-        mae = np.full_like(hit, np.nan)
-        within5 = np.full_like(hit, np.nan)
-        counts = np.zeros_like(hit, dtype=int)
+        shape = (len(lengths), len(speeds))
+        hit, found, false_accept, unknown_accept = (np.full(shape, np.nan) for _ in range(4))
+        mae, within5 = np.full(shape, np.nan), np.full(shape, np.nan)
+        counts = np.zeros(shape, dtype=int)
+        accepted = decide(engine, e[:, 2], e[:, 5], e[:, 8], th)        # what the app would report
+        unknown = decide(engine, e[:, 2], e[:, 6], e[:, 9], th)         # ... if the song were not in the library
         for li in range(len(lengths)):
             for si in range(len(speeds)):
                 m = (e[:, 1] == si) & (e[:, 2] == li)
@@ -141,8 +164,9 @@ def summarise(rows: np.ndarray, speeds, lengths, thresholds: dict) -> dict:
                 cell = e[m]
                 counts[li, si] = len(cell)
                 hit[li, si] = cell[:, 4].mean()
-                found[li, si] = np.mean((cell[:, 4] == 1) & (cell[:, 5] >= thr))
-                false_accept[li, si] = np.mean((cell[:, 4] == 0) & (cell[:, 5] >= thr))
+                found[li, si] = np.mean((cell[:, 4] == 1) & accepted[m])
+                false_accept[li, si] = np.mean((cell[:, 4] == 0) & accepted[m])
+                unknown_accept[li, si] = np.mean(unknown[m])
                 if engine == 1:
                     ok = (cell[:, 4] == 1) & np.isfinite(cell[:, 7])
                     if ok.any():
@@ -153,26 +177,55 @@ def summarise(rows: np.ndarray, speeds, lengths, thresholds: dict) -> dict:
         def tolist(a, nd=4):
             return [[None if not np.isfinite(v) else round(float(v), nd) for v in row] for row in a]
 
-        out[name] = {"hit_rate": tolist(hit), "found_rate": tolist(found), "false_accept_rate": tolist(false_accept), "threshold": thr}
+        longest = th["by_length"][-1]
+        out[name] = {
+            "hit_rate": tolist(hit),
+            "found_rate": tolist(found),
+            "false_accept_rate": tolist(false_accept),
+            "unknown_song_accept_rate": tolist(unknown_accept),
+            "threshold": longest[name],                                   # at the longest clip length
+            "threshold_by_length": [row[name] for row in th["by_length"]],
+            "queries": counts.tolist(),
+        }
         if engine == 1:
             out[name]["speed_mae"] = tolist(mae)
             out[name]["speed_within_5pct"] = tolist(within5)
-        out[name]["queries"] = counts.tolist()
+            out[name]["margin_by_length"] = [row["peaknet_margin"] for row in th["by_length"]]
+            out[name]["floor_by_length"] = [row["peaknet_floor"] for row in th["by_length"]]
     return out
 
 
 def calibrate(rows: np.ndarray, lengths, target_fpr: float) -> dict:
-    """Threshold = score exceeded by the best wrong track in only ``target_fpr`` of queries.
+    """Decision thresholds from the scores an engine gives to *unknown* songs (Wang 2003, Sec. 2.3.1).
 
-    Calibrated on clips of 5 s and longer (what the app records), all speeds pooled.
+    For every query the engine is asked again with the query's own track removed
+    from the database: that is how it scores a song that is not in the library.
+    ``target_fpr`` is the share of such unknown songs we accept being reported as
+    found - a design parameter, as in the paper. Thresholds are set separately
+    for each clip length, all speeds pooled, because short clips give wrong
+    tracks more room to score well by chance.
+
+    * Classic  - the aligned-hash count that the best wrong track exceeds in
+      only ``target_fpr`` of queries.
+    * PeakNetFP - two ways to be accepted, each calibrated to ``target_fpr`` (so
+      at most twice that together): an absolute score, or a lead over the
+      runner-up track together with a floor at the median unknown-song score.
+      The lead rule matters for degraded audio - a microphone in a room lowers
+      every similarity, but the right track still stands clear of the rest.
     """
-    long_enough = np.isin(rows[:, 2], [i for i, s in enumerate(lengths) if s >= 5])
-    out = {}
-    for engine, name in ((0, "classic"), (1, "peaknet")):
-        wrong = rows[(rows[:, 3] == engine) & long_enough, 6]
-        q = float(np.quantile(wrong, 1.0 - target_fpr)) if len(wrong) else 0.0
-        out[name] = int(np.floor(q)) + 1 if engine == 0 else round(q + 0.005, 3)
-    return out
+    q = 1.0 - target_fpr
+    table = []
+    for li, seconds in enumerate(lengths):
+        c = rows[(rows[:, 3] == 0) & (rows[:, 2] == li)]
+        p = rows[(rows[:, 3] == 1) & (rows[:, 2] == li)]
+        table.append({
+            "seconds": float(seconds),
+            "classic": int(np.floor(np.quantile(c[:, 6], q))) + 1,
+            "peaknet": round(float(np.quantile(p[:, 6], q)) + 0.005, 3),
+            "peaknet_margin": round(float(np.quantile(p[:, 6] - p[:, 9], q)) + 0.005, 3),
+            "peaknet_floor": round(float(np.median(p[:, 6])), 3),
+        })
+    return {"by_length": table}
 
 
 def main() -> int:
@@ -188,9 +241,10 @@ def main() -> int:
     ap.add_argument("--speeds", default=None, help="comma-separated subset of speeds")
     ap.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     ap.add_argument("--seed", type=int, default=2025)
-    ap.add_argument("--target-fpr", type=float, default=0.005)
+    ap.add_argument("--target-fpr", type=float, default=0.01, help="accepted share of unknown songs reported as found")
     ap.add_argument("--no-calibrate", action="store_true", help="keep the thresholds already in index_meta.json")
     ap.add_argument("--sox", default=os.path.join(os.path.dirname(sys.executable), "sox"))
+    ap.add_argument("--from-rows", default=None, help="skip the queries: recompute thresholds and summary from a saved rows file")
     args = ap.parse_args()
 
     speeds = [float(s) for s in args.speeds.split(",")] if args.speeds else SPEEDS
@@ -203,35 +257,55 @@ def main() -> int:
     cfg = {"data": args.data, "audio": args.audio, "stretch_dir": args.stretch_dir, "require_stretch_dir": args.require_stretch_dir,
            "speeds": speeds, "lengths": LENGTHS, "starts": args.starts, "seed": args.seed, "sox": args.sox}
     t0 = time.time()
-    chunks = []
-    with Pool(args.workers, initializer=_init, initargs=(cfg,)) as pool:
-        for k, r in enumerate(pool.imap_unordered(_one_track, todo), 1):
-            chunks.append(r)
-            if k % 25 == 0 or k == len(todo):
-                print(f"  {k}/{len(todo)} tracks  {time.time() - t0:.0f} s", flush=True)
-    rows = np.concatenate(chunks, axis=0)
-    elapsed = time.time() - t0
+    if args.from_rows:
+        with np.load(args.from_rows) as z:
+            rows = z["rows"]
+            speeds = [float(v) for v in z["speeds"]]
+            saved = {k: z[k].item() for k in ("runtime_s", "tracks", "starts", "used_paper_files") if k in z.files}
+        elapsed = float(saved.get("runtime_s", 0.0))
+        n_eval_tracks = int(saved.get("tracks", len(np.unique(rows[:, 0]))))
+        starts = int(saved.get("starts", args.starts))
+        used_paper_files = bool(saved.get("used_paper_files", bool(args.stretch_dir)))
+    else:
+        chunks = []
+        with Pool(args.workers, initializer=_init, initargs=(cfg,)) as pool:
+            for k, r in enumerate(pool.imap_unordered(_one_track, todo), 1):
+                chunks.append(r)
+                if k % 25 == 0 or k == len(todo):
+                    print(f"  {k}/{len(todo)} tracks  {time.time() - t0:.0f} s", flush=True)
+        rows = np.concatenate(chunks, axis=0)
+        elapsed = time.time() - t0
+        n_eval_tracks, starts, used_paper_files = len(todo), args.starts, bool(args.stretch_dir)
+        if args.rows:
+            os.makedirs(os.path.dirname(os.path.abspath(args.rows)), exist_ok=True)
+            np.savez_compressed(args.rows, rows=rows, speeds=np.asarray(speeds), lengths=np.asarray(LENGTHS), columns=np.asarray(COLUMNS),
+                                runtime_s=elapsed, tracks=n_eval_tracks, starts=starts, used_paper_files=used_paper_files)
 
     meta_path = os.path.join(args.data, "index_meta.json")
     with open(meta_path) as fh:
         meta = json.load(fh)
     if args.no_calibrate:
-        thresholds = {"classic": meta["thresholds"]["classic"], "peaknet": meta["thresholds"]["peaknet"]}
+        thresholds = {"by_length": meta["thresholds"]["by_length"]}
     else:
         thresholds = calibrate(rows, LENGTHS, args.target_fpr)
-        meta["thresholds"] = {**thresholds, "calibrated": True, "target_false_positive_rate": args.target_fpr,
-                              "method": "quantile of the best wrong-track score, clips >= 5 s, all speeds pooled"}
+        last = thresholds["by_length"][-1]
+        meta["thresholds"] = {
+            **thresholds,
+            # the 10 s values, for readers and as the fallback when no table is present
+            "classic": last["classic"], "peaknet": last["peaknet"], "peaknet_margin": last["peaknet_margin"], "peaknet_floor": last["peaknet_floor"],
+            "calibrated": True, "target_false_positive_rate": args.target_fpr,
+            "method": "per clip length: quantiles of the scores given to unknown songs (query's own track removed from the database), all speeds pooled",
+        }
         with open(meta_path, "w") as fh:
             json.dump(meta, fh, indent=1)
 
     engines = summarise(rows, speeds, LENGTHS, thresholds)
-    used_paper_files = bool(args.stretch_dir)
     result = {
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime()),
         "dataset": {
             "name": "PeakNetFP time-stretched test set (Zenodo 10.5281/zenodo.15646861)",
-            "tracks": len(todo),
-            "queries_per_cell": len(todo) * args.starts,
+            "tracks": n_eval_tracks,
+            "queries_per_cell": n_eval_tracks * starts,
             "stretch_tool": "SoX tempo",
             "stretched_audio": "the paper's published files" if used_paper_files else "generated locally with SoX tempo from the paper's unstretched clips",
             "database": f"{n_tracks} library tracks (no distractor tracks)",
@@ -246,13 +320,11 @@ def main() -> int:
     os.makedirs(os.path.dirname(os.path.abspath(args.out)), exist_ok=True)
     with open(args.out, "w") as fh:
         json.dump(result, fh, indent=1)
-    if args.rows:
-        os.makedirs(os.path.dirname(os.path.abspath(args.rows)), exist_ok=True)
-        np.savez_compressed(args.rows, rows=rows, speeds=np.asarray(speeds), lengths=np.asarray(LENGTHS),
-                            columns=np.asarray(["track", "speed_i", "length_i", "engine(0=classic,1=peaknet)", "hit", "score", "wrong_best", "speed_est"]))
 
     # console table
-    print(f"\n{len(rows):,} engine answers in {elapsed:.0f} s   thresholds: {thresholds}")
+    print(f"\n{len(rows):,} engine answers in {elapsed:.0f} s")
+    for row in thresholds["by_length"]:
+        print("  thresholds", row)
     for name in ("classic", "peaknet"):
         print(f"\nTop-1 hit rate (%) - {name}")
         print("  len\\speed " + " ".join(f"{s:>6g}" for s in speeds))
@@ -267,9 +339,16 @@ def main() -> int:
 
 # What the paper itself reports (text of Sec. 5; its per-cell values are only plotted in Fig. 4).
 PAPER = {
-    "reference": "Cortes-Sebastia et al., PeakNetFP, ISMIR 2025 (arXiv:2506.21086)",
-    "note": "The paper searches the 500 test tracks hidden among 100,000 distractor tracks; our index holds the 500 tracks only, so our numbers are not directly comparable and should be higher.",
-    "claims": [],
+    "reference": "G. Cortes-Sebastia, B. Martin, E. Molina, X. Serra, R. Hennequin, \"PeakNetFP: Peak-based Neural Audio Fingerprinting Robust to Extreme Time Stretching\", ISMIR 2025 (arXiv:2506.21086)",
+    "note": "The paper searches for the 500 test tracks hidden among 100,000 distractor tracks; our index holds the 500 tracks only. Our task is easier, so our numbers are not directly comparable and should be higher. The paper's per-cell values are only plotted (Fig. 4); the statements below are from its text.",
+    "claims": [
+        {"text": "PeakNetFP reaches over 98% top-1 hit rate for 10-second queries at stretch factors from 0.7 to 1.4.", "source": "Sec. 4.2"},
+        {"text": "At extreme factors (below 0.7 and above 1.4) its performance decreases a bit but stays over 90%.", "source": "Sec. 4.2"},
+        {"text": "It needs queries of at least 5 seconds to stay systematically above 0.9 at extreme factors.", "source": "Sec. 4.2"},
+        {"text": "The peak-hashing baseline QuadFP holds up for minor stretching (0.9 to 1.1) and falls to nearly zero at 0.5 and 2 (3.6% at 0.5).", "source": "Sec. 4.2"},
+        {"text": "PeakNetFP has 169k trainable parameters, 100 times fewer than NeuralFP's 16.9M, and its input (256 three-dimensional peaks) is about 11 times smaller.", "source": "Sec. 4.2"},
+        {"text": "Metric: top-1 hit rate, the number of hits at top-1 divided by the number of queries; the systems always return a match.", "source": "Sec. 4.1"},
+    ],
 }
 
 

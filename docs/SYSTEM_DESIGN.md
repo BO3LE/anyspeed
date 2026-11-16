@@ -175,7 +175,9 @@ window, hop 256 → 31.25 frames per second, 7.8 Hz per bin).
    (together with its right neighbour, because the query is not aligned to the
    database's frame grid).
 4. **Decision.** "Found" means the score clears a threshold calibrated from the
-   scores of *wrong* tracks (Sec. 11).
+   scores the engine gives to songs that are *not* in the library (Sec. 11). The
+   threshold grows with clip length, because a longer clip has more hashes and
+   therefore more chance alignments.
 
 Nothing compensates for speed, on purpose: this engine is the baseline whose
 failure the project demonstrates.
@@ -193,6 +195,7 @@ failure the project demonstrates.
 | Retrieval | Faiss IVF-PQ (256 lists, 64-byte codes, nprobe 40), 20 neighbours per query segment | `search.py` |
 | Song-level match | for the 8 best candidate tracks: similarity matrix (query segments × song segments), then the straight line with the highest mean similarity | `search.py` |
 | Speed | the slope of that line; refined by a weighted least-squares fit with sub-segment interpolation. Reported for clips of 5 s or more | `search.py` |
+| Decision | found if the score is high in absolute terms, **or** clearly ahead of the runner-up track and above a floor: `score ≥ min(T, max(F, runner_up + M))`, with `T`, `M`, `F` calibrated per clip length | `service.py` (`DecisionTable`) |
 
 **The weights are the authors'.** `pipeline/convert_weights.py` reads their
 published TensorFlow checkpoint (21 tensors) into a 0.7 MB `.npz`.
@@ -205,11 +208,17 @@ fingerprints agree with mean cosine similarity 0.999999, 99.97 % of segments
 above 0.999, worst segment 0.9965. The residual differences are float rounding
 between different FFT/BLAS libraries. Report: `docs/parity_report.json`.
 
-**One deliberate difference from the authors' search code.** They estimate the
-stretch factor from pairwise ratios of matched segment ids; we scan slopes and
-offsets over the exact similarity matrix (a small Hough transform) and then
-refine. Same idea — sequence matching along a stretched diagonal — but it also
-yields a usable speed read-out.
+**Two deliberate additions to the authors' search code.**
+
+1. They estimate the stretch factor from pairwise ratios of matched segment
+   ids; we scan slopes and offsets over the exact similarity matrix (a small
+   Hough transform) and then refine. Same idea — sequence matching along a
+   stretched diagonal — but it also yields a usable speed read-out.
+2. The paper's system always returns a match and leaves "is this song in the
+   database at all?" as future work. A product has to say "not found", so we
+   add the decision rule above. The lead-over-runner-up part exists for
+   microphone audio: a room and a small loudspeaker lower every similarity, but
+   the right track still stands clear of the others.
 
 ## 7. Data
 
@@ -307,25 +316,34 @@ Two measures are reported:
 - **Identified** — the right track ranked first *and* cleared the decision
   threshold. This is what a user of the app experiences.
 
-Thresholds are calibrated as Wang describes: take the score of the best *wrong*
-track for every query (clips ≥ 5 s, all speeds pooled) and set the threshold
-where only 0.5 % of those scores exceed it.
+Thresholds are calibrated as Wang describes (Sec. 2.3.1): every query is asked
+a second time with its own track removed from the database — that is how the
+engine scores a song that is *not* in the library — and the threshold is set
+where only about 1 % of those unknown songs would be reported as found. This is
+done separately for each clip length, with all speeds pooled.
+
+`pipeline/robustness_check.py` goes beyond the paper, which tests
+time-stretching only: it repeats the test through a simulated
+loudspeaker-room-microphone path (band-limiting, echo, noise), because the
+app's Identify page listens through a microphone.
 
 Differences from the paper, which make our absolute numbers easier:
 no 100,000-track distractor database; excerpts start at random positions
 instead of on the segment grid.
 
 Results are generated into `services/api/data/eval.json` and shown on the
-dashboard; the summary table is in [`STATUS.md`](STATUS.md).
+dashboard; every table is in [`RESULTS.md`](RESULTS.md).
 
 ## 12. Deployment
 
-| Piece | Project | Root directory | Trigger |
-|---|---|---|---|
-| Web app | Vercel `anyspeed` | `apps/web` | push to `main` |
-| Recognition API | Vercel `anyspeed-api` | `services/api` | push to `main` |
-| AI log website | Vercel `anyspeed-ai-logs` | `site` (logs repo) | push to the logs repo |
-| Audio previews | Vercel Blob store | — | `pipeline/upload_previews.py` |
+| Piece | Live at | Vercel project | Root directory | Trigger |
+|---|---|---|---|---|
+| Web app | <https://anyspeed.vercel.app> | `anyspeed` | `apps/web` | push to `main` |
+| Recognition API | <https://anyspeed-api.vercel.app> (`/docs` for the interactive reference) | `anyspeed-api` (Frankfurt) | `services/api` | push to `main` |
+| AI log website | <https://anyspeed-ai-logs.vercel.app> | `anyspeed-ai-logs` | `site` (logs repo) | push to the logs repo |
+| Audio previews | Blob store `anyspeed-previews` | — | — | `pipeline/node/upload_previews.mjs` |
+
+Source: `github.com/BO3LE/anyspeed` (code) and `github.com/BO3LE/anyspeed-ai-logs` (logs), both private.
 
 Configuration:
 
@@ -343,9 +361,11 @@ bit-identical fingerprints to the offline pipeline that built the index.
 
 ## 13. Performance, reliability, security, privacy
 
-**Latency (10 s clip, one CPU core, measured locally):** Classic ≈ 15 ms;
-PeakNetFP ≈ 80–140 ms (19 segments × ~4 ms of network, plus search). The
-PointNet++ forward pass is ~89 M multiply-adds per segment and dominates.
+**Latency (10 s clip, one CPU core):** on a laptop, Classic ≈ 15 ms and
+PeakNetFP ≈ 80–140 ms (19 segments × ~4 ms of network, plus search); on the
+deployed function, ≈ 30 ms and ≈ 400 ms. The PointNet++ forward pass is ~89 M
+multiply-adds per segment and dominates. BLAS threading is pinned to one thread
+because it slows these small matrix products down.
 
 **Cold start:** the API loads 13 MB of index data on its first request; later
 requests on the same instance reuse it.
@@ -396,10 +416,13 @@ written.
 
 - Pitch-shifted or pitch-and-speed-changed audio (e.g. vinyl-style speed-up) is
   not handled — the paper leaves it as future work.
-- The published weights were trained with time-stretch augmentation only, so
-  noisy microphone recordings are the Classic engine's strength, not
-  PeakNetFP's.
+- The published weights were trained with time-stretch augmentation only (no
+  noise or room simulation). In our simulated microphone test PeakNetFP still
+  ranks the right song first most of the time, but with lower scores, so it
+  says "not found" more often than on clean audio; at normal speed the Classic
+  engine is the more robust of the two. Figures are in `RESULTS.md`. Real
+  microphone recordings have not been measured.
+- A song outside the library is reported as found about 1 % of the time (by
+  design of the calibration); clips shorter than 5 s are less reliable.
 - 500 tracks, no distractors: accuracy numbers are easier than the paper's.
 - The speed estimate needs ≥ 5 s of audio.
-- A song that is not in the library can only be rejected by the score
-  threshold.

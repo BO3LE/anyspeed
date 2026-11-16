@@ -44,7 +44,12 @@ class PeakNetConfig:
     n_speeds: int = 121          # log-spaced -> ~1.3 % steps
     min_overlap: float = 0.6     # fraction of query segments that must fall inside the track
     min_segments_for_speed: int = 9   # below this (clips < 5 s) the slope is too uncertain to report
-    threshold: float = 0.55      # mean similarity needed to call it a match (calibrated offline)
+    # Decision rule (calibrated offline, see pipeline/evaluate.py). A clip is "found" when its score
+    # clears `threshold` outright, or - for degraded audio whose similarities are lower across the
+    # board - when it clears `floor` and beats the runner-up track by at least `margin`.
+    threshold: float = 0.65
+    margin: float = 0.12
+    floor: float = 0.45
     # IVF-PQ parameters from the authors' get_index_faiss.py
     ivf_lists: int = 256
     pq_bytes: int = 64
@@ -124,9 +129,9 @@ class PeakNetIndex:
 
     # ----------------------------------------------------------------- search
 
-    def _retrieve(self, q: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
+    def _retrieve(self, q: np.ndarray, k: int) -> tuple[np.ndarray, np.ndarray]:
         """Top-k database segments per query segment -> (similarity, ids), each (n, k)."""
-        k = min(self.cfg.top_k, len(self.emb))
+        k = min(k, len(self.emb))
         if self.index is not None:
             dist, ids = self.index.search(np.ascontiguousarray(q, dtype=np.float32), k)
             sim = 1.0 - dist / 2.0          # unit vectors: |a-b|^2 = 2 - 2 a.b
@@ -137,8 +142,14 @@ class PeakNetIndex:
         order = np.argsort(-sim, axis=1)
         return np.take_along_axis(sim, order, axis=1), np.take_along_axis(ids, order, axis=1)
 
-    def match(self, q: np.ndarray, query_hop_s: float = DB_HOP_S, top_k: int = 5, debug: bool = False) -> dict:
-        """Identify a clip from its segment fingerprints ``q`` (n, 128)."""
+    def match(self, q: np.ndarray, query_hop_s: float = DB_HOP_S, top_k: int = 5, debug: bool = False,
+              exclude: int | None = None) -> dict:
+        """Identify a clip from its segment fingerprints ``q`` (n, 128).
+
+        ``exclude`` removes one track from the database for this query - its
+        segments are dropped *before* the neighbours are chosen - so the
+        evaluation can ask "what if this song were not in the library?".
+        """
         cfg = self.cfg
         q = np.asarray(q, dtype=np.float32)
         n = len(q)
@@ -149,7 +160,15 @@ class PeakNetIndex:
             return result
 
         # 1) segment-level retrieval
-        sim, ids = self._retrieve(q)
+        if exclude is None:
+            sim, ids = self._retrieve(q, cfg.top_k)
+        else:
+            extra = int(self.track_start[exclude + 1] - self.track_start[exclude])
+            sim, ids = self._retrieve(q, cfg.top_k + extra)
+            keep = (ids >= 0) & (self.seg_track[np.maximum(ids, 0)] != exclude)
+            first = np.argsort(~keep, axis=1, kind="stable")[:, : cfg.top_k]     # the best k that are not excluded
+            sim = np.take_along_axis(sim, first, axis=1)
+            ids = np.where(np.take_along_axis(keep, first, axis=1), np.take_along_axis(ids, first, axis=1), -1)
         valid = ids >= 0
         rows = np.repeat(np.arange(n), sim.shape[1]).reshape(sim.shape)[valid]
         hit_ids = ids[valid]
@@ -298,6 +317,16 @@ def _refine(sim: np.ndarray, a: float, b: float, iterations: int = 3) -> tuple[f
     return a, b
 
 
+def decision_threshold(runner_up: float, threshold: float, margin: float, floor: float) -> float:
+    """The score a clip must reach to be reported as found, given the runner-up track's score.
+
+    ``min(threshold, max(floor, runner_up + margin))``: either clearly similar in
+    absolute terms, or clearly ahead of every other track. The three numbers are
+    calibrated per clip length (short clips need stricter values).
+    """
+    return float(min(threshold, max(floor, runner_up + margin)))
+
+
 def confidence(score: float, threshold: float) -> float:
     """Map a mean cosine similarity to 0..1 (0.5 exactly at the threshold)."""
-    return float(1.0 / (1.0 + np.exp(-(score - threshold) / 0.08)))
+    return float(1.0 / (1.0 + np.exp(-(score - threshold) / 0.06)))

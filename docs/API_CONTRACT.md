@@ -35,7 +35,7 @@ interface EngineResult {
   matched: boolean;          // score cleared the engine's threshold
   track: Track | null;       // best candidate, present whenever any candidate exists
   score: number;             // classic: aligned hash count · peaknet: mean cosine similarity (0..1)
-  threshold: number;         // same unit as score
+  threshold: number;         // same unit as score; computed per clip - see "How found / not found is decided"
   confidence: number;        // 0..1, comparable across engines, for UI meters
   speed: number | null;      // estimated playback speed (1.35 = 35% faster). classic: always null; peaknet: null for clips shorter than 5 s
   offset_s: number | null;   // where in the song the clip starts
@@ -109,6 +109,21 @@ Query parameters:
 
 Returns `IdentifyResponse`. The API never stores the audio — only the result.
 
+#### How found / not found is decided
+
+`matched` is `score >= threshold`, and `threshold` is not a constant:
+
+- **Classic** — an aligned-hash count that depends on the clip's length (a longer clip has
+  more hashes and therefore more chance alignments).
+- **PeakNetFP** — `min(T, max(F, runner_up + M))`, where `runner_up` is the score of the
+  second-best track: a clip is found when it is clearly similar in absolute terms (`T`), or
+  clearly ahead of every other track (`M`) and above a floor (`F`). `T`, `M` and `F` also
+  depend on the clip's length.
+
+The values are calibrated offline at 2, 3, 5, 6 and 10 s so that about 1 % of songs that are
+*not* in the library would be reported as found, and interpolated in between
+(`pipeline/evaluate.py`; the table is in `GET /v1/eval` → `engines.*.threshold_by_length`).
+
 ### `GET /v1/history`
 Query: `client_id` (optional — filter to one browser), `limit` (default 50, max 200).
 ```json
@@ -136,10 +151,13 @@ All matrices have one row per clip length and one value per speed
   "speeds": [0.5,0.6,0.7,0.8,0.9,0.95,0.975,1.0,1.05,1.1,1.2,1.4,1.6,1.8,2.0],
   "lengths_s": [2,3,5,6,10],
   "engines": {
-    "classic": { "hit_rate": [[…]], "found_rate": [[…]], "false_accept_rate": [[…]], "threshold": 10, "queries": [[…]] },
-    "peaknet": { "hit_rate": [[…]], "found_rate": [[…]], "false_accept_rate": [[…]], "threshold": 0.55, "queries": [[…]],
-                 "speed_mae": [[…]], "speed_within_5pct": [[…]] } },
-  "thresholds": { "classic": 10, "peaknet": 0.55 },
+    "classic": { "hit_rate": [[…]], "found_rate": [[…]], "false_accept_rate": [[…]], "unknown_song_accept_rate": [[…]],
+                 "threshold": 16, "threshold_by_length": [12, 12, 14, 14, 16], "queries": [[…]] },
+    "peaknet": { "hit_rate": [[…]], "found_rate": [[…]], "false_accept_rate": [[…]], "unknown_song_accept_rate": [[…]],
+                 "threshold": 0.54, "threshold_by_length": [0.69, 0.65, 0.61, 0.60, 0.54],
+                 "margin_by_length": [0.12, 0.11, 0.10, 0.09, 0.09], "floor_by_length": [0.58, 0.52, 0.47, 0.45, 0.41],
+                 "queries": [[…]], "speed_mae": [[…]], "speed_within_5pct": [[…]] } },
+  "thresholds": { "by_length": [ { "seconds": 2, "classic": 12, "peaknet": 0.69, "peaknet_margin": 0.12, "peaknet_floor": 0.58 } ] },
   "paper": { "reference": "…", "note": "…", "claims": [ { "text": "…", "source": "Sec. 4.2" } ] } }
 ```
 
@@ -153,6 +171,11 @@ Two accuracy measures, both 0..1:
   enough to rank first, so this number is generous to the Classic engine; show it as the
   secondary view ("paper's metric"), with that caveat in the caption.
 - `false_accept_rate` — a wrong track was reported as found.
+- `unknown_song_accept_rate` — the same queries with their own track removed from the
+  database, i.e. songs that are *not* in the library: how often something was reported as
+  found anyway. Calibrated to about 1 % per rule.
+- `threshold` is the value at the longest clip length; `threshold_by_length` (and, for
+  PeakNetFP, `margin_by_length` / `floor_by_length`) follow `lengths_s`.
 - `speed_mae` — mean absolute error of PeakNetFP's speed estimate (in ×), over correct
   answers. `speed_within_5pct` — share of those within 5 % of the true speed. Both are
   `null` for clips shorter than 5 s: the engine does not report a speed for those
@@ -163,3 +186,4 @@ Two accuracy measures, both 0..1:
 { "tracks": 500, "hours_indexed": 4.2, "segments": 29500, "hashes": 3750000,
   "model_params": 169000, "embedding_dim": 128, "runs_total": 1234 }
 ```
+`runs_total` is `null` when no run-history store is configured.

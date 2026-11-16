@@ -173,8 +173,12 @@ class ClassicIndex:
 
     # ------------------------------------------------------------------ search
 
-    def match(self, x: np.ndarray, top_k: int = 5, debug: bool = False) -> dict:
-        """Identify a clip. Returns a plain dict (see ``docs/API_CONTRACT.md``)."""
+    def match(self, x: np.ndarray, top_k: int = 5, debug: bool = False, exclude: int | None = None) -> dict:
+        """Identify a clip. Returns a plain dict (see ``docs/API_CONTRACT.md``).
+
+        ``exclude`` hides one track from the search (used to simulate a song
+        that is not in the library).
+        """
         cfg = self.cfg
         qh, qt, pk_t, pk_f = fingerprint(x, cfg)
         result = {
@@ -221,6 +225,8 @@ class ClassicIndex:
         # 3) the score of a track is its tallest (paired) bin
         best_per_track = np.zeros(self.n_tracks, dtype=np.int64)
         np.maximum.at(best_per_track, key_trk, pair)
+        if exclude is not None:
+            best_per_track[exclude] = 0
         order = np.argsort(-best_per_track, kind="stable")[:top_k]
         order = order[best_per_track[order] > 0]
         result["candidates"] = [(int(i), int(best_per_track[i])) for i in order]
