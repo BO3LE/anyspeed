@@ -1,0 +1,21 @@
+# raw datasets, weights archives, generated audio (large, re-downloadable)
+/data/
+# the AI-log store is its own repository (kept separate from the code on purpose)
+/ai-logs/
+# python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/
+*.egg-info/
+# node
+node_modules/
+.next/
+out/
+# env / secrets
+.env
+.env.*
+!.env.example
+.vercel/
+# os
+.DS_Store

@@ -1,0 +1,37 @@
+{
+  "audio": "60 files from wav",
+  "segments": 3540,
+  "port_parameters": 169296,
+  "melspectrogram": {
+    "max_abs_error": 0.00014024972915649414,
+    "mean_abs_error": 5.6172567042267474e-08
+  },
+  "peaks": {
+    "segments_identical": 3527,
+    "segments_identical_pct": 99.63276836158192,
+    "mean_peak_set_overlap": 0.9999956033326738,
+    "min_peak_set_overlap": 0.9922178988326849
+  },
+  "network_same_input": {
+    "max_abs_error": 0.04213167354464531,
+    "min_cosine": 0.9991121292114258,
+    "mean_cosine": 0.9999996423721313
+  },
+  "end_to_end": {
+    "min_cosine": 0.9964646697044373,
+    "mean_cosine": 0.9999988079071045,
+    "median_cosine": 1.0,
+    "pct_above_0.999": 99.97175141242937,
+    "pct_above_0.99": 100.0,
+    "max_abs_error": 0.06582048535346985
+  },
+  "seconds": {
+    "tensorflow_reference": 5.93,
+    "numpy_port": 20.9
+  },
+  "versions": {
+    "tensorflow": "2.15.0",
+    "numpy": "1.26.4"
+  },
+  "pass": false
+}

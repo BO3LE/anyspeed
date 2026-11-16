@@ -1,0 +1,52 @@
+{
+ "engine_version": "1.0.0",
+ "built_at": "2026-11-16T15:59:25Z",
+ "tracks": 500,
+ "seconds_indexed": 15000.0,
+ "classic": {
+  "hashes": 2828598,
+  "hashes_per_second": 188.6,
+  "peaks_per_track_sample_mean": 720.0,
+  "config": {
+   "peak_half_freq": 10,
+   "peak_half_time": 3,
+   "min_bin": 12,
+   "peaks_per_second": 24,
+   "floor_db": 70.0,
+   "fan_out": 8,
+   "dt_min": 1,
+   "dt_max": 63,
+   "df_max": 160,
+   "threshold": 10
+  }
+ },
+ "peaknet": {
+  "segments": 29500,
+  "embedding_dim": 128,
+  "index": "IVFPQ",
+  "model_params": 169296,
+  "config": {
+   "top_k": 20,
+   "n_candidates": 8,
+   "speed_min": 0.45,
+   "speed_max": 2.25,
+   "n_speeds": 121,
+   "min_overlap": 0.6,
+   "min_segments_for_speed": 9,
+   "threshold": 0.55,
+   "ivf_lists": 256,
+   "pq_bytes": 64,
+   "pq_bits": 8,
+   "nprobe": 40
+  }
+ },
+ "thresholds": {
+  "classic": 10,
+  "peaknet": 0.55
+ },
+ "build_seconds": {
+  "fingerprint": 197.0,
+  "classic_index": 5.8,
+  "faiss": 1.5
+ }
+}

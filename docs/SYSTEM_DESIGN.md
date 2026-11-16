@@ -1,0 +1,405 @@
+# AnySpeed — system design
+
+Song recognition that keeps working when the song is played faster or slower
+(0.5×–2×). The system runs two published methods on the same clip and shows
+them side by side.
+
+- [1. Goals and scope](#1-goals-and-scope)
+- [2. From the papers to the design](#2-from-the-papers-to-the-design)
+- [3. Architecture](#3-architecture)
+- [4. Services](#4-services)
+- [5. How one recognition request flows](#5-how-one-recognition-request-flows)
+- [6. The engines](#6-the-engines)
+- [7. Data](#7-data)
+- [8. API](#8-api)
+- [9. Web app](#9-web-app)
+- [10. AI build logs](#10-ai-build-logs)
+- [11. Evaluation](#11-evaluation)
+- [12. Deployment](#12-deployment)
+- [13. Performance, reliability, security, privacy](#13-performance-reliability-security-privacy)
+- [14. Licences](#14-licences)
+- [15. Decisions and alternatives](#15-decisions-and-alternatives)
+- [16. Limits and next steps](#16-limits-and-next-steps)
+
+---
+
+## 1. Goals and scope
+
+| In scope | Out of scope |
+|---|---|
+| Identify a song from a short clip (microphone or file) | Pitch-shifted songs (the paper's future work) |
+| Playback speeds from 0.5× to 2× | Songs outside our library |
+| Two engines side by side: Classic vs. PeakNetFP | Live performances and covers |
+| A library of Free Music Archive songs | Training a new model |
+| Evaluation done the paper's way | App-store release |
+| Web app for phone and laptop | |
+
+Functional requirements, straight from the team's slides: **Identify**,
+**side-by-side result**, **speed detection**, **Speed Lab**, **evaluation
+dashboard**, **library & history**. Course requirements: every prompt sent to
+the AI and every response is logged, stored separately from the code, and shown
+on a separate website together with the agents that were used.
+
+## 2. From the papers to the design
+
+| Idea | Source | Where it lives |
+|---|---|---|
+| Spectral peaks (constellation map) | Wang 2003/2006, Sec. 2.1 | Peak picking in both engines (`anyspeed/dsp.py`, `classic.py`, `peaknet/frontend.py`) |
+| `(f1, f2, Δt)` hash, sorted hash table | Wang, Sec. 2.2 | `anyspeed/classic.py` — `hashes_from_peaks`, `ClassicIndex` |
+| Offset histogram / diagonal of slope 1 | Wang, Sec. 2.3 | `ClassicIndex.match` |
+| Threshold from the false-positive score distribution | Wang, Sec. 2.3.1 | `pipeline/evaluate.py` — `calibrate` |
+| 1 s segments, 0.5 s hop, 256-band mel, top-256 peaks | PeakNetFP, Sec. 3 + authors' config | `anyspeed/peaknet/frontend.py` |
+| PointNet++ fingerprint, 128-d, 169k weights | PeakNetFP, Sec. 3, Table 1 | `anyspeed/peaknet/model.py` (authors' weights) |
+| Faiss IVF-PQ search, song-level sequence score | PeakNetFP, Sec. 3.3 + authors' `eval_faiss.py` | `anyspeed/peaknet/search.py` |
+| Speeds 0.5×→2× (15 factors), clips of 2/3/5/6/10 s, top-1 hit rate | PeakNetFP, Sec. 4 | `pipeline/evaluate.py`, Speed Lab, dashboard |
+| FMA test tracks | PeakNetFP test set (Zenodo) | The 500-song library |
+
+Why the first paper breaks and the second does not: time-stretching leaves the
+frequencies alone and rescales time. Shazam's hash contains a time difference
+`Δt`, and its scoring assumes query time and song time advance together (a
+diagonal of slope 1). At 1.35× both assumptions fail. PeakNetFP fingerprints
+each second of audio with a network trained to be insensitive to stretching,
+and the match is then a straight line whose **slope is the playback speed**.
+
+## 3. Architecture
+
+```mermaid
+flowchart LR
+  subgraph Browser
+    UI[Web app UI]
+    DSP["Audio in the browser<br/>mic capture · decode · 8 kHz resample · time-stretch"]
+  end
+
+  subgraph Vercel
+    WEB["1 · Web app<br/>Next.js"]
+    API["2 · Recognition API<br/>FastAPI"]
+    BLOB[("3 · Audio storage<br/>Vercel Blob")]
+    LOGSITE["7 · AI log website<br/>Next.js static"]
+  end
+
+  subgraph "Inside the API"
+    CL["Classic engine ●<br/>peak-pair hashes"]
+    PN["PeakNetFP engine ▲<br/>PointNet++ + Faiss"]
+    IDX[("Indexes<br/>2.8 M hashes · 29,500 fingerprints")]
+  end
+
+  subgraph Offline
+    PIPE["4 · Pipeline<br/>library · indexes · evaluation · parity test"]
+    COL["5 · AI log collector<br/>Claude Code hook"]
+    LOGREPO[("6 · AI log store<br/>separate Git repository")]
+  end
+
+  UI --> DSP
+  DSP -- "POST /engine/v1/identify<br/>10 s WAV ≈ 160 KB" --> WEB
+  WEB -- rewrite --> API
+  API --> CL & PN
+  CL & PN --> IDX
+  UI -- "previews" --> BLOB
+  PIPE -- "index files + eval.json" --> API
+  PIPE -- "MP3 previews" --> BLOB
+  COL --> LOGREPO --> LOGSITE
+```
+
+Three ideas shape the layout:
+
+1. **The browser does the audio work.** It records, decodes, resamples to
+   8 kHz mono and (in the Speed Lab) time-stretches. The API therefore receives
+   a tiny WAV, needs no ffmpeg, and never holds a user's original audio.
+2. **The API is small and stateless.** NumPy + Faiss only; both indexes and the
+   model weights (13 MB together) ship inside the deployment and are loaded
+   into memory once per instance.
+3. **Everything heavy is offline.** TensorFlow, SoX and the datasets are used
+   only by the pipeline on a developer machine.
+
+## 4. Services
+
+| # | Service | Technology | Runs on | Responsibility | Talks to |
+|---|---|---|---|---|---|
+| 1 | **Web app** | Next.js (App Router), TypeScript, Tailwind | Vercel | All user-facing features; in-browser audio processing; proxies `/engine/*` to the API | API, audio storage |
+| 2 | **Recognition API** | Python, FastAPI, NumPy, Faiss | Vercel Functions | Runs the Classic and PeakNetFP engines; serves library metadata, evaluation results, history | Indexes (in-process), run-history store |
+| 3 | **Audio storage** | Vercel Blob (public, CDN) | Vercel | The 500 song previews | — |
+| 4 | **Offline pipeline** | Python, SoX, Faiss, TensorFlow (parity test only) | Developer machine | Builds the library and both indexes, runs the evaluation, proves the port matches the authors' model | Zenodo, FMA |
+| 5 | **AI log collector** | Node.js script + Claude Code hooks | Developer machine | After every AI turn: reads the session transcript, redacts it, writes the log store | Log store |
+| 6 | **AI log store** | Git repository of JSON files | GitHub (separate repo) | The record of every prompt, response, tool call and agent run | — |
+| 7 | **AI log website** | Next.js static export | Vercel (separate project) | Shows what was sent to the AI and what came back, and which agents were active | Log store (at build time) |
+
+The two engines are modules of service 2, not separate services: they share one
+process so a request pays for one network hop and one audio decode.
+
+Optional eighth piece: a **run-history store** (Redis over REST, Upstash). The
+API uses it when its credentials are present; without it, history lives in each
+browser's local storage.
+
+## 5. How one recognition request flows
+
+```mermaid
+sequenceDiagram
+  participant U as User
+  participant B as Browser
+  participant W as Web app (Vercel)
+  participant A as Recognition API
+  U->>B: taps "Identify" (mic) / drops a file / Speed Lab
+  B->>B: capture or decode → mono → 8 kHz → 16-bit WAV
+  B->>W: POST /engine/v1/identify (audio/wav)
+  W->>A: rewrite to /v1/identify
+  A->>A: decode, check length (1–30 s) and level
+  par Classic ●
+    A->>A: STFT → peaks → hashes → lookup → offset histogram
+  and PeakNetFP ▲
+    A->>A: mel → peaks → PointNet++ → Faiss top-20 → line fit (slope = speed)
+  end
+  A-->>B: both results + debug data (peaks, match points, fitted line)
+  B->>U: two cards side by side, detected speed, match plot
+  A--)A: append result summary to history (no audio)
+```
+
+## 6. The engines
+
+Both engines work on 8 kHz mono audio and share one STFT (1024-point Hann
+window, hop 256 → 31.25 frames per second, 7.8 Hz per bin).
+
+### 6.1 Classic ● — Shazam-style hashing
+
+`services/api/anyspeed/classic.py`
+
+1. **Constellation.** A time–frequency cell is a peak if it is the maximum of
+   its neighbourhood (±3 frames, ±10 bins) and within 70 dB of the clip's
+   loudest cell. A density rule keeps the 24 strongest peaks per second.
+2. **Hashing.** Each peak is an anchor; it is paired with up to 8 later peaks
+   inside a target zone (up to 63 frames ≈ 2 s ahead, ±160 bins). A pair
+   becomes a 24-bit hash `[f1 : f2 : Δt]` (9 + 9 + 6 bits). The index stores
+   32-bit hash + 32-bit `[track : anchor frame]`, sorted by hash — the 64-bit
+   record layout described in the paper.
+3. **Search.** Query hashes are located by binary search. For each track the
+   offsets `t_song − t_query` are histogrammed; the score is the tallest bin
+   (together with its right neighbour, because the query is not aligned to the
+   database's frame grid).
+4. **Decision.** "Found" means the score clears a threshold calibrated from the
+   scores of *wrong* tracks (Sec. 11).
+
+Nothing compensates for speed, on purpose: this engine is the baseline whose
+failure the project demonstrates.
+
+### 6.2 PeakNetFP ▲ — learned fingerprint on peaks
+
+`services/api/anyspeed/peaknet/`
+
+| Stage | What happens | File |
+|---|---|---|
+| Segments | 1 s windows every 0.5 s | `frontend.py` |
+| Mel-spectrogram | 256 mel bands, 300–4000 Hz, 32 frames; dB relative to the segment's maximum, 80 dB range mapped to [0, 1] | `frontend.py` |
+| Peaks | cells equal to the max of their 3×3 neighbourhood; the 256 strongest, ordered by amplitude; each is a point `(freq, time, amplitude)` | `frontend.py` |
+| Network | PointNet++: two multi-scale set-abstraction layers (200 → 100 anchors, three radii each) and a global layer → 128-d unit vector. 169,296 weights, no biases, no batch-norm | `model.py` |
+| Retrieval | Faiss IVF-PQ (256 lists, 64-byte codes, nprobe 40), 20 neighbours per query segment | `search.py` |
+| Song-level match | for the 8 best candidate tracks: similarity matrix (query segments × song segments), then the straight line with the highest mean similarity | `search.py` |
+| Speed | the slope of that line; refined by a weighted least-squares fit with sub-segment interpolation. Reported for clips of 5 s or more | `search.py` |
+
+**The weights are the authors'.** `pipeline/convert_weights.py` reads their
+published TensorFlow checkpoint (21 tensors) into a 0.7 MB `.npz`.
+
+**The code is a NumPy port, proven against the original.**
+`pipeline/parity_test.py` runs the authors' TensorFlow implementation and our
+port on the same audio and compares every stage. On 60 library songs
+(3,540 one-second segments): peak clouds identical in 99.6 % of segments;
+fingerprints agree with mean cosine similarity 0.999999, 99.97 % of segments
+above 0.999, worst segment 0.9965. The residual differences are float rounding
+between different FFT/BLAS libraries. Report: `docs/parity_report.json`.
+
+**One deliberate difference from the authors' search code.** They estimate the
+stretch factor from pairwise ratios of matched segment ids; we scan slopes and
+offsets over the exact similarity matrix (a small Hough transform) and then
+refine. Same idea — sequence matching along a stretched diagonal — but it also
+yields a usable speed read-out.
+
+## 7. Data
+
+| Item | Content | Size | Where |
+|---|---|---|---|
+| Library audio | 500 FMA clips, 30 s each (4.17 h), the paper's test tracks | 240 MB WAV (8 kHz) | `data/library/` (not in Git) |
+| Track metadata | title, artist, album, genre, licence, FMA link | 0.25 MB | `services/api/data/tracks.json` |
+| Classic index | 2,828,598 hash records | 7.4 MB | `classic_index.npz` |
+| PeakNetFP database | 29,500 fingerprints × 128 (float16) | 2.6 MB | `peaknet_db.npz` |
+| Faiss index | IVF-PQ over the same vectors | 2.4 MB | `peaknet.faiss` |
+| Model weights | 169,296 float32 | 0.7 MB | `peaknet_weights.npz` |
+| Evaluation | hit rates by speed × length, thresholds | small JSON | `eval.json` |
+| Previews | MP3 per track | on Vercel Blob | `AUDIO_BASE_URL` |
+| Run history | one compact JSON summary per recognition, no audio | Redis list (optional) | Upstash |
+| AI logs | prompts, responses, tool calls, agent runs | JSON per session | separate repository |
+
+The library is exactly the 500 tracks PeakNetFP is tested on, so the model has
+never seen them in training and the evaluation can follow the paper.
+
+## 8. API
+
+Full contract: [`API_CONTRACT.md`](API_CONTRACT.md).
+
+| Endpoint | Purpose |
+|---|---|
+| `POST /v1/identify` | Run both engines on a WAV clip |
+| `GET /v1/tracks`, `GET /v1/tracks/{id}` | Library, with search and genre filter |
+| `GET /v1/eval` | Offline evaluation results |
+| `GET /v1/history` | Past recognitions (when a store is configured) |
+| `GET /v1/stats`, `GET /health` | Numbers for the home page; readiness |
+
+- Input limits: 1–30 s, body ≤ 4 MB; any WAV sample rate/bit depth is
+  converted server-side with a windowed-sinc resampler.
+- Errors are always `{"error": {"code", "message"}}`.
+- Rate limit: 90 identify calls per minute per client address, per instance.
+- Each request is written to the platform log as one structured JSON line
+  (what was asked, what each engine answered, timings).
+
+## 9. Web app
+
+`apps/web` — Next.js, TypeScript, Tailwind.
+
+| Page | What it does |
+|---|---|
+| Home | The idea in one screen, live numbers from `/v1/stats` |
+| Identify | Record ~10 s or upload a file → two result cards (● vs ▲), detected speed, constellation and match plots |
+| Speed Lab | Pick a library song, set a speed 0.5×–2× (pitch unchanged), listen, identify; sweep the paper's 15 speeds |
+| Evaluation | Accuracy by speed and clip length for both engines, speed-estimate error, what the paper reports |
+| Library | All 500 songs: search, genre filter, preview, licence and attribution |
+| History | Past searches (this browser, plus the shared store when configured) |
+| About | The two papers, the paper→code table, scope, citations |
+
+In-browser audio pipeline: `getUserMedia` with echo cancellation, noise
+suppression and auto-gain **off** (they damage music) → raw PCM capture →
+mono → resample to 8 kHz → 16-bit WAV → upload. Time-stretching for the Speed
+Lab is rendered offline in the browser so the same buffer is played and sent.
+
+Design: neo-brutalist, inspired by the Positivus reference (see
+[`DESIGN_BRIEF.md`](DESIGN_BRIEF.md)); the two engines keep the colours and
+glyphs of the team's slides everywhere.
+
+## 10. AI build logs
+
+```mermaid
+flowchart LR
+  CC["Claude Code session<br/>(lead + sub-agents)"] -- "Stop / SubagentStop hook" --> COL["collector/export.mjs"]
+  COL -- "redact + structure" --> DATA[("data/<br/>index.json + sessions/*.json")]
+  DATA -- "git push" --> REPO[("separate repository")]
+  REPO -- "build" --> SITE["AI log website"]
+```
+
+- **Capture is automatic.** A Claude Code hook runs the collector after every
+  turn; nobody copies and pastes prompts.
+- **What is recorded:** each prompt sent to the AI, each response, every tool
+  call (name, summarised input, truncated result), and every sub-agent run with
+  the prompt it was given, its report, and its start/end time.
+- **Stored separately:** its own Git repository and its own deployment.
+- **Redaction before anything is written:** home paths, e-mail addresses,
+  tokens and keys, account ids; a leak self-check scans the output.
+- **The site** shows headline counts, the conversation as "sent → received",
+  an agents page, and a timeline of which agents were active when.
+
+## 11. Evaluation
+
+`pipeline/evaluate.py` follows Sec. 4 of the PeakNetFP paper:
+
+- database: the 500 test clips; queries: the same clips stretched with SoX
+  `tempo` at 15 factors (0.5 … 2); clip lengths 2, 3, 5, 6, 10 s;
+- 2,000 queries per (speed, length) cell — 4 random excerpts per track;
+- both engines answer every query.
+
+Two measures are reported:
+
+- **Top-1 hit rate** — the paper's metric: the right track ranked first.
+- **Identified** — the right track ranked first *and* cleared the decision
+  threshold. This is what a user of the app experiences.
+
+Thresholds are calibrated as Wang describes: take the score of the best *wrong*
+track for every query (clips ≥ 5 s, all speeds pooled) and set the threshold
+where only 0.5 % of those scores exceed it.
+
+Differences from the paper, which make our absolute numbers easier:
+no 100,000-track distractor database; excerpts start at random positions
+instead of on the segment grid.
+
+Results are generated into `services/api/data/eval.json` and shown on the
+dashboard; the summary table is in [`STATUS.md`](STATUS.md).
+
+## 12. Deployment
+
+| Piece | Project | Root directory | Trigger |
+|---|---|---|---|
+| Web app | Vercel `anyspeed` | `apps/web` | push to `main` |
+| Recognition API | Vercel `anyspeed-api` | `services/api` | push to `main` |
+| AI log website | Vercel `anyspeed-ai-logs` | `site` (logs repo) | push to the logs repo |
+| Audio previews | Vercel Blob store | — | `pipeline/upload_previews.py` |
+
+Configuration:
+
+| Variable | Service | Meaning |
+|---|---|---|
+| `API_URL` | web | Base URL of the API, target of the `/engine/*` rewrite |
+| `NEXT_PUBLIC_LOGS_URL` | web | Link to the AI log site |
+| `AUDIO_BASE_URL` | api | Public base URL of the previews |
+| `CORS_ORIGINS` | api | Allowed origins (default `*`; the API is read-only apart from identify) |
+| `KV_REST_API_URL`, `KV_REST_API_TOKEN` | api | Optional run-history store |
+| `NEXT_PUBLIC_APP_URL` | logs site | Link back to the app |
+
+Python 3.12 and NumPy 1.26.4 are pinned so the production API computes
+bit-identical fingerprints to the offline pipeline that built the index.
+
+## 13. Performance, reliability, security, privacy
+
+**Latency (10 s clip, one CPU core, measured locally):** Classic ≈ 15 ms;
+PeakNetFP ≈ 80–140 ms (19 segments × ~4 ms of network, plus search). The
+PointNet++ forward pass is ~89 M multiply-adds per segment and dominates.
+
+**Cold start:** the API loads 13 MB of index data on its first request; later
+requests on the same instance reuse it.
+
+**Scaling the library.** Storage grows linearly: ≈ 15 KB of hashes and ≈ 5 KB
+of fingerprints per 30 s track. Classic lookup is `O(log N)` per hash;
+PeakNetFP retrieval is already IVF-PQ, the index type the paper uses for
+100,000 tracks. Beyond a few thousand tracks the indexes should move out of the
+deployment bundle into object storage and be memory-mapped.
+
+**Reliability.** No database is on the request path; if the optional history
+store is down, recognition still answers. The web app shows an honest error
+state when the API is unreachable.
+
+**Security.** No secrets in the browser; the API URL stays server-side behind
+the rewrite. Input is validated and bounded (size, duration, parameters).
+Rate limiting per client address. Archives are parsed with fixed output names
+(no path taken from an archive).
+
+**Privacy.** Audio is processed in memory and discarded; only a result summary
+(track, scores, timings) is logged. The AI logs are redacted before they are
+written.
+
+## 14. Licences
+
+| Material | Licence | Consequence |
+|---|---|---|
+| PeakNetFP code (authors) | CC BY-NC-SA 4.0 | Our port in `anyspeed/peaknet/` is shared under the same licence, with attribution; non-commercial use only |
+| PeakNetFP checkpoint | MIT | Converted weights are redistributed with attribution |
+| PeakNetFP test set | CC BY-SA 4.0 | Used for the library and evaluation, with attribution |
+| FMA tracks | Creative Commons, per track | Each track shows its licence and a link to its FMA page |
+| Everything else in this repo | MIT | — |
+
+## 15. Decisions and alternatives
+
+| Decision | Alternative | Why |
+|---|---|---|
+| Run the authors' weights through a NumPy port | Ship TensorFlow in a container | TensorFlow is ~1 GB installed; the port needs only NumPy, starts in a second on serverless, and is verified against the original |
+| Faiss IVF-PQ plus exact re-scoring | Brute-force only | Follows the paper; exact re-scoring of 8 candidates keeps accuracy |
+| Slope search over the similarity matrix | Authors' pairwise-ratio estimate | More robust, and gives the speed read-out the product needs |
+| Audio processing in the browser | Upload originals, decode server-side | Small uploads, no ffmpeg, better privacy, works on serverless |
+| Library = the paper's 500 test clips | A custom FMA subset | Tracks unseen in training; evaluation mirrors the paper |
+| Indexes inside the deployment | Database / object storage | 13 MB total; zero external dependencies on the request path |
+| History optional (Redis over REST) | Postgres | No driver needed; the app works without it |
+| AI logs in a separate repo + static site | Database-backed log service | "Stored separately" is literal; no backend to fail during the presentation |
+
+## 16. Limits and next steps
+
+- Pitch-shifted or pitch-and-speed-changed audio (e.g. vinyl-style speed-up) is
+  not handled — the paper leaves it as future work.
+- The published weights were trained with time-stretch augmentation only, so
+  noisy microphone recordings are the Classic engine's strength, not
+  PeakNetFP's.
+- 500 tracks, no distractors: accuracy numbers are easier than the paper's.
+- The speed estimate needs ≥ 5 s of audio.
+- A song that is not in the library can only be rejected by the score
+  threshold.

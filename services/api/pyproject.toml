@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anyspeed-api"
+version = "1.0.0"
+description = "AnySpeed recognition API: Shazam-style and PeakNetFP engines side by side"
+requires-python = ">=3.11"
+dependencies = [
+    "fastapi>=0.163.1,<1",
+    "numpy==1.26.4",   # same NumPy as the offline pipeline, so fingerprints are bit-identical
+    "faiss-cpu==1.16.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "httpx", "uvicorn[standard]"]
+
+[tool.setuptools]
+packages = ["anyspeed", "anyspeed.peaknet", "app"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
