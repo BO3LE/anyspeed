@@ -15,12 +15,15 @@ export function BufferPlayer({
   label,
   disabled = false,
   onPlayingChange,
+  onElement,
 }: {
   samples: Float32Array | null;
   sampleRate: number;
   label: string;
   disabled?: boolean;
   onPlayingChange?: (playing: boolean) => void;
+  /** Hands the <audio> element to the parent (e.g. for the lip-sync analyser). */
+  onElement?: (el: HTMLAudioElement | null) => void;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -30,6 +33,11 @@ export function BufferPlayer({
   useEffect(() => {
     notify.current = onPlayingChange;
   }, [onPlayingChange]);
+
+  useEffect(() => {
+    onElement?.(audioRef.current);
+    return () => onElement?.(null);
+  }, [onElement]);
 
   // (Re)load the element whenever the buffer changes; free the blob afterwards.
   useEffect(() => {

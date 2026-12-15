@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -23,6 +24,12 @@ import { BufferPlayer } from "./BufferPlayer";
 import { SpeedDial } from "./SpeedDial";
 import { SweepPanel } from "./SweepPanel";
 import { TrackPicker } from "./TrackPicker";
+
+// three.js + the GLB are heavy and browser-only: load them on demand, never on the server.
+const SingingAvatarCard = dynamic(() => import("./SingingAvatarCard").then((m) => m.SingingAvatarCard), {
+  ssr: false,
+  loading: () => <LoadingBlock label="Loading the singer…" className="card min-h-72" />,
+});
 
 interface Rendered {
   key: string;
@@ -63,6 +70,7 @@ export function SpeedLab() {
   const [speed, setSpeed] = useState(1.35);
   const renderSpeed = useDebounced(speed, 350);
   const [playing, setPlaying] = useState(false);
+  const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
 
   // --- 1. Load and decode the preview audio --------------------------------
   const [source, setSource] = useState<{ trackId: string; audio: PcmAudio } | null>(null);
@@ -232,6 +240,7 @@ export function SpeedLab() {
                   sampleRate={shown?.sampleRate ?? audio.sampleRate}
                   label={shown ? `${track.title} at ${formatSpeed(shown.speed)}` : "Rendering…"}
                   onPlayingChange={setPlaying}
+                  onElement={setAudioEl}
                 />
                 <p
                   role="status"
@@ -255,6 +264,9 @@ export function SpeedLab() {
           </div>
         </section>
       </div>
+
+      {/* Singing avatar: lip-syncs to the stretched audio from step 2 */}
+      <SingingAvatarCard audioEl={audioEl} playing={playing} speed={shown?.speed ?? speed} />
 
       {/* 3 — identify */}
       <section aria-label="Identify an excerpt" className="card p-6 md:p-8">
