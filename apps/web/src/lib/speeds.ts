@@ -53,3 +53,71 @@ export function describeSpeed(s: number): string {
 export function speedError(estimated: number, truth: number): number {
   return Math.abs(estimated - truth) / truth;
 }
+
+// ---- Pitch (semitones) -----------------------------------------------------------------------
+
+export const MIN_PITCH = -6;
+export const MAX_PITCH = 6;
+export const PITCH_PRESETS: readonly number[] = [-6, -3, -1, 0, 1, 3, 6];
+
+export function clampPitch(st: number): number {
+  return Math.min(MAX_PITCH, Math.max(MIN_PITCH, st));
+}
+
+/** Whole semitones: the dial, the presets and the evaluation grid all use them. */
+export function roundPitch(st: number): number {
+  return clampPitch(Math.round(st)) + 0; // + 0 turns -0 into 0
+}
+
+/** Position 0..1 on a linear scale where -6 st → 0, 0 st → 0.5, +6 st → 1. */
+export function pitchToUnit(st: number): number {
+  return (clampPitch(st) - MIN_PITCH) / (MAX_PITCH - MIN_PITCH);
+}
+
+export function unitToPitch(u: number): number {
+  const c = Math.min(1, Math.max(0, u));
+  return MIN_PITCH + c * (MAX_PITCH - MIN_PITCH);
+}
+
+/** "+3 st", "-4 st", "0 st" */
+export function formatPitch(st: number): string {
+  const r = Math.round(st * 10) / 10 + 0;
+  return `${r > 0 ? "+" : ""}${Number.isInteger(r) ? r : r.toFixed(1)} st`;
+}
+
+/** Short form for axis ticks: "+3", "-6", "0". */
+export function formatPitchTick(st: number): string {
+  return `${st > 0 ? "+" : ""}${st}`;
+}
+
+/** "original pitch", "3 semitones higher", "1 semitone lower". */
+export function describePitch(st: number): string {
+  const r = Math.round(st);
+  if (r === 0) return "original pitch";
+  const n = Math.abs(r);
+  return `${n} semitone${n === 1 ? "" : "s"} ${r > 0 ? "higher" : "lower"}`;
+}
+
+/** What a record or tape does: speeding up by `speed` raises the pitch by 12·log2(speed) semitones. */
+export function resamplePitch(speed: number): number {
+  return Math.round(12 * Math.log2(speed)) + 0;
+}
+
+/** Inverse of {@link resamplePitch}: the speed that raises the pitch by `st` semitones. */
+export function resampleSpeed(st: number): number {
+  return 2 ** (st / 12);
+}
+
+/** Speeds a linked dial can reach: the pitch dial only goes to ±6 st. */
+export const LINKED_MIN_SPEED = resampleSpeed(MIN_PITCH);
+export const LINKED_MAX_SPEED = resampleSpeed(MAX_PITCH);
+
+/** True when the pitch is what a resample at this speed would give (the "Nightcore / Slowed + Reverb" diagonal). */
+export function isResampled(speed: number, pitchSt: number): boolean {
+  return pitchSt === resamplePitch(speed);
+}
+
+/** Frequency ratio of a pitch shift. */
+export function pitchRatio(st: number): number {
+  return 2 ** (st / 12);
+}

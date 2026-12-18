@@ -61,6 +61,11 @@ export interface EngineResult<D = ClassicDebug | PeakNetDebug> {
   confidence: number;
   /** Estimated playback speed. Classic: always null. PeakNetFP: null for clips shorter than 5 s. */
   speed: number | null;
+  /**
+   * Estimated pitch offset in semitones against the library recording (+2 = two semitones higher).
+   * Classic: always null. PeakNetFP: null for clips shorter than 5 s or when the API has no pitch profiles.
+   */
+  pitch_st: number | null;
   offset_s: number | null;
   latency_ms: number;
   candidates: Candidate[];
@@ -76,7 +81,7 @@ export interface IdentifyResponse {
     rms_db: number;
     source: ClipSource;
   };
-  truth: { track_id: string; speed: number } | null;
+  truth: { track_id: string; speed: number; pitch_st: number } | null;
   engines: {
     classic: EngineResult<ClassicDebug>;
     peaknet: EngineResult<PeakNetDebug>;
@@ -120,6 +125,8 @@ export interface HistoryEngineSummary {
   artist: string | null;
   score: number;
   speed: number | null;
+  /** Absent in runs saved before pitch support. */
+  pitch_st?: number | null;
   latency_ms: number;
 }
 
@@ -128,7 +135,7 @@ export interface HistoryItem {
   created_at: string;
   source: ClipSource;
   duration_s: number;
-  truth: { track_id: string; speed: number } | null;
+  truth: { track_id: string; speed: number; pitch_st?: number } | null;
   classic: HistoryEngineSummary;
   peaknet: HistoryEngineSummary;
 }
@@ -194,5 +201,7 @@ export interface IdentifyParams {
   engines?: EngineName[];
   trueTrackId?: string;
   trueSpeed?: number;
+  /** Speed Lab: the known pitch shift in semitones. */
+  truePitchSt?: number;
   signal?: AbortSignal;
 }

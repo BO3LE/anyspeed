@@ -57,7 +57,7 @@ function pct(v: number | null): string {
   return v === null ? "n/a" : `${formatRateCell(v)}%`;
 }
 
-function Segmented<T extends string | number>({
+export function Segmented<T extends string | number>({
   label,
   options,
   value,

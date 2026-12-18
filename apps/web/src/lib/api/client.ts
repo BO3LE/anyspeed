@@ -145,6 +145,7 @@ export async function identify(
       engines: params.engines?.join(","),
       true_track_id: params.trueTrackId,
       true_speed: params.trueSpeed,
+      true_pitch_st: params.truePitchSt,
       client_id: params.clientId,
     })}`,
     {

@@ -1,7 +1,7 @@
 import type { EngineResult, Track } from "@/lib/api/types";
 import { formatClock, formatMs, formatPercent, formatScore } from "@/lib/format";
 import { ENGINES } from "@/lib/site";
-import { describeSpeed, formatSpeed, speedError } from "@/lib/speeds";
+import { describeSpeed, describePitch, formatPitch, formatSpeed, speedError } from "@/lib/speeds";
 import { OUTCOME_LABEL, outcomeFor, type Outcome } from "@/lib/verdict";
 import { EngineGlyph } from "../ui/EngineGlyph";
 import { CheckIcon, CrossIcon, ExternalIcon, MinusIcon } from "../ui/Icons";
@@ -92,7 +92,7 @@ export function EngineCard({
   delayMs = 0,
 }: {
   result: EngineResult;
-  truth: { track_id: string; speed: number } | null;
+  truth: { track_id: string; speed: number; pitch_st?: number } | null;
   clipDuration: number;
   delayMs?: number;
 }) {
@@ -183,6 +183,43 @@ export function EngineCard({
             <p className="mt-1 text-lg text-ink-soft">
               None — this method assumes the clip plays at 1×.
             </p>
+          </div>
+        )}
+
+        {/* Pitch offset */}
+        {isPeak ? (
+          <div className="rounded-2xl border border-ink bg-peaknet-wash p-4">
+            <p className="eyebrow text-ink-soft">Detected pitch offset</p>
+            {result.pitch_st != null ? (
+              <>
+                <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
+                  <span className="text-4xl font-semibold tracking-tight md:text-5xl" data-testid="detected-pitch">
+                    {formatPitch(result.pitch_st)}
+                  </span>
+                  <span className="text-xl font-medium">{describePitch(result.pitch_st)}</span>
+                </p>
+                {truth && (
+                  <p className="num mt-2 text-sm">
+                    true pitch {formatPitch(truth.pitch_st ?? 0)} · off by{" "}
+                    {Math.abs(result.pitch_st - (truth.pitch_st ?? 0)).toFixed(1)} st
+                  </p>
+                )}
+              </>
+            ) : clipDuration < MIN_SPEED_CLIP_S ? (
+              <p className="mt-1 text-lg" data-testid="pitch-too-short">
+                Clip too short to estimate pitch.{" "}
+                <span className="text-ink-soft">It is read along the match line, which needs at least {MIN_SPEED_CLIP_S} s.</span>
+              </p>
+            ) : (
+              <p className="mt-1 text-lg text-ink-soft" data-testid="pitch-unavailable">
+                No estimate — there was no match line to read it from, or this API has no pitch profiles loaded.
+              </p>
+            )}
+          </div>
+        ) : (
+          <div className="rounded-2xl border border-dashed border-ink/60 bg-mist p-4">
+            <p className="eyebrow text-ink-soft">Detected pitch offset</p>
+            <p className="mt-1 text-lg text-ink-soft">None — its hashes assume the original pitch.</p>
           </div>
         )}
 

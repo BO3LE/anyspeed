@@ -50,12 +50,12 @@ def test_tracks_listing_search_and_lookup(client):
 def test_identify_finds_the_track_with_both_engines(client, library):
     start = 3 * FS + 777
     clip = library[4][start : start + 10 * FS]
-    r = client.post("/v1/identify", params={"source": "speedlab", "true_track_id": "000004", "true_speed": 1.0, "client_id": "test-client-1"},
+    r = client.post("/v1/identify", params={"source": "speedlab", "true_track_id": "000004", "true_speed": 1.0, "true_pitch_st": 2.0, "client_id": "test-client-1"},
                     content=wav(clip), headers={"Content-Type": "audio/wav"})
     assert r.status_code == 200, r.text
     body = r.json()
     assert body["id"].startswith("run_") and body["clip"]["duration_s"] == 10.0 and body["clip"]["source"] == "speedlab"
-    assert body["truth"] == {"track_id": "000004", "speed": 1.0}
+    assert body["truth"] == {"track_id": "000004", "speed": 1.0, "pitch_st": 2.0}
     assert body["agreement"] == "both_same"
     for name in ("classic", "peaknet"):
         e = body["engines"][name]
