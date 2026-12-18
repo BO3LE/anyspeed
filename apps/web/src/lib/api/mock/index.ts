@@ -106,6 +106,7 @@ function summarise(res: IdentifyResponse): HistoryItem {
     artist: e.matched ? (e.track?.artist ?? null) : null,
     score: e.score,
     speed: e.speed,
+    pitch_st: e.pitch_st,
     latency_ms: e.latency_ms,
   });
   return {
@@ -131,7 +132,7 @@ function seededRuns(): StoredRun[] {
       created_at: new Date(now - (i + 1) * 3_600_000).toISOString(),
       source: "speedlab" as const,
       duration_s: 10,
-      truth: { track_id: t.id, speed },
+      truth: { track_id: t.id, speed, pitch_st: 0 },
       classic: {
         matched: classicOk,
         track_id: classicOk ? t.id : null,
@@ -139,6 +140,7 @@ function seededRuns(): StoredRun[] {
         artist: classicOk ? t.artist : null,
         score: classicOk ? 131 : 3,
         speed: null,
+        pitch_st: null,
         latency_ms: 11 + i,
       },
       peaknet: {
@@ -148,6 +150,7 @@ function seededRuns(): StoredRun[] {
         artist: t.artist,
         score: 0.84 - i * 0.02,
         speed: round(speed * 1.006, 3),
+        pitch_st: 0,
         latency_ms: 88 + i * 7,
       },
       client_id: "mock-other-browser",
@@ -294,14 +297,14 @@ export const mockApi = {
     }
     const truth =
       params.trueTrackId && params.trueSpeed
-        ? { track_id: params.trueTrackId, speed: params.trueSpeed }
+        ? { track_id: params.trueTrackId, speed: params.trueSpeed, pitch_st: params.truePitchSt ?? 0 }
         : null;
     const forced = scenario();
     const res = mockIdentify({
       durationS: Math.min(30, info.durationS),
       sampleRate: info.sampleRate,
       rmsDb: rmsDb(samples),
-      seed: truth ? hashString(`${truth.track_id}:${truth.speed}:${seed}`) : seed,
+      seed: truth ? hashString(`${truth.track_id}:${truth.speed}:${truth.pitch_st}:${seed}`) : seed,
       source: params.source,
       truth,
       scenario: (["both", "peaknet_only", "classic_only", "disagree", "none"].includes(forced)

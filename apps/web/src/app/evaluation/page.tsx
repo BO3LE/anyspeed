@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { EvalDashboard } from "@/components/eval/EvalDashboard";
+import { SpeedPitchEval } from "@/components/eval/SpeedPitchEval";
 import { PageHeader } from "@/components/ui/PageHeader";
 
 export const metadata: Metadata = {
@@ -17,6 +18,7 @@ export default function EvaluationPage() {
       </PageHeader>
       <div className="container-page">
         <EvalDashboard />
+        <SpeedPitchEval />
       </div>
     </>
   );

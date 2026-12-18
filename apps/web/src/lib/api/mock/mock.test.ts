@@ -22,7 +22,7 @@ describe("mock identify (contract shape)", () => {
 
   it("stays inside the contract's limits at every paper speed", () => {
     for (const speed of PAPER_SPEEDS) {
-      const res = mockIdentify(input({ truth: { track_id: track.id, speed }, seed: Math.round(speed * 1000) }));
+      const res = mockIdentify(input({ truth: { track_id: track.id, speed, pitch_st: 0 }, seed: Math.round(speed * 1000) }));
       const { classic, peaknet } = res.engines;
       expect(classic.speed).toBeNull();
       expect(classic.candidates.length).toBeLessThanOrEqual(5);
@@ -38,27 +38,27 @@ describe("mock identify (contract shape)", () => {
         expect(e.confidence).toBeGreaterThanOrEqual(0);
         expect(e.confidence).toBeLessThanOrEqual(1);
       }
-      expect(res.truth).toEqual({ track_id: track.id, speed });
+      expect(res.truth).toEqual({ track_id: track.id, speed, pitch_st: 0 });
     }
   });
 
   it("makes the debug shape depend on speed: Classic aligns at 1× and not at 1.4×", () => {
-    const at1 = mockIdentify(input({ truth: { track_id: track.id, speed: 1 } }));
-    const at14 = mockIdentify(input({ truth: { track_id: track.id, speed: 1.4 } }));
+    const at1 = mockIdentify(input({ truth: { track_id: track.id, speed: 1, pitch_st: 0 } }));
+    const at14 = mockIdentify(input({ truth: { track_id: track.id, speed: 1.4, pitch_st: 0 } }));
     expect(at1.engines.classic.matched).toBe(true);
     expect(at14.engines.classic.matched).toBe(false);
     expect(at1.engines.classic.score).toBeGreaterThan(at14.engines.classic.score * 5);
   });
 
   it("fits a line whose slope is the speed when PeakNetFP matches", () => {
-    const res = mockIdentify(input({ truth: { track_id: track.id, speed: 1.4 }, scenario: "peaknet_only" }));
+    const res = mockIdentify(input({ truth: { track_id: track.id, speed: 1.4, pitch_st: 0 }, scenario: "peaknet_only" }));
     expect(res.agreement).toBe("peaknet_only");
     expect(res.engines.peaknet.debug!.line!.slope).toBeCloseTo(1.4, 1);
     expect(res.engines.peaknet.speed).toBeCloseTo(1.4, 1);
   });
 
   it("reports no speed for clips shorter than 5 s", () => {
-    const res = mockIdentify(input({ durationS: 3, truth: { track_id: track.id, speed: 1.2 }, scenario: "peaknet_only" }));
+    const res = mockIdentify(input({ durationS: 3, truth: { track_id: track.id, speed: 1.2, pitch_st: 0 }, scenario: "peaknet_only" }));
     expect(res.engines.peaknet.matched).toBe(true);
     expect(res.engines.peaknet.speed).toBeNull();
     expect(res.engines.peaknet.debug!.line).toBeNull();

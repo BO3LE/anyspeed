@@ -38,6 +38,7 @@ interface EngineResult {
   threshold: number;         // same unit as score; computed per clip - see "How found / not found is decided"
   confidence: number;        // 0..1, comparable across engines, for UI meters
   speed: number | null;      // estimated playback speed (1.35 = 35% faster). classic: always null; peaknet: null for clips shorter than 5 s
+  pitch_st: number | null;   // estimated pitch offset in semitones against the library recording (+2 = two semitones higher). classic: always null; peaknet: null for clips shorter than 5 s, or when the API has no pitch profiles (see "Pitch estimate")
   offset_s: number | null;   // where in the song the clip starts
   latency_ms: number;
   candidates: Candidate[];   // top 5, best first
@@ -65,7 +66,7 @@ interface IdentifyResponse {
   id: string;                // "run_..." unique id
   created_at: string;        // ISO-8601 UTC
   clip: { duration_s: number; sample_rate: number; rms_db: number; source: "mic" | "file" | "speedlab" };
-  truth: { track_id: string; speed: number } | null; // echoed when the caller knows the answer (Speed Lab)
+  truth: { track_id: string; speed: number; pitch_st: number } | null; // echoed when the caller knows the answer (Speed Lab); pitch_st is 0 when not sent
   engines: { classic: EngineResult; peaknet: EngineResult };
   agreement: "both_same" | "peaknet_only" | "classic_only" | "disagree" | "none";
   timing_ms: { decode: number; classic: number; peaknet: number; total: number };
@@ -79,7 +80,7 @@ interface IdentifyResponse {
 { "status": "ok", "version": "1.0.0",
   "engines": {
     "classic": { "ready": true, "tracks": 500, "hashes": 3750000 },
-    "peaknet": { "ready": true, "tracks": 500, "segments": 29500, "index": "IVFPQ", "params": 169000 } } }
+    "peaknet": { "ready": true, "tracks": 500, "segments": 29500, "index": "IVFPQ", "params": 169000, "pitch": true } } }
 ```
 
 ### `GET /v1/tracks`
@@ -105,6 +106,7 @@ Query parameters:
 | `engines` | `classic,peaknet` | subset to run (default both; omitted engines still appear with `matched:false`, `latency_ms:0`) |
 | `true_track_id` | track id | Speed Lab: the known answer |
 | `true_speed` | float | Speed Lab: the known speed |
+| `true_pitch_st` | float, -12..12 | Speed Lab: the known pitch shift in semitones (default 0) |
 | `client_id` | opaque string | anonymous per-browser id, for history |
 
 Returns `IdentifyResponse`. The API never stores the audio — only the result.
@@ -124,14 +126,30 @@ The values are calibrated offline at 2, 3, 5, 6 and 10 s so that about 1 % of so
 *not* in the library would be reported as found, and interpolated in between
 (`pipeline/evaluate.py`; the table is in `GET /v1/eval` → `engines.*.threshold_by_length`).
 
+#### Pitch estimate
+
+The PeakNetFP network itself only gives the playback speed (the slope of the matching line). The
+pitch offset is a separate, second step in the API, on top of that line (`anyspeed/pitch.py`):
+
+1. The query's average spectrum on a log-frequency axis (150 Hz–3 kHz, ¼-semitone bins, whitened) is
+   compared with the same profile of the matched track, averaged over the stretch of the song the
+   line says the clip covers (`intercept_s … intercept_s + slope · duration`).
+2. The lag (±8 semitones) with the highest normalised cross-correlation is the pitch offset,
+   refined to a fraction of a bin.
+
+The reference profiles are precomputed by `pipeline/build_pitch_profiles.py` into
+`data/pitch_profiles.npz`. Without that file, or for a clip with no fitted line (shorter than 5 s),
+`pitch_st` is `null`. Classic never reports a pitch (its `(f1, f2, Δt)` hashes carry no tuning
+information to read it from). `GET /health` → `engines.peaknet.pitch` says whether the profiles are loaded.
+
 ### `GET /v1/history`
 Query: `client_id` (optional — filter to one browser), `limit` (default 50, max 200).
 ```json
 { "persistent": true, "items": [ {
     "id": "run_...", "created_at": "...", "source": "speedlab", "duration_s": 10,
-    "truth": { "track_id": "067474", "speed": 1.35 },
-    "classic": { "matched": false, "track_id": null, "title": null, "artist": null, "score": 3, "speed": null, "latency_ms": 11 },
-    "peaknet": { "matched": true, "track_id": "067474", "title": "…", "artist": "…", "score": 0.84, "speed": 1.36, "latency_ms": 92 } } ] }
+    "truth": { "track_id": "067474", "speed": 1.35, "pitch_st": 2 },
+    "classic": { "matched": false, "track_id": null, "title": null, "artist": null, "score": 3, "speed": null, "pitch_st": null, "latency_ms": 11 },
+    "peaknet": { "matched": true, "track_id": "067474", "title": "…", "artist": "…", "score": 0.84, "speed": 1.36, "pitch_st": 1.9, "latency_ms": 92 } } ] }
 ```
 `persistent:false` with an empty list means no server-side store is configured;
 the web app then shows only the browser's own history (localStorage).

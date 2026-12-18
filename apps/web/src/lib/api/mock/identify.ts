@@ -33,7 +33,7 @@ export interface MockIdentifyInput {
   rmsDb: number;
   seed: number;
   source: ClipSource;
-  truth: { track_id: string; speed: number } | null;
+  truth: { track_id: string; speed: number; pitch_st: number } | null;
   scenario: MockScenario;
   debug: boolean;
 }
@@ -174,6 +174,7 @@ function runClassic(
     threshold: CLASSIC_THRESHOLD,
     confidence: round(clamp01(score / (CLASSIC_THRESHOLD * 4)), 3),
     speed: null,
+    pitch_st: null,
     offset_s: matched ? round(histogram.offsets_s[bestBin] + HIST_BIN_S / 2, 2) : null,
     latency_ms: Math.round(between(rand, 7, 19)),
     candidates: [toCandidate(best, score), ...otherCandidates(rand, exclude, 4, Math.max(2, score * 0.5), true)],
@@ -266,6 +267,8 @@ function runPeakNet(
     threshold: PEAKNET_THRESHOLD,
     confidence: round(clamp01((score - 0.3) / 0.6), 3),
     speed: line ? round(line.slope, 3) : null,
+    // Same >= 5 s rule as the speed; the mock just adds a little noise to the truth.
+    pitch_st: line ? round((input.truth?.pitch_st ?? 0) + gaussian(rand) * 0.25, 1) : null,
     offset_s: line ? round(Math.max(0, line.intercept_s), 2) : null,
     latency_ms: Math.round(between(rand, 58, 124)),
     candidates: [toCandidate(best, score), ...otherCandidates(rand, exclude, 4, score * 0.9, false)],
@@ -332,12 +335,15 @@ export function mockIdentify(input: MockIdentifyInput): IdentifyResponse {
       break;
     default: {
       // "auto": PeakNetFP occasionally misses, the way the eval curves say it does.
-      if (peaknetTarget && rand() > peaknetHitRate(speed, Math.min(10, d))) {
+      if (peaknetTarget && rand() > peaknetHitRate(speed, Math.min(10, d), input.truth?.pitch_st ?? 0)) {
         peaknetTarget = null;
         if (rand() < 0.4) peaknetWrong = pick(rand, tracks.filter((t) => t.id !== truthTrack?.id));
       }
     }
   }
+
+  // Classic's (f1, f2, Δt) hashes need the frequencies to stay put, too.
+  if ((input.truth?.pitch_st ?? 0) !== 0 && input.scenario === "auto") classicSpeed *= 1.3;
 
   const nPeaks = Math.min(800, Math.round(d * 60));
   const peaks = makePeaks(rand, d, speed, nPeaks);

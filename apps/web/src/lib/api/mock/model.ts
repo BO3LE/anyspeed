@@ -16,10 +16,11 @@ export function classicHitRate(speed: number, lengthS: number): number {
   return clamp01(base * classicSurvival(speed, sigma));
 }
 
-export function peaknetHitRate(speed: number, lengthS: number): number {
+export function peaknetHitRate(speed: number, lengthS: number, pitchSt = 0): number {
   const base = 0.985 - 0.36 / lengthS ** 1.15;
   const edge = 0.045 * Math.abs(Math.log2(speed)) ** 1.6;
-  return clamp01(base - edge);
+  const pitchEdge = 0.012 * Math.abs(pitchSt) ** 1.5;
+  return clamp01(base - edge - pitchEdge);
 }
 
 export function peaknetSpeedMae(speed: number, lengthS: number): number {

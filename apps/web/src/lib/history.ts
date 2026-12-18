@@ -43,6 +43,7 @@ function summariseEngine(e: EngineResult) {
     artist: e.matched ? (e.track?.artist ?? null) : null,
     score: e.score,
     speed: e.speed,
+    pitch_st: e.pitch_st,
     latency_ms: e.latency_ms,
   };
 }

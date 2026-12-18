@@ -165,6 +165,7 @@ async def identify(
     engines: str = Query(default="classic,peaknet", max_length=40),
     true_track_id: str | None = Query(default=None, max_length=16),
     true_speed: float | None = Query(default=None, gt=0.1, lt=10.0),
+    true_pitch_st: float | None = Query(default=None, ge=-12.0, le=12.0),
     client_id: str | None = Query(default=None, max_length=64),
 ):
     _rate_limit(request)
@@ -185,10 +186,14 @@ async def identify(
 
     rec = recognizer()
     truth = None
-    if true_track_id is not None or true_speed is not None:
+    if true_track_id is not None or true_speed is not None or true_pitch_st is not None:
         if true_track_id is not None and true_track_id not in rec.track_by_id:
             raise ApiError(422, "invalid_parameter", f"true_track_id {true_track_id!r} is not in the library")
-        truth = {"track_id": true_track_id, "speed": true_speed if true_speed is not None else 1.0}
+        truth = {
+            "track_id": true_track_id,
+            "speed": true_speed if true_speed is not None else 1.0,
+            "pitch_st": true_pitch_st if true_pitch_st is not None else 0.0,
+        }
 
     resp = rec.identify(body, source=source, debug=bool(debug), engines=wanted, truth=truth)
     summary = summarize_run(resp)

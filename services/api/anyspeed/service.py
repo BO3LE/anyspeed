@@ -15,6 +15,7 @@ from . import classic as classic_engine
 from .audio import AudioError, decode_wav, rms_db, to_engine_rate
 from .classic import ClassicIndex
 from .peaknet import PeakNetFP, PeakNetIndex
+from .pitch import PitchProfiles
 from .peaknet import search as peaknet_search
 from .peaknet.frontend import NPEAKS, SEGMENT_HOP, peaks_for_plot, peaks_from_audio
 
@@ -104,6 +105,14 @@ class Recognizer:
         if self.classic.n_tracks != len(self.tracks) or self.peaknet.n_tracks != len(self.tracks):
             raise RuntimeError("index files do not match tracks.json - rebuild with pipeline/build_index.py")
 
+        # Optional: without these reference spectra the pitch offset is simply not estimated.
+        self.pitch = None
+        pitch_path = os.path.join(data_dir, "pitch_profiles.npz")
+        if os.path.exists(pitch_path):
+            self.pitch = PitchProfiles.load(pitch_path)
+            if self.pitch.n_tracks != len(self.tracks):
+                raise RuntimeError("pitch_profiles.npz does not match tracks.json - rebuild with pipeline/build_pitch_profiles.py")
+
         self.eval = None
         eval_path = os.path.join(data_dir, "eval.json")
         if os.path.exists(eval_path):
@@ -148,6 +157,7 @@ class Recognizer:
                     "segments": len(self.peaknet),
                     "index": self.peaknet.index_kind,
                     "params": self.model.n_params,
+                    "pitch": self.pitch is not None,
                 },
             },
         }
@@ -237,7 +247,7 @@ class Recognizer:
         else:
             dbg = {"n_segments": 0, "n_peaks": NPEAKS, "peaks": [], "matches": [], "line": None}
         return {"engine": engine, "matched": False, "track": None, "score": 0.0, "threshold": float(thr), "confidence": 0.0,
-                "speed": None, "offset_s": None, "latency_ms": 0.0, "candidates": [], "debug": dbg}
+                "speed": None, "pitch_st": None, "offset_s": None, "latency_ms": 0.0, "candidates": [], "debug": dbg}
 
     def _run_classic(self, x: np.ndarray, debug: bool) -> dict:
         t0 = time.perf_counter()
@@ -280,6 +290,11 @@ class Recognizer:
             out["matched"] = bool(r["score"] >= thr)
             out["speed"] = None if r["speed"] is None else round(float(r["speed"]), 3)
             out["offset_s"] = None if r["offset_s"] is None else round(float(r["offset_s"]), 3)
+            line = r["line"]
+            if self.pitch is not None and line is not None:      # needs the fitted line: same >= 5 s rule as the speed
+                t0 = float(line["intercept_s"])
+                est = self.pitch.estimate(x, r["candidates"][0][0], t0, t0 + float(line["slope"]) * seconds)
+                out["pitch_st"] = None if est is None else round(est, 2)
         if debug:
             line = r["line"]
             out["debug"] = {
@@ -304,6 +319,7 @@ def summarize_run(resp: dict) -> dict:
             "artist": t["artist"] if t else None,
             "score": e["score"],
             "speed": e["speed"],
+            "pitch_st": e["pitch_st"],
             "latency_ms": e["latency_ms"],
         }
 

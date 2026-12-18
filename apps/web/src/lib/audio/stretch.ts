@@ -10,6 +10,7 @@
  */
 import { tryOfflineContext } from "./context";
 import { AudioError } from "./errors";
+import { resampleSinc } from "./resample";
 import { wsolaStretch } from "./wsola";
 
 export type StretchMethod = "none" | "signalsmith" | "wsola-worker" | "wsola-main";
@@ -22,6 +23,8 @@ export interface StretchResult {
 export interface StretchOptions {
   /** Skip Signalsmith and use WSOLA (used by tests and the `?stretcher=wsola` switch). */
   forceWsola?: boolean;
+  /** Pitch shift in semitones, independent of the speed (default 0). */
+  pitchSt?: number;
 }
 
 /** Signalsmith needs a moment to settle; render this much lead-in and cut it off. */
@@ -48,6 +51,7 @@ async function stretchSignalsmith(
   samples: Float32Array,
   sampleRate: number,
   speed: number,
+  pitchSt: number,
 ): Promise<Float32Array> {
   const outLength = Math.round(samples.length / speed);
   const preRoll = Math.round(PRE_ROLL_S * sampleRate);
@@ -71,7 +75,7 @@ async function stretchSignalsmith(
     await node.addBuffers([samples]);
     // Start slightly before the audio (the node zero-pads) so its analysis
     // window is full by the time the first real sample comes out.
-    await node.schedule({ active: true, input: -PRE_ROLL_S * speed, rate: speed, output: 0 });
+    await node.schedule({ active: true, input: -PRE_ROLL_S * speed, rate: speed, semitones: pitchSt, output: 0 });
     node.connect(ctx.destination);
   })();
   await withTimeout(setup, SETUP_TIMEOUT_MS, "Signalsmith Stretch setup");
@@ -122,8 +126,19 @@ function stretchInWorker(samples: Float32Array, sampleRate: number, speed: numbe
 }
 
 /**
- * Stretch mono audio to `speed`× (2 = twice as fast, half as long) without
- * changing its pitch.
+ * WSOLA only changes the tempo. For a pitch shift, first resample so the audio plays
+ * 2^(st/12)× faster (pitch up, tempo up by the same factor), then stretch by speed / 2^(st/12):
+ * the net tempo is `speed` and the net pitch is `st` semitones.
+ */
+function wsolaPlan(samples: Float32Array, sampleRate: number, speed: number, pitchSt: number) {
+  if (pitchSt === 0) return { samples, speed };
+  const p = 2 ** (pitchSt / 12);
+  return { samples: resampleSinc(samples, sampleRate, sampleRate / p), speed: speed / p };
+}
+
+/**
+ * Stretch mono audio to `speed`× (2 = twice as fast, half as long), and optionally shift its
+ * pitch by `pitchSt` semitones. With no pitch shift the pitch is unchanged.
  */
 export async function timeStretch(
   samples: Float32Array,
@@ -132,20 +147,23 @@ export async function timeStretch(
   options: StretchOptions = {},
 ): Promise<StretchResult> {
   if (!(speed > 0)) throw new AudioError("stretch_failed", "Speed must be positive.");
-  if (Math.abs(speed - 1) < 1e-6) return { samples, method: "none" };
+  const pitchSt = options.pitchSt ?? 0;
+  if (!Number.isFinite(pitchSt)) throw new AudioError("stretch_failed", "Pitch shift must be a number.");
+  if (Math.abs(speed - 1) < 1e-6 && pitchSt === 0) return { samples, method: "none" };
 
   if (!options.forceWsola) {
     try {
-      return { samples: await stretchSignalsmith(samples, sampleRate, speed), method: "signalsmith" };
+      return { samples: await stretchSignalsmith(samples, sampleRate, speed, pitchSt), method: "signalsmith" };
     } catch (e) {
       console.warn("[AnySpeed] Signalsmith Stretch unavailable, falling back to WSOLA:", e);
     }
   }
+  const plan = wsolaPlan(samples, sampleRate, speed, pitchSt);
   try {
-    return { samples: await stretchInWorker(samples, sampleRate, speed), method: "wsola-worker" };
+    return { samples: await stretchInWorker(plan.samples, sampleRate, plan.speed), method: "wsola-worker" };
   } catch {
     try {
-      return { samples: wsolaStretch(samples, sampleRate, speed), method: "wsola-main" };
+      return { samples: wsolaStretch(plan.samples, sampleRate, plan.speed), method: "wsola-main" };
     } catch {
       throw new AudioError("stretch_failed", "The audio could not be time-stretched in this browser.");
     }
