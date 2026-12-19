@@ -1,9 +1,9 @@
 # Maqam engine: measured results
 
-Written by `scripts/evaluate.py --quick` on 2026-12-20 02:35 +03; do not edit by hand.
+Written by `scripts/evaluate.py --quick` on 2026-12-20 02:49 +03; do not edit by hand.
 
-- commit `d623587`, Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1, pyworld 0.3.5
-- Darwin 25.5.0 arm64, 14 cores; 1 process(es), one thread each; 44 s in all
+- commit `b1aef50`, Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1, pyworld 0.3.5
+- Darwin 25.5.0 arm64, 14 cores; 1 process(es), one thread each; 33 s in all
 - every vocal is synthesised by `maqam.synth` (a glottal pulse through vowel formants, with vibrato, glides, drift and intonation error), so each note's time and pitch are known exactly; no recording of a person is used
 - 'within 15 c' is the share of sung notes whose centre, read from the retuned audio with YIN over the time the note was really held, lies within 15 cents of the target maqam's degree
 
@@ -98,14 +98,16 @@ Vocals whose tonic was put on the wrong note:
 
 ## 9. Formants
 
-One held vowel per row. 'Envelope shift' is how far the spectral envelope slid along the frequency axis (0 means the formants stayed); 'difference' is the rms difference between the two envelopes in dB after matching their level. The resampling column is the shift that does not preserve formants, measured the same way, to show what the method reads when formants do move.
+One held vowel per row. 'Envelope shift' is how far the spectral envelope slid along the frequency axis against the untouched vowel (0 means the formants stayed); 'difference' is the rms difference between the two envelopes in dB after matching their level.
 
-| voice | vowel | pitch (Hz) | asked (c) | pitch moved (c) | envelope shift, engine (c) | difference, engine (dB) | envelope shift, resampling (c) |
-|---|---|---|---|---|---|---|---|
-| tenor | a | 155 | -150 | -150.2 | +8.4 | 0.86 | -129.6 |
-| tenor | a | 155 | +150 | +150.5 | +12.3 | 1.10 | +140.4 |
+Two known answers are measured beside the engine, the same way. The **control** is the same vowel sung at the new pitch by the synthesiser: its formants did not move, so the right reading is 0. The **resampled** version is a plain speed-change shift: its formants moved with the pitch, so the right reading is the move itself. An envelope can only be read where the harmonics are, and when the pitch is close to the first formant there are too few of them. A row is therefore marked **readable** only if the measure reads the control within 20 cents and at least 50% of the move on the resampled version. On the other rows the measure says nothing reliable about the engine, in either direction.
 
-- moves of 150 cents (2 cases): envelope shift with the engine median 10.3 c, largest 12.3 c; difference median 0.98 dB, largest 1.10 dB; with resampling the envelope moved a median of 135.0 c
+| voice | vowel | pitch (Hz) | asked (c) | pitch moved (c) | envelope shift, engine (c) | difference, engine (dB) | envelope shift, control (c) | envelope shift, resampled (c) | readable |
+|---|---|---|---|---|---|---|---|---|---|
+| tenor | a | 155 | -150 | -150.2 | +8.4 | 0.86 | -5.3 | -129.6 | yes |
+| tenor | a | 155 | +150 | +150.5 | +12.3 | 1.10 | -4.4 | +140.4 | yes |
+
+- moves of 150 cents: 2 of 2 rows readable. In those, the envelope shift with the engine was median 10.3 c, largest 12.3 c (control: median 4.9 c; resampled: median 135.0 c), and the difference median 0.98 dB, largest 1.10 dB. Over all 2 rows regardless: engine median 10.3 c, largest 12.3 c.
 - resynthesis with no pitch change at all (1 cases), which is the vocoder's own colour: difference median 0.52 dB, largest 0.52 dB; envelope shift median 4.7 c, largest 4.7 c
 
 ## 10. The pitch trackers
@@ -123,7 +125,7 @@ One process, one thread, on the machine named above.
 
 | vocal | length (s) | extract_pitch (s) | analyse (s) | apply, one maqam (s) | retune with a pitch track passed in (s) | memory an Analysis holds (MB) |
 |---|---|---|---|---|---|---|
-| call-major-soprano-270.0Hz | 8.5 | 1.04 | 1.22 | 0.17 | 0.36 | 14 |
+| call-major-soprano-270.0Hz | 8.5 | 0.73 | 0.86 | 0.12 | 0.28 | 14 |
 
 ## 12. Length
 

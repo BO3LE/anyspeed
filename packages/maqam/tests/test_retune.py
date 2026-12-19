@@ -125,3 +125,16 @@ def test_two_step_form_gives_the_same_audio_as_one_call(vocals):
     one = maqam.retune(audio[:SR * 3], SR, "saba")
     two = maqam.apply(maqam.analyse(audio[:SR * 3], SR), "saba")
     assert np.array_equal(one.audio, two.audio) and one.tonic_hz == two.tonic_hz
+
+
+def test_calling_a_melody_major_or_minor_at_one_tonic_gives_the_same_audio(analyses):
+    # With the chromatic notes attached, each of the twelve semitones belongs to the same degree in major and in
+    # minor, so the name of the source scale does not change where a note goes. The tonic does.
+    analysis = analyses["lament"]
+    tonic_hz = analysis.tonic.tonic_hz
+    as_major = engine.retonic(analysis, tonic_hz=tonic_hz, source_mode="major")
+    as_minor = engine.retonic(analysis, tonic_hz=tonic_hz, source_mode="minor")
+    for maqam_id in ("rast", "hijaz"):
+        a, b = engine.apply(as_major, maqam_id), engine.apply(as_minor, maqam_id)
+        assert (a.source_mode, b.source_mode) == ("major", "minor")
+        assert np.array_equal(a.audio, b.audio)
