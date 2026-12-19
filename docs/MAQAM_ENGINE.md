@@ -319,6 +319,12 @@ chromatic notes between the degrees are attached to a degree too, so a raised se
 song is still the seventh. The note's target is the same degree index in the target maqam's
 table, in the same octave.
 
+A consequence worth knowing: with the chromatic notes attached, major and minor share one
+mapping. Each of the twelve semitones belongs to the same degree in both (the second is 100 or
+200 cents, the third 300 or 400, and so on), so at a given tonic it makes no difference to the
+audio whether the engine calls the melody major or minor. The name matters for telling the user
+what was heard and for choosing the backing. What decides the result is the tonic.
+
 What that means for the two ordinary source scales, with the nominal tables (computed from them):
 
 | Source → target | Degrees that move (cents) |
@@ -364,6 +370,11 @@ vocal tract and holds the formants, so they do not move with the notes. Input be
 resampled up for WORLD and back. The output is cut or padded to exactly the input's length, and
 scaled down, with a warning, if it peaks above 1.
 
+The two analysis steps are given one frame size. Left to their defaults they choose different
+sizes at 24, 48 and 96 kHz, and synthesis then fails; the first full evaluation stopped on
+exactly that at 48 kHz. The contract's 44.1 kHz was never affected. The test suite now runs the
+pitch shift at eight sample rates from 8 to 96 kHz.
+
 ### Step 8. Checking the result
 
 The pitch of the **output audio** is read again with YIN, and each note's centre is measured over
@@ -379,7 +390,7 @@ the right thing was asked. With a wrong tonic it still reports a high share (sec
 `maqam.drone(tonic_hz, duration_s, sample_rate, maqam=spec)` returns a separate stem: the tonic
 brought down to between 65 and 130 Hz, its octave, and the maqam's own fifth degree (the pure
 fifth of 702 cents if no maqam is given; no fifth if the maqam has no degree between 650 and 750
-cents). It is not mixed with the vocal. It is outside the contract (section 8).
+cents). It is not mixed with the vocal. Contract 1.1 lists it in section 4.
 
 ### Command line
 
@@ -554,9 +565,13 @@ Stated plainly, most important first.
    on a melody that does not rest on its tonic (section 4.6); the engine warns about that case,
    on a threshold set from synthetic vocals. A 15-second excerpt of a real song can easily be
    such a melody. The manual override is not a convenience; it is part of the method.
-4. **A wrong source scale has the same effect on a few degrees**, and the contract gives the
-   caller no way to correct it (section 8, request 3). A melody in a mode the engine does not
-   know (Dorian, pentatonic, blues) is read as the nearest of major, minor and the five maqamat.
+4. **The source scale is only named, not understood.** At a given tonic, major and minor lead to
+   the same result (section 3, step 5), and a melody in a mode the engine does not know (Dorian,
+   pentatonic, blues) is read as the nearest of major, minor and the five maqamat. The naming
+   goes wrong in a way that matters in one case: a relative key (A minor heard as C major), which
+   is a wrong tonic and is covered by point 3. A 12-tone melody mistaken for a maqam, or the
+   reverse, can also misplace the few notes that lie midway between two degrees of the scale it
+   was taken for.
 5. **Fast melisma.** A note needs about 80 ms of stable pitch to be found. Faster notes go
    through the continuous mapping: they move to roughly the right place, but an intonation error
    in them is kept, and the depth of an ornament is stretched or squeezed where the step it lies
@@ -653,10 +668,11 @@ result = maqam.retune(vocal, 44100, "rast", pitch=track)   # the contract's one-
   the caller's mistake (HTTP 400 or 404).
 
 **The tonic override must be in the interface.** Show `result.tonic_hz`, `result.source_mode`
-and `result.tonic_detected`, and show `result.warnings` in full. Let the user choose the home
-note by name; any octave of it works. A wrong tonic moves every note to the wrong place and
-`within_15_cents` will not show it (section 4.5), so that number must not be presented as "the
-maqam is right". It means "the notes went where the engine sent them".
+and `result.tonic_detected`, and show `result.warnings` in full: contract 1.1 gives
+`Performance` and `StudioJob` a `warnings` field, and the maqam warnings belong in it. Let the
+user choose the home note by name; any octave of it works. A wrong tonic moves every note to the
+wrong place and `within_15_cents` will not show it (section 4.5), so that number must not be
+presented as "the maqam is right". It means "the notes went where the engine sent them".
 
 **`notes_before` and `notes_after`.** They describe the same notes (same `start_s`, `end_s`,
 `degree`); `notes_after` can be shorter when a note could not be measured in the result, so pair
@@ -694,21 +710,70 @@ at once, and anything together with the other phases.
 
 ## 8. Contract change requests
 
-None blocks integration. `docs/STUDIO_CONTRACT.md` and `packages/contracts` were not edited.
+Written against contract **1.1**, which this branch has merged (`CONTRACT_VERSION = "1.1"`; the
+package's tests and the contract package's own tests pass against it). None of these blocks
+integration. `docs/STUDIO_CONTRACT.md`, `packages/contracts` and the roadmap were not edited.
 
-1. **The drone has no signature in the contract** (Phase 3 asks the same). Proposed:
-   `maqam.drone(tonic_hz: float, duration_s: float, sample_rate: int, *, maqam: MaqamSpec | None = None) -> ndarray`
-   (float32 mono), as implemented.
-2. **A two-step form.** `maqam.analyse(vocal, sample_rate, *, tonic_hz=None, pitch=None, source_mode=None) -> Analysis`
-   and `maqam.apply(analysis, maqam_id, *, flavour="nominal") -> MaqamResult`, so the Studio pays
-   for the analysis once per vocal. Both exist; the contract does not name them.
-3. **A source-scale override.** The contract lets the caller correct the tonic but not the scale.
-   A melody heard as major when it is minor sends its third to the wrong degree. Proposed:
-   `source_mode: str | None = None` on `retune`, as `analyse` already has.
-4. **`MaqamResult` does not say which flavour was used.** When a flavour falls back, the engine
-   says so in a warning. A `flavour: str` field would be cleaner.
-5. **Hijaz's backing.** The roadmap says "full or reduced, by ear"; `MaqamSpec.backing` holds one
-   value. Either accept `full` as the default, or let the Studio override it.
+**Already settled by 1.1.** The drone is in section 4 of the contract as
+`maqam.drone(tonic_hz, duration_s, sample_rate, *, maqam=None, level=0.2) -> ndarray`. That is
+the function here; it also accepts `fifth: bool = True` and `seed: int = 0`, which the contract
+allows as further keyword options. A test checks the shape.
+
+**Requests for a later version.**
+
+1. **A source-scale override on `retune`. Low priority.** Proposed signature (one added keyword,
+   default unchanged):
+
+   ```python
+   maqam.retune(vocal, sample_rate: int, maqam_id: str, *, tonic_hz: float | None = None,
+                flavour: str = "nominal", pitch: PitchTrack | None = None,
+                source_mode: str | None = None) -> MaqamResult
+   ```
+
+   `source_mode` is `"major"`, `"minor"` or one of `MAQAM_IDS`; `None` detects it. The engine
+   already has this on `analyse`; `retune` does not take it today because the contract's
+   signature is tested exactly. Its use is narrower than I first reported: major and minor give
+   the same audio at a given tonic (section 3, step 5), so the override changes the result only
+   when a 12-tone melody was taken for a maqam or a maqam melody for a 12-tone one. The tonic
+   override, which the contract already has, is the one that matters.
+
+2. **The two-step form**, so that the Studio pays for the analysis once per converted vocal and
+   not once per maqam. Both exist in the package today:
+
+   ```python
+   maqam.analyse(vocal, sample_rate: int, *, tonic_hz: float | None = None,
+                 pitch: PitchTrack | None = None, source_mode: str | None = None) -> Analysis
+   maqam.apply(analysis: Analysis, maqam_id: str, *, flavour: str = "nominal") -> MaqamResult
+   maqam.retonic(analysis: Analysis, *, tonic_hz: float | None = None,
+                 source_mode: str | None = None) -> Analysis
+   ```
+
+   `Analysis` is an in-memory object of this package (not serialisable, not a contract type).
+   `retune(...)` is `apply(analyse(...), ...)` and a test checks that the audio is identical.
+   `retonic` gives the same analysis under another tonic or scale without taking the vocal apart
+   again.
+
+3. **`MaqamResult` does not say which flavour was used.** When the requested flavour has no row
+   for a maqam the engine falls back and says so in a warning. Proposed: an optional field
+   `flavour: str | None = None` on `MaqamResult`, holding the flavour actually applied.
+
+**For the roadmap, which is the coordinator's to correct.**
+
+4. **Bayati's second.** The roadmap's Phase 5 section gives it "at 130–155" and cites Abu
+   Shumays's guide and MaqamWorld. Neither contains that range: the guide's text has no cents for
+   Bayati and MaqamWorld has no cents at all. What the sources do give is 143 and 138 cents (the
+   presets "Bayati 1" and "Bayati 2", on their own pages under
+   <https://tuning.ableton.com/arabic-maqam/>), and about 135–145 for Egyptian Bayati attributed
+   to Scott Marcus second-hand. Proposed wording: "Bayati's second at about 135–145", citing the
+   two preset pages. Rast's third at 342–356 is confirmed and can stay. "Roughly 10–20 cents" for
+   the distance between performed and nominal intonation is high as a typical figure: against
+   the presets the median is 6 cents and the largest 25 (section 2.3).
+
+5. **Hijaz's backing is an open choice.** The roadmap says "full backing or reduced, by ear";
+   `MaqamSpec.backing` holds one value and the data says `full`. Nobody has listened. Either the
+   roadmap settles it after the listening check, or the Studio is allowed to override
+   `backing` per request. Until then: `full` with the `nominal` flavour, `reduced` with any
+   regional flavour, where Hijaz's second and third leave the 12-tone grid by 12 to 25 cents.
 
 ## 9. Reproducing this document's numbers
 
