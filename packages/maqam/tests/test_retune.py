@@ -111,7 +111,7 @@ def test_a_vocal_already_on_the_maqam_is_not_resynthesised():
     assert any("returned untouched" in w for w in result.warnings)
 
 
-@pytest.mark.parametrize("rate", [44100, 8000])
+@pytest.mark.parametrize("rate", [44100, 8000, 48000])
 def test_other_sample_rates_come_back_at_their_own_rate_and_length(rate):
     audio, truth = synth.render_melody("sway", 196.0, rate, voice="alto", tempo_bpm=220.0, seed=4)
     result = maqam.retune(audio, rate, "bayati")

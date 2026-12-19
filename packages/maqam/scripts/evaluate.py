@@ -208,7 +208,10 @@ JOBS = {"tracker": job_tracker, "tonic": job_tonic, "retune": job_retune, "forma
 def _run(item):
     section, kind, case = item
     t0 = time.perf_counter()
-    row = JOBS[kind](case)
+    try:
+        row = JOBS[kind](case)
+    except Exception as exc:                             # say which job it was; the run still stops
+        raise RuntimeError(f"job failed in section {section!r}: {case!r}") from exc
     row["job_s"] = round(time.perf_counter() - t0, 2)
     return section, row
 

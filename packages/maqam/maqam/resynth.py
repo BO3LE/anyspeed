@@ -86,8 +86,11 @@ def analyse(x: np.ndarray, sample_rate: int, pitch: PitchTrack | None = None) ->
         f0 = track_on_grid(pitch, n_frames)
     f0 = pw.stonemask(x, np.ascontiguousarray(f0), times, sample_rate)
     f0 = np.where((f0 >= FMIN_HZ) & (f0 <= FMAX_HZ * 1.2), f0, 0.0)
+    # Both steps must use one frame size. Left to itself D4C sizes its frames for a 71 Hz floor and CheapTrick
+    # for ours, and at 24, 48 and 96 kHz those differ, which WORLD's synthesis then refuses.
+    fft_size = pw.get_cheaptrick_fft_size(sample_rate, FMIN_HZ)
     envelope = pw.cheaptrick(x, f0, times, sample_rate, f0_floor=FMIN_HZ)
-    aperiodicity = pw.d4c(x, f0, times, sample_rate)
+    aperiodicity = pw.d4c(x, f0, times, sample_rate, fft_size=fft_size)
     return WorldFrames(int(sample_rate), f0, times, envelope, aperiodicity, len(x))
 
 

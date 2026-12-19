@@ -34,3 +34,16 @@ def test_a_shift_curve_per_frame_is_accepted():
     n_frames = pitch.frame_count(len(audio), SR, resynth.FRAME_S)
     ramp = np.linspace(0.0, 100.0, n_frames)
     assert len(resynth.shift_pitch(audio, SR, ramp)) == len(audio)
+
+
+@pytest.mark.parametrize("rate", [8000, 16000, 22050, 24000, 32000, 44100, 48000, 96000])
+def test_the_pitch_shift_works_at_every_common_sample_rate(rate):
+    # At 24, 48 and 96 kHz WORLD's two analysis steps choose different frame sizes unless told otherwise,
+    # and resynthesis then fails; the full evaluation found that at 48 kHz.
+    audio, _, _ = synth.steady_vowel(155.0, rate, vowel="a", voice="tenor", dur_s=0.4, seed=6)
+    moved = resynth.shift_pitch(audio, rate, 150.0)
+    assert len(moved) == len(audio) and moved.dtype == np.float32
+    assert float(np.abs(moved).max()) > 0.01
+    if rate >= resynth.MIN_RATE:
+        frames = resynth.analyse(np.asarray(audio, dtype=np.float64), rate)
+        assert frames.envelope.shape == frames.aperiodicity.shape
