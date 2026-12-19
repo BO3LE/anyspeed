@@ -175,6 +175,7 @@ function runClassic(
     confidence: round(clamp01(score / (CLASSIC_THRESHOLD * 4)), 3),
     speed: null,
     pitch_st: null,
+    pitch_search: null,
     offset_s: matched ? round(histogram.offsets_s[bestBin] + HIST_BIN_S / 2, 2) : null,
     latency_ms: Math.round(between(rand, 7, 19)),
     candidates: [toCandidate(best, score), ...otherCandidates(rand, exclude, 4, Math.max(2, score * 0.5), true)],
@@ -269,6 +270,7 @@ function runPeakNet(
     speed: line ? round(line.slope, 3) : null,
     // Same >= 5 s rule as the speed; the mock just adds a little noise to the truth.
     pitch_st: line ? round((input.truth?.pitch_st ?? 0) + gaussian(rand) * 0.25, 1) : null,
+    pitch_search: null, // the mock has no pitch search
     offset_s: line ? round(Math.max(0, line.intercept_s), 2) : null,
     latency_ms: Math.round(between(rand, 58, 124)),
     candidates: [toCandidate(best, score), ...otherCandidates(rand, exclude, 4, score * 0.9, false)],

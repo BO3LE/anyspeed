@@ -85,6 +85,27 @@ function Bar({ value, color, marker }: { value: number; color: string; marker?: 
 /** PeakNetFP reports no speed for clips shorter than this (API contract). */
 export const MIN_SPEED_CLIP_S = 5;
 
+/**
+ * Says so when the song was only found because a pitch shift was undone first. That step is
+ * AnySpeed's own addition around the network, so the card must not credit it to the paper.
+ */
+function PitchSearchNote({ result }: { result: EngineResult }) {
+  const search = result.pitch_search;
+  if (!result.matched || !search || search.chosen_st === 0) return null;
+  const plain = !search.plain.matched
+    ? "The plain PeakNetFP pass alone found nothing."
+    : search.plain.track_id === result.track?.id
+      ? "The plain PeakNetFP pass alone found the same song, only just."
+      : "The plain PeakNetFP pass alone pointed to a different song, only just.";
+  return (
+    <p className="mt-3 border-t border-ink/25 pt-3 text-sm" data-testid="pitch-search-note">
+      Found by the pitch search: the clip matched once a shift of {formatPitch(search.chosen_st)} was undone (
+      {search.tried_st.length} passes). {plain}{" "}
+      <span className="text-ink-soft">The search is AnySpeed’s addition around the network; it is not part of the paper.</span>
+    </p>
+  );
+}
+
 export function EngineCard({
   result,
   truth,
@@ -224,6 +245,7 @@ export function EngineCard({
                 No estimate — there was no match line to read it from, or this API has no pitch profiles loaded.
               </p>
             )}
+            <PitchSearchNote result={result} />
           </div>
         ) : (
           <div className="rounded-2xl border border-dashed border-ink/60 bg-mist p-4">

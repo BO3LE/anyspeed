@@ -5,7 +5,9 @@ import {
   deltaColor,
   describeCell,
   formatCellValue,
+  hasPlain,
   heatColor,
+  isRate,
   overallPitchMae,
   parseMatrix,
   pitchTolerance,
@@ -94,5 +96,50 @@ describe("eval2d logic", () => {
     expect(parseMatrix(null)).toBeNull();
     expect(parseMatrix({ clip_lengths: [], speeds: [1], pitch_semitones: [0], cells: [] })).toBeNull();
     expect(parseMatrix(data)?.cells.length).toBe(data.cells.length);
+  });
+});
+
+describe("eval2d logic with the pitch search", () => {
+  // PeakNetFP's own numbers include the search; plain_top1_hit_rate is the network without it.
+  const searched: EvalMatrix2D = {
+    ...data,
+    cells: [
+      cell(1, -1, 0, 1, { plain_top1_hit_rate: 1, found_rate: 0.98, false_accept_rate: 0 }),
+      cell(1, 0, 1, 1, { plain_top1_hit_rate: 1, found_rate: 1, false_accept_rate: 0 }),
+      cell(1, 1, 0, 1, { plain_top1_hit_rate: 0.99, found_rate: 0.97, false_accept_rate: 0 }),
+      cell(1, 2, 0, 0.98, { plain_top1_hit_rate: 0.6, found_rate: 0.95, false_accept_rate: 0.01 }),
+      cell(1, 3, 0, 0.97, { plain_top1_hit_rate: 0.12, found_rate: 0.93, false_accept_rate: 0.02, mean_passes: 7.8 }),
+    ],
+  };
+  const index = buildIndex(searched);
+
+  it("knows which metrics are rates and whether the file has the plain network", () => {
+    expect(isRate("hit") && isRate("found") && isRate("plain")).toBe(true);
+    expect(isRate("delta") || isRate("speed_mae") || isRate("pitch_mae")).toBe(false);
+    expect(hasPlain(searched)).toBe(true);
+    expect(hasPlain(data)).toBe(false);
+  });
+
+  it("reads the found rate and the plain top-1 rate", () => {
+    const c = cellAt(index, 10, 1, 3);
+    expect(valueOf(c, "peaknetfp", "hit")).toBe(0.97);
+    expect(valueOf(c, "peaknetfp", "found")).toBe(0.93);
+    expect(valueOf(c, "peaknetfp", "plain")).toBe(0.12);
+    expect(valueOf(c, "classic", "plain")).toBe(0); // no search: Classic's plain result is its result
+    expect(valueOf(c, "classic", "found")).toBeNull(); // not in this file
+    expect(formatCellValue("found", 0.93)).toBe("93");
+    expect(scaleMax(searched, 10, "plain")).toBe(1);
+  });
+
+  it("gives null for the new metrics on a file written before the search", () => {
+    const c = cellAt(buildIndex(data), 10, 1, 2);
+    expect(valueOf(c, "peaknetfp", "found")).toBeNull();
+    expect(valueOf(c, "peaknetfp", "plain")).toBeNull();
+  });
+
+  it("compares the pitch tolerance with and without the search", () => {
+    expect(pitchTolerance(searched, index, 10, "peaknetfp")).toEqual([-1, 3]);
+    expect(pitchTolerance(searched, index, 10, "peaknetfp", 1, 0.8, "plain")).toEqual([-1, 1]);
+    expect(pitchTolerance(searched, index, 10, "peaknetfp", 1, 0.8, "found")).toEqual([-1, 3]);
   });
 });

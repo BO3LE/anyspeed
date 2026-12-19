@@ -1,6 +1,6 @@
 import { mixHex } from "@/components/charts/kit";
 import { formatPitch, formatSpeed, formatSpeedTick, isResampled } from "../speeds";
-import type { EngineKey, EvalMatrix2D, MatrixCell, Metric2D } from "./types";
+import type { EngineKey, EvalMatrix2D, MatrixCell, Metric2D, RateMetric } from "./types";
 
 const key = (len: number, speed: number, pitch: number) => `${len}|${speed}|${pitch}`;
 
@@ -29,11 +29,24 @@ export function parseMatrix(json: unknown): EvalMatrix2D | null {
   return { ...(d as EvalMatrix2D), cells };
 }
 
+export function isRate(metric: Metric2D): metric is RateMetric {
+  return metric === "hit" || metric === "found" || metric === "plain";
+}
+
+/** True when the file says what the plain network does on its own (written since the pitch search exists). */
+export function hasPlain(data: EvalMatrix2D): boolean {
+  return data.cells.some((c) => num(c.peaknetfp.plain_top1_hit_rate));
+}
+
 export function valueOf(cell: MatrixCell | null, engine: EngineKey, metric: Metric2D): number | null {
   if (!cell) return null;
   switch (metric) {
     case "hit":
       return cell[engine].top1_hit_rate;
+    case "found":
+      return num(cell[engine].found_rate) ? (cell[engine].found_rate as number) : null;
+    case "plain": // Classic has no pitch search: its plain result is its result
+      return engine === "peaknetfp" ? (num(cell.peaknetfp.plain_top1_hit_rate) ? cell.peaknetfp.plain_top1_hit_rate : null) : cell.classic.top1_hit_rate;
     case "speed_mae":
       return engine === "peaknetfp" && num(cell.peaknetfp.speed_mae) ? cell.peaknetfp.speed_mae : null;
     case "pitch_mae":
@@ -45,7 +58,7 @@ export function valueOf(cell: MatrixCell | null, engine: EngineKey, metric: Metr
 
 /** Upper end of the colour scale: 1 for rates, the largest value present for errors. */
 export function scaleMax(data: EvalMatrix2D, len: number, metric: Metric2D): number {
-  if (metric === "hit" || metric === "delta") return 1;
+  if (isRate(metric) || metric === "delta") return 1;
   let max = 0;
   for (const c of data.cells) {
     if (c.clip_len_s !== len) continue;
@@ -82,7 +95,7 @@ export function deltaColor(v: number): string {
 export function cellColor(data: EvalMatrix2D, len: number, metric: Metric2D, engine: EngineKey, v: number | null): string {
   if (v === null) return "#F3F3F3";
   if (metric === "delta") return deltaColor(v);
-  if (metric === "hit") return heatColor(engine, v);
+  if (isRate(metric)) return heatColor(engine, v);
   return errorColor(v, scaleMax(data, len, metric));
 }
 
@@ -94,6 +107,8 @@ export function formatRate(v: number): string {
 export function formatCellValue(metric: Metric2D, v: number): string {
   switch (metric) {
     case "hit":
+    case "found":
+    case "plain":
       return v >= 1 ? "100" : v <= 0 ? "0" : (v * 100).toFixed(0);
     case "delta": {
       const pp = Math.round(v * 100);
@@ -108,17 +123,27 @@ export function formatCellValue(metric: Metric2D, v: number): string {
 
 export const METRIC_LABEL: Record<Metric2D, string> = {
   hit: "Top-1 Hit Rate (%)",
+  found: "Found Rate (%)",
+  plain: "Top-1 Without Pitch Search (%)",
   speed_mae: "Speed MAE (×)",
   pitch_mae: "Pitch MAE (st)",
   delta: "Delta (PeakNetFP − Classic)",
 };
 
 /** Contiguous pitch range around 0 st, at one speed, where the rate stays at or above `floor`. */
-export function pitchTolerance(data: EvalMatrix2D, index: CellIndex, len: number, engine: EngineKey, speed = 1, floor = 0.8): [number, number] | null {
+export function pitchTolerance(
+  data: EvalMatrix2D,
+  index: CellIndex,
+  len: number,
+  engine: EngineKey,
+  speed = 1,
+  floor = 0.8,
+  metric: RateMetric = "hit",
+): [number, number] | null {
   const pitches = [...data.pitch_semitones].sort((a, b) => a - b);
   const ok = (p: number) => {
-    const c = cellAt(index, len, speed, p);
-    return c !== null && c[engine].top1_hit_rate >= floor;
+    const v = valueOf(cellAt(index, len, speed, p), engine, metric);
+    return v !== null && v >= floor;
   };
   const i0 = pitches.indexOf(0);
   if (i0 < 0 || !ok(0)) return null;

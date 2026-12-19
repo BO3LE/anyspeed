@@ -3,7 +3,7 @@
 import { useMemo, useState } from "react";
 import useSWR from "swr";
 import type { EngineName } from "@/lib/api/types";
-import { buildIndex, cellAt, cellColor, describeCell, formatCellValue, formatRate, METRIC_LABEL, overallPitchMae, parseMatrix, pitchTolerance, resampledAverage, valueOf, type CellIndex } from "@/lib/eval2d/logic";
+import { buildIndex, cellAt, cellColor, describeCell, formatCellValue, formatRate, hasPlain, isRate, METRIC_LABEL, overallPitchMae, parseMatrix, pitchTolerance, resampledAverage, valueOf, type CellIndex } from "@/lib/eval2d/logic";
 import type { EngineKey, EvalMatrix2D, MatrixCell, Metric2D } from "@/lib/eval2d/types";
 import { formatDateTime } from "@/lib/format";
 import { formatPitch, formatPitchTick, formatSpeed, formatSpeedTick } from "@/lib/speeds";
@@ -49,7 +49,7 @@ function Heatmap({
 }) {
   const pitches = useMemo(() => [...data.pitch_semitones].sort((a, b) => b - a), [data.pitch_semitones]);
   const speeds = useMemo(() => [...data.speeds].sort((a, b) => a - b), [data.speeds]);
-  const noData = metric !== "hit" && metric !== "delta" && engine === "classic";
+  const noData = !isRate(metric) && metric !== "delta" && engine === "classic";
 
   return (
     <div className="min-w-0">
@@ -98,7 +98,7 @@ function Heatmap({
                         onFocus={() => onHover({ speed: s, pitch: p })}
                         onBlur={() => onHover(null)}
                         onClick={() => onPin({ speed: s, pitch: p })}
-                        aria-label={`${formatSpeedTick(s)}, ${formatPitch(p)}: ${v === null ? "no value" : metric === "hit" ? formatRate(v) : formatCellValue(metric, v)}${onDiagonal ? ", resampled diagonal" : ""}`}
+                        aria-label={`${formatSpeedTick(s)}, ${formatPitch(p)}: ${v === null ? "no value" : isRate(metric) ? formatRate(v) : formatCellValue(metric, v)}${onDiagonal ? ", resampled diagonal" : ""}`}
                         className="num relative block h-7 w-full text-center text-[0.68rem] leading-7 sm:h-8 sm:text-[0.78rem] sm:leading-8"
                         style={{
                           background: cellColor(data, len, metric, engine, v),
@@ -126,6 +126,8 @@ function Heatmap({
     </div>
   );
 }
+
+const pct = (v: number | undefined): string => (typeof v === "number" ? formatRate(v) : "n/a");
 
 function DetailCard({ cell, coord }: { cell: MatrixCell | null; coord: Coord | null }) {
   if (!coord || !cell) {
@@ -155,6 +157,14 @@ function DetailCard({ cell, coord }: { cell: MatrixCell | null; coord: Coord | n
           `${typeof cell.classic.mean_latency_ms === "number" ? cell.classic.mean_latency_ms.toFixed(0) : "–"} / ${typeof p.mean_latency_ms === "number" ? p.mean_latency_ms.toFixed(0) : "–"} ms`,
         )}
       </dl>
+      {(typeof p.found_rate === "number" || typeof p.plain_top1_hit_rate === "number") && (
+        <dl className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4" data-testid="cell-detail-search">
+          {stat("Found C / P", `${pct(cell.classic.found_rate)} / ${pct(p.found_rate)}`)}
+          {stat("Wrong song reported C / P", `${pct(cell.classic.false_accept_rate)} / ${pct(p.false_accept_rate)}`)}
+          {stat("PeakNetFP without pitch search: top-1 / found", `${pct(p.plain_top1_hit_rate)} / ${pct(p.plain_found_rate)}`)}
+          {stat("PeakNetFP passes (mean)", typeof p.mean_passes === "number" ? p.mean_passes.toFixed(1) : "n/a")}
+        </dl>
+      )}
       {cell.is_resampled && (
         <p className="mt-2 text-sm text-ink-soft">
           On the resampled diagonal: {formatPitch(cell.pitch_st)} is what a record or tape gives at {formatSpeed(cell.speed)} (Nightcore / Slowed + Reverb).
@@ -176,7 +186,7 @@ function Slice({
   xLabel: string;
   xs: number[];
   xFormat: (x: number) => string;
-  series: { engine: EngineKey; ys: (number | null)[] }[];
+  series: { engine: EngineKey; ys: (number | null)[]; plain?: boolean }[];
   highlightX?: number;
 }) {
   const W = 360;
@@ -185,7 +195,7 @@ function Slice({
   const x = (i: number) => m.l + (xs.length === 1 ? 0.5 : i / (xs.length - 1)) * (W - m.l - m.r);
   const y = (v: number) => m.t + (1 - v) * (H - m.t - m.b);
   const summary = series
-    .map((s) => `${s.engine === "classic" ? "Classic" : "PeakNetFP"}: ${xs.map((xv, i) => `${xFormat(xv)} ${s.ys[i] === null ? "n/a" : formatRate(s.ys[i] as number)}`).join(", ")}`)
+    .map((s) => `${s.engine === "classic" ? "Classic" : s.plain ? "PeakNetFP without pitch search" : "PeakNetFP"}: ${xs.map((xv, i) => `${xFormat(xv)} ${s.ys[i] === null ? "n/a" : formatRate(s.ys[i] as number)}`).join(", ")}`)
     .join(". ");
   return (
     <div className="card-flat p-4">
@@ -212,13 +222,21 @@ function Slice({
           const pts = s.ys.map((v, i) => (v === null ? null : ([x(i), y(v)] as const)));
           const path = pts.filter((p): p is readonly [number, number] => p !== null).map((p, i) => `${i ? "L" : "M"}${p[0].toFixed(1)} ${p[1].toFixed(1)}`).join(" ");
           return (
-            <g key={s.engine}>
-              <path d={path} fill="none" stroke={color} strokeWidth="2.5" strokeLinejoin="round" />
-              {pts.map((p, i) => p && <circle key={i} cx={p[0]} cy={p[1]} r="3.5" fill={color} stroke={INK} strokeWidth="1" />)}
+            <g key={`${s.engine}${s.plain ? "-plain" : ""}`}>
+              <path d={path} fill="none" stroke={s.plain ? INK : color} strokeWidth={s.plain ? 1.5 : 2.5} strokeDasharray={s.plain ? "5 4" : undefined} strokeLinejoin="round" />
+              {pts.map((p, i) => p && <circle key={i} cx={p[0]} cy={p[1]} r={s.plain ? 2.5 : 3.5} fill={s.plain ? "#FFFFFF" : color} stroke={INK} strokeWidth="1" />)}
             </g>
           );
         })}
       </svg>
+      {series.some((s) => s.plain) && (
+        <p className="mt-1 flex items-center gap-2 text-xs text-ink-soft">
+          <svg viewBox="0 0 28 6" className="h-1.5 w-7" aria-hidden>
+            <line x1="0" x2="28" y1="3" y2="3" stroke={INK} strokeWidth="1.5" strokeDasharray="5 4" />
+          </svg>
+          PeakNetFP without the pitch search (the network as published)
+        </p>
+      )}
     </div>
   );
 }
@@ -250,10 +268,16 @@ function Loaded({ data }: { data: EvalMatrix2D }) {
 
   const speedsSorted = useMemo(() => [...data.speeds].sort((a, b) => a - b), [data.speeds]);
   const pitchesSorted = useMemo(() => [...data.pitch_semitones].sort((a, b) => a - b), [data.pitch_semitones]);
-  const sliceAt = (speed: number | null, pitch: number | null): { classic: (number | null)[]; peaknetfp: (number | null)[] } => {
+  const withPlain = useMemo(() => hasPlain(data), [data]);
+  const withFound = useMemo(() => data.cells.some((c) => typeof c.peaknetfp.found_rate === "number"), [data]);
+  const sliceAt = (speed: number | null, pitch: number | null) => {
     const xs = speed !== null ? pitchesSorted : speedsSorted;
-    const get = (e: EngineKey) => xs.map((xv) => cellAt(index, len, speed ?? xv, pitch ?? xv)?.[e].top1_hit_rate ?? null);
-    return { classic: get("classic"), peaknetfp: get("peaknetfp") };
+    const get = (e: EngineKey, m: "hit" | "plain") => xs.map((xv) => valueOf(cellAt(index, len, speed ?? xv, pitch ?? xv), e, m));
+    return [
+      { engine: "classic" as EngineKey, ys: get("classic", "hit") },
+      ...(withPlain ? [{ engine: "peaknetfp" as EngineKey, ys: get("peaknetfp", "plain"), plain: true }] : []),
+      { engine: "peaknetfp" as EngineKey, ys: get("peaknetfp", "hit") },
+    ];
   };
   const hasSlice1 = speedsSorted.includes(1);
   const hasSlice2 = pitchesSorted.includes(2);
@@ -262,6 +286,10 @@ function Loaded({ data }: { data: EvalMatrix2D }) {
 
   const tolP = pitchTolerance(data, index, len, "peaknetfp");
   const tolC = pitchTolerance(data, index, len, "classic");
+  const tolPlain = withPlain ? pitchTolerance(data, index, len, "peaknetfp", 1, 0.8, "plain") : null;
+  const metrics = (["hit", "found", "plain", "speed_mae", "pitch_mae", "delta"] as Metric2D[]).filter(
+    (m) => (m !== "found" || withFound) && (m !== "plain" || withPlain),
+  );
   const diagP = resampledAverage(data, len, "peaknetfp");
   const diagC = resampledAverage(data, len, "classic");
   const mae = overallPitchMae(data, len);
@@ -274,7 +302,7 @@ function Loaded({ data }: { data: EvalMatrix2D }) {
         <Segmented label="Clip length" options={lengths.map((n) => ({ value: n, label: `${n}s` }))} value={len} onChange={setLen} />
         <Segmented
           label="Metric"
-          options={(["hit", "speed_mae", "pitch_mae", "delta"] as Metric2D[]).map((m) => ({ value: m, label: METRIC_LABEL[m] }))}
+          options={metrics.map((m) => ({ value: m, label: METRIC_LABEL[m] }))}
           value={metric}
           onChange={setMetric}
         />
@@ -309,6 +337,14 @@ function Loaded({ data }: { data: EvalMatrix2D }) {
         </p>
       )}
       {metric === "delta" && <p className="-mt-4 text-sm text-ink-soft">Green: PeakNetFP finds the song more often. Pink: Classic does.</p>}
+      {metric === "found" && (
+        <p className="-mt-4 text-sm text-ink-soft">Found rate: the right track ranked first and its score cleared the threshold, so the app reports it as found.</p>
+      )}
+      {metric === "plain" && (
+        <p className="-mt-4 text-sm text-ink-soft">
+          Both methods as published: PeakNetFP&rsquo;s plain pass only, without the pitch search. Classic has no pitch search, so its map is unchanged.
+        </p>
+      )}
 
       <DetailCard cell={activeCell} coord={active} />
 
@@ -320,10 +356,7 @@ function Loaded({ data }: { data: EvalMatrix2D }) {
             xs={pitchesSorted}
             xFormat={formatPitchTick}
             highlightX={0}
-            series={[
-              { engine: "classic", ys: s1.classic },
-              { engine: "peaknetfp", ys: s1.peaknetfp },
-            ]}
+            series={s1}
           />
         ) : null}
         {hasSlice2 ? (
@@ -333,10 +366,7 @@ function Loaded({ data }: { data: EvalMatrix2D }) {
             xs={speedsSorted}
             xFormat={formatSpeedTick}
             highlightX={1}
-            series={[
-              { engine: "classic", ys: s2.classic },
-              { engine: "peaknetfp", ys: s2.peaknetfp },
-            ]}
+            series={s2}
           />
         ) : null}
       </div>
@@ -347,7 +377,8 @@ function Loaded({ data }: { data: EvalMatrix2D }) {
           big={tolP ? range(tolP) : "none"}
           sub={
             <>
-              PeakNetFP stays at or above 80 % at 1× speed. Classic: {tolC ? range(tolC) : "none"}. ({len} s clips)
+              PeakNetFP stays at or above 80 % at 1× speed.{withPlain ? ` Without the pitch search: ${tolPlain ? range(tolPlain) : "none"}.` : ""} Classic:{" "}
+              {tolC ? range(tolC) : "none"}. ({len} s clips)
             </>
           }
         />
@@ -363,12 +394,15 @@ function Loaded({ data }: { data: EvalMatrix2D }) {
         <Callout
           title="Pitch estimation error"
           big={mae ? `${mae.mean.toFixed(2)} st` : "n/a"}
-          sub={<>Mean absolute error of PeakNetFP&rsquo;s pitch estimate over {mae?.cells ?? 0} cells ({len} s clips).</>}
+          sub={<>Mean absolute error of PeakNetFP&rsquo;s pitch estimate on the songs it found, over {mae?.cells ?? 0} cells ({len} s clips).</>}
         />
       </div>
 
       <p className="text-sm text-ink-soft">
         Top-1 hit rate: the right track ranked first, whatever its score (the paper&rsquo;s metric).{" "}
+        {data.dataset?.pitch_search
+          ? "PeakNetFP's results include the pitch search, which is AnySpeed's own addition around the network and not part of the paper. "
+          : ""}
         {data.dataset?.name ? `${data.dataset.name}` : ""}
         {data.dataset?.queries_per_cell ? ` · ${data.dataset.queries_per_cell} queries per cell` : ""}
         {data.generated_at ? ` · generated ${formatDateTime(data.generated_at)}` : ""}
@@ -390,8 +424,8 @@ export function SpeedPitchEval() {
   return (
     <section aria-labelledby="eval-2d" className="mt-16">
       <SectionHeading id="eval-2d" title="Speed × pitch">
-        The same queries stretched <em>and</em> pitch-shifted: playback speed across, semitones up and down. Nightcore-style
-        resampling lives on the diagonal.
+        Beyond the paper: clips from the same library, stretched <em>and</em> pitch-shifted. Playback speed across, semitones
+        up and down; nightcore-style resampling lives on the diagonal.
       </SectionHeading>
       {data ? <Loaded data={data} /> : <ErrorState error={error} title="The speed × pitch benchmark could not be loaded" compact />}
     </section>
