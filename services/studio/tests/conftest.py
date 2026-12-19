@@ -125,7 +125,9 @@ def personas_dir(tmp_path) -> Path:
 def settings(tmp_path, personas_dir) -> Settings:
     """Defaults, pointed at temporary folders: live conversion off, no base URL, no key."""
     return dataclasses.replace(Settings(), data_dir=tmp_path / "var", personas_dir=personas_dir, tracks_json=REPO_TRACKS,
-                               library_audio_dir=tmp_path / "library", inline_jobs=True)
+                               library_audio_dir=tmp_path / "library", inline_jobs=True,
+                               # never the real separation environment: a default test run starts no PyTorch
+                               separation_python=tmp_path / "no-separation-env" / "bin" / "python", models_dir=tmp_path / "models")
 
 
 def live(settings: Settings, fake, **changes) -> Settings:

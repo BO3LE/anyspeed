@@ -1,0 +1,14 @@
+# Real vocal separation (Demucs). This is NOT part of the Studio's own environment: the service
+# stays light and starts separation/worker.py in a second virtualenv, services/studio/.venv-separation.
+#
+#   /Applications/anaconda3/envs/anyspeed/bin/python -m venv .venv-separation
+#   .venv-separation/bin/pip install -r requirements-separation.txt
+#   .venv-separation/bin/python separation/worker.py fetch --models-dir models      # the htdemucs weights, once
+#
+# Licences: torch and torchaudio BSD-3-Clause, demucs MIT, soundfile BSD-3-Clause (libsndfile LGPL-2.1),
+# numpy BSD-3-Clause. The htdemucs weights are published with Demucs under its MIT licence.
+torch>=2.2
+torchaudio>=2.2
+demucs>=4.0.1,<5
+soundfile>=0.12,<1
+numpy>=1.26,<3

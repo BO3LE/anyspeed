@@ -15,7 +15,7 @@ from studio import audio
 from studio.app import build_studio
 from studio.mix import mix
 from studio.pipeline import STAGE_NAMES, PerformanceRequest, run_performance
-from studio.separate import STEMS, DemucsSeparator, PassThroughSeparator, Separator, build_separator
+from studio.separate import STEMS, DemucsSeparator, PassThroughSeparator, Separator, build_separator, label
 from studio.stages import load_maqam, load_visemes
 from studio.standins import maqam_standin, visemes_standin
 
@@ -289,21 +289,23 @@ def test_the_viseme_stand_in_opens_on_sound_and_closes_on_silence(sample):
 
 # ---------------------------------------------------------------- separate and mix
 
-def test_the_pass_through_separator_treats_the_input_as_the_vocal(sample):
-    separator = build_separator("pass-through")
+def test_the_pass_through_separator_treats_the_input_as_the_vocal(settings, sample):
+    import dataclasses
+    separator = build_separator(dataclasses.replace(settings, separator="pass-through"))
     assert isinstance(separator, PassThroughSeparator) and isinstance(separator, Separator) and separator.name == "pass-through"
+    assert separator.separates is False and separator.heavy is False
     stems = separator.separate(sample[:8000], audio.SR)
     assert tuple(stems) == STEMS and np.array_equal(stems["vocals"], sample[:8000])
     assert all(len(stems[name]) == 8000 and not np.any(stems[name]) for name in ("drums", "bass", "other"))
 
 
-def test_the_demucs_adapter_is_an_interface_only(sample):
-    adapter = DemucsSeparator()
-    assert isinstance(adapter, Separator) and adapter.available() is False and adapter.heavy is True
-    with pytest.raises(NotImplementedError):
-        adapter.separate(sample[:100], audio.SR)
-    assert isinstance(build_separator("demucs"), PassThroughSeparator)    # asking for it falls back until it exists
-    assert "torch" not in sys.modules and "demucs" not in sys.modules
+def test_demucs_is_the_song_separator_and_says_so_only_when_installed(settings, sample):
+    separator = build_separator(settings)                                 # STUDIO_SEPARATOR=auto, nothing installed
+    assert isinstance(separator, DemucsSeparator) and isinstance(separator, Separator)
+    assert (separator.name, separator.heavy, separator.separates, separator.available()) == ("demucs htdemucs", True, True, False)
+    assert "separation environment is not installed" in separator.unavailable_reason()
+    assert label(separator) == "pass-through"                             # what /health reports until it is installed
+    assert "torch" not in sys.modules and "demucs" not in sys.modules     # the Studio itself never imports them
 
 
 def _tone(hz: float, n: int = 22050) -> np.ndarray:

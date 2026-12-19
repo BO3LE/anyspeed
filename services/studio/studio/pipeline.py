@@ -22,7 +22,7 @@ from . import audio
 from .config import Settings
 from .errors import StudioError
 from .mix import mix as mix_stage
-from .separate import Separator
+from .separate import PassThroughSeparator, SeparationError, Separator
 from .sources import SourceResolver
 from .stages import Stage
 from .voice import AUTO, VoiceService
@@ -65,13 +65,44 @@ def _write_json(path: Path, data: dict) -> None:
     path.write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")) + "\n", encoding="utf-8")
 
 
-def prepare_vocal(studio: Studio, request: PerformanceRequest):
-    """Cut the excerpt and separate it. Returns (excerpt, stems)."""
+_PASS_THROUGH = PassThroughSeparator()
+NOT_SEPARATED = "The song was not separated into stems"
+
+
+def is_song(studio: Studio, source_kind: str) -> bool:
+    """A library track is a full song. A recording is a clean vocal unless the server says uploads are songs;
+    the built-in test tones are vocals by construction."""
+    return source_kind == "library" or (source_kind == "recording" and studio.settings.separate_recordings)
+
+
+def prepare_vocal(studio: Studio, request: PerformanceRequest, warnings: list[str] | None = None, *, heavy: bool = True):
+    """Cut the excerpt and get its stems. Returns (excerpt, stems, clean).
+
+    ``clean`` is False when the excerpt is a song that could not be separated, so that its "vocal"
+    is really the whole mix. With ``heavy=False`` nothing is computed: a song's stems come from the
+    cache or are None (estimates use this).
+    """
+    warnings = warnings if warnings is not None else []
     excerpt = studio.sources.cut(request.source, start_s=request.start_s, duration_s=request.duration_s, allow_long=request.allow_long)
-    stems = studio.separator.separate(excerpt.samples, audio.SR)
-    if "vocals" not in stems:
-        raise StudioError("internal_error", "The separator returned no vocal stem.")
-    return excerpt, stems
+    if not is_song(studio, excerpt.source.kind):
+        return excerpt, _PASS_THROUGH.separate(excerpt.samples, audio.SR), True
+    separator = studio.separator
+    if not separator.separates:
+        warnings.append(f"{NOT_SEPARATED}: the whole mix was treated as the vocal.")
+        return excerpt, _PASS_THROUGH.separate(excerpt.samples, audio.SR), False
+    reason = separator.unavailable_reason()
+    if reason is None:
+        if not heavy:
+            return excerpt, separator.cached(excerpt.samples, audio.SR), True
+        try:
+            stems = separator.separate(excerpt.samples, audio.SR)
+            if any(name not in stems for name in ("vocals", "drums", "bass", "other")):
+                raise SeparationError("the separator did not return all four stems")
+            return excerpt, stems, True
+        except SeparationError as exc:
+            reason = str(exc)
+    warnings.append(f"{NOT_SEPARATED} ({reason}); the whole mix was treated as the vocal.")
+    return excerpt, _PASS_THROUGH.separate(excerpt.samples, audio.SR), False
 
 
 def _drone(maqam, spec, tonic_hz: float, length: int, warnings: list[str]) -> np.ndarray | None:
@@ -105,20 +136,26 @@ def run_performance(studio: Studio, request: PerformanceRequest, performance_id:
     work = Path(tempfile.mkdtemp(prefix=f"job-{performance_id[:8]}-", dir=settings.work_dir))
     try:
         progress("separate")
-        excerpt, stems = prepare_vocal(studio, request)
-        if excerpt.source.kind == "library" and not studio.separator.heavy:
-            warnings.append("The song was not separated into stems: the whole mix was treated as the vocal.")
+        excerpt, stems, clean = prepare_vocal(studio, request, warnings)
         vocal = np.ascontiguousarray(stems["vocals"], dtype=np.float32)
         vocal_path = work / "vocal.wav"
         audio.write_wav(vocal_path, vocal)
 
         progress("voice")
+        # A whole mix is never sent for conversion: ElevenLabs needs a clean vocal, and the credits would be wasted.
+        if not clean and request.provider == "elevenlabs":
+            raise StudioError("provider_unavailable", "The song could not be separated, and a whole mix is not sent to ElevenLabs: "
+                                                      "it converts a clean vocal only.")
         outcome = studio.voice.convert(str(vocal_path), request.persona, seed=request.seed, provider=request.provider,
-                                       allow_live=request.allow_live)
+                                       allow_live=request.allow_live and clean)
         conversion = outcome.conversion
-        if outcome.fallback is not None and request.allow_live:        # live was asked for and did not happen: say why
-            warnings.append(f"ElevenLabs was not used ({outcome.fallback.code}): {outcome.fallback.message} "
-                            f"The {conversion.provider} voice was used instead.")
+        if request.allow_live and conversion.provider != "elevenlabs":  # live was asked for and did not happen: say why
+            if not clean:
+                warnings.append("ElevenLabs was not used: a song that could not be separated is not sent for conversion. "
+                                f"The {conversion.provider} voice was used instead.")
+            elif outcome.fallback is not None:
+                warnings.append(f"ElevenLabs was not used ({outcome.fallback.code}): {outcome.fallback.message} "
+                                f"The {conversion.provider} voice was used instead.")
         converted = audio.load_vocal(conversion.audio_path)
         # only a remote conversion can come back late (codec delay); local results are sample-aligned already
         converted = audio.align_to(vocal, converted) if conversion.provider == "elevenlabs" else audio.fit_length(converted, len(vocal))

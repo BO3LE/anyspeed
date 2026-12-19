@@ -120,7 +120,8 @@ def _int(name: str, value: str | None, default: int, *, minimum: int = 0) -> int
 
 
 def _path(value: str | None, default: Path) -> Path:
-    return Path(value).expanduser().resolve() if value and value.strip() else default
+    # absolute, but symlinks are kept: a virtualenv's python is a link, and following it would leave the virtualenv
+    return Path(os.path.abspath(Path(value).expanduser())) if value and value.strip() else default
 
 
 @dataclass(frozen=True)
@@ -144,7 +145,14 @@ class Settings:
     max_upload_bytes: int = DEFAULT_MAX_UPLOAD_MB * 1024 * 1024
     max_long_seconds: float = MAX_LONG_SECONDS
     # --- pipeline ---
-    separator: str = "pass-through"          # "demucs" is an interface only for now
+    separator: str = "auto"                  # "auto"/"demucs": Demucs when installed; "pass-through": never separate
+    separation_python: Path = STUDIO_DIR / ".venv-separation" / "bin" / "python"     # PyTorch and Demucs live here, not in .venv
+    models_dir: Path = STUDIO_DIR / "models"                                         # the Demucs weights, fetched once
+    separation_model: str = "htdemucs"
+    separation_threads: int = 4              # the contract's limit of four cores per phase
+    separation_timeout_s: float = 600.0
+    separation_device: str = "cpu"           # "mps" can be tried on Apple Silicon
+    separate_recordings: bool = False        # uploads are clean vocals unless this says they are full songs
     output_format: str = "wav"               # "wav" (exact timing) or "mp3"
     extra_allowed_licenses: tuple[str, ...] = ()   # licence URL prefixes the team has cleared by hand
     inline_jobs: bool = False                # run jobs inside the request (tests)
@@ -154,8 +162,12 @@ class Settings:
             raise ValueError("STUDIO_LIVE_RESERVE cannot be larger than STUDIO_MONTH_CAP")
         if self.output_format not in ("wav", "mp3"):
             raise ValueError("STUDIO_OUTPUT_FORMAT is 'wav' or 'mp3'")
-        if self.separator not in ("pass-through", "demucs"):
-            raise ValueError("STUDIO_SEPARATOR is 'pass-through' or 'demucs'")
+        if self.separator not in ("auto", "pass-through", "demucs"):
+            raise ValueError("STUDIO_SEPARATOR is 'auto', 'demucs' or 'pass-through'")
+        if self.separation_device not in ("cpu", "mps"):
+            raise ValueError("STUDIO_SEPARATION_DEVICE is 'cpu' or 'mps'")
+        if not 1 <= self.separation_threads <= 64:
+            raise ValueError("STUDIO_SEPARATION_THREADS is a small whole number")
 
     @property
     def cache_dir(self) -> Path:
@@ -172,6 +184,10 @@ class Settings:
     @property
     def work_dir(self) -> Path:
         return self.data_dir / "work"
+
+    @property
+    def stems_dir(self) -> Path:
+        return self.data_dir / "stems"
 
     @property
     def ledger_path(self) -> Path:
@@ -209,7 +225,14 @@ class Settings:
             live_reserve=_int("STUDIO_LIVE_RESERVE", get("STUDIO_LIVE_RESERVE"), DEFAULT_LIVE_RESERVE),
             credits_per_minute=_int("STUDIO_CREDITS_PER_MINUTE", get("STUDIO_CREDITS_PER_MINUTE"), DEFAULT_CREDITS_PER_MINUTE, minimum=1),
             max_upload_bytes=_int("STUDIO_MAX_UPLOAD_MB", get("STUDIO_MAX_UPLOAD_MB"), DEFAULT_MAX_UPLOAD_MB, minimum=1) * 1024 * 1024,
-            separator=(get("STUDIO_SEPARATOR") or "pass-through").strip(),
+            separator=(get("STUDIO_SEPARATOR") or "auto").strip(),
+            separation_python=_path(get("STUDIO_SEPARATION_PYTHON"), STUDIO_DIR / ".venv-separation" / "bin" / "python"),
+            models_dir=_path(get("STUDIO_MODELS_DIR"), STUDIO_DIR / "models"),
+            separation_model=(get("STUDIO_SEPARATION_MODEL") or "htdemucs").strip(),
+            separation_threads=_int("STUDIO_SEPARATION_THREADS", get("STUDIO_SEPARATION_THREADS"), 4, minimum=1),
+            separation_timeout_s=float(get("STUDIO_SEPARATION_TIMEOUT_S") or 600.0),
+            separation_device=(get("STUDIO_SEPARATION_DEVICE") or "cpu").strip(),
+            separate_recordings=_flag(get("STUDIO_SEPARATE_RECORDINGS")),
             output_format=(get("STUDIO_OUTPUT_FORMAT") or "wav").strip(),
             extra_allowed_licenses=tuple(p.strip() for p in extra.split(",") if p.strip()) if extra else (),
         )

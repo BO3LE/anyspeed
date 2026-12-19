@@ -319,8 +319,9 @@ def test_an_allowed_track_is_sung_and_carries_its_licence(settings, sample):
     with serve(settings) as client:
         job = make(client, provider="mock", source={"kind": "library", "track_id": row["id"]}, start_s=1.0, duration_s=3.0)
     source = job["performance"]["source"]
-    not_separated = "The song was not separated into stems: the whole mix was treated as the vocal."
-    assert job["warnings"] == job["performance"]["warnings"] == [not_separated]
+    not_separated = ("The song was not separated into stems (the separation environment is not installed); "
+                     "the whole mix was treated as the vocal.")
+    assert job["warnings"] == job["performance"]["warnings"] == [not_separated]      # and no path of this machine in it
     assert (source["kind"], source["track_id"], source["title"], source["artist"]) == ("library", row["id"], row["title"], row["artist"])
     assert (source["license"], source["license_url"]) == (row["license"]["name"], row["license"]["url"])
     assert (source["start_s"], source["duration_s"]) == (1.0, 3.0)
