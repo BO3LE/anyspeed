@@ -261,8 +261,8 @@ on the second harmonic.
 **What RMVPE would add, and what it would need.** RMVPE is a neural pitch estimator trained to
 follow the singing voice in a full mix (Wei et al. 2023). Here it would matter for vocals that
 still carry accompaniment, reverberation or separation artefacts, which is exactly what the
-Studio's separated and converted vocals will be; Harvest and YIN assume one clean voice
-(section 4.5 shows what added noise does). It would need PyTorch, which the contract counts among
+Studio's separated and converted vocals will be; Harvest and YIN assume one clean voice (added
+noise is one of the hard cases of section 4.5). It would need PyTorch, which the contract counts among
 the dependencies above about 200 MB, and a weights file: the official code
 (<https://github.com/Dream-High/RMVPE>, Apache-2.0) ships none, and the file in common use,
 `rmvpe.pt`, is 181 MB at <https://huggingface.co/lj1995/VoiceConversionWebUI> (repository licence
