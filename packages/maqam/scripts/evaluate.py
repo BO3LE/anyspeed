@@ -175,10 +175,25 @@ def job_formants(case: dict) -> dict:
            "formants_hz": [round(f) for f in formants], "resynthesis_alone": identity, "moves": []}
     for cents in case["cents"]:
         moved = resynth.shift_pitch(audio, rate, cents)
+        # The control: the same vowel sung at the new pitch by the synthesiser. Its formants are where they were by
+        # construction, so whatever the measure reads on it is the measure's own error for this vowel at this pitch.
+        control, _, _ = synth.steady_vowel(case["f0_hz"] * 2.0 ** (cents / 1200.0), rate, vowel=case["vowel"], voice=case["voice"], dur_s=1.5, seed=5)
         out["moves"].append({"asked_cents": cents, "pitch_moved_cents": round(1200.0 * math.log2(median_f0(moved) / f_before), 1),
                              "world": checks.envelope_shift_cents(audio, moved, rate),
+                             "control": checks.envelope_shift_cents(audio, control, rate),
                              "resampling": checks.envelope_shift_cents(audio, resynth.naive_shift(audio, rate, cents), rate)})
     return out
+
+
+CONTROL_LIMIT_CENTS = 20.0   # the measure is trusted on a row only if it reads the control within this
+RESAMPLING_SEEN = 0.5        # and reads at least this share of the move on the resampled version
+
+
+def _readable(move: dict) -> bool:
+    """Whether the envelope measure gets both known answers right on this row: no shift on the control,
+    whose formants did not move, and a shift on the resampled version, whose formants did."""
+    seen = move["resampling"]["shift_cents"] * (1.0 if move["asked_cents"] > 0 else -1.0)
+    return abs(move["control"]["shift_cents"]) <= CONTROL_LIMIT_CENTS and seen >= RESAMPLING_SEEN * abs(move["asked_cents"])
 
 
 def job_timing(case: dict) -> dict:
@@ -452,23 +467,48 @@ def write_markdown(data: dict) -> str:
     if s.get("formants"):
         rows = s["formants"]
         out += ["## 9. Formants", "",
-                "One held vowel per row. 'Envelope shift' is how far the spectral envelope slid along the frequency axis (0 means the formants "
-                "stayed); 'difference' is the rms difference between the two envelopes in dB after matching their level. The resampling "
-                "column is the shift that does not preserve formants, measured the same way, to show what the method reads when formants do move.", ""]
+                "One held vowel per row. 'Envelope shift' is how far the spectral envelope slid along the frequency axis against the "
+                "untouched vowel (0 means the formants stayed); 'difference' is the rms difference between the two envelopes in dB after "
+                "matching their level.", "",
+                "Two known answers are measured beside the engine, the same way. The **control** is the same vowel sung at the new pitch by "
+                "the synthesiser: its formants did not move, so the right reading is 0. The **resampled** version is a plain speed-change "
+                "shift: its formants moved with the pitch, so the right reading is the move itself. An envelope can only be read where the "
+                "harmonics are, and when the pitch is close to the first formant there are too few of them. A row is therefore marked "
+                f"**readable** only if the measure reads the control within {CONTROL_LIMIT_CENTS:.0f} cents and at least "
+                f"{100 * RESAMPLING_SEEN:.0f}% of the move on the resampled version. On the other rows the measure says nothing reliable "
+                "about the engine, in either direction.", ""]
         body = []
         for r in rows:
             for m in r["moves"]:
                 body.append([r["voice"], r["vowel"], _num(r["f0_hz"], 0), f"{m['asked_cents']:+.0f}", f"{m['pitch_moved_cents']:+.1f}",
-                             f"{m['world']['shift_cents']:+.1f}", _num(m["world"]["rms_difference_db"], 2), f"{m['resampling']['shift_cents']:+.1f}"])
+                             f"{m['world']['shift_cents']:+.1f}", _num(m["world"]["rms_difference_db"], 2), f"{m['control']['shift_cents']:+.1f}",
+                             f"{m['resampling']['shift_cents']:+.1f}", "yes" if _readable(m) else "no"])
         out += _table(["voice", "vowel", "pitch (Hz)", "asked (c)", "pitch moved (c)", "envelope shift, engine (c)", "difference, engine (dB)",
-                       "envelope shift, resampling (c)"], body)
+                       "envelope shift, control (c)", "envelope shift, resampled (c)", "readable"], body)
         for size in sorted({abs(m["asked_cents"]) for r in rows for m in r["moves"]}):
-            world = [abs(m["world"]["shift_cents"]) for r in rows for m in r["moves"] if abs(m["asked_cents"]) == size]
-            diff = [m["world"]["rms_difference_db"] for r in rows for m in r["moves"] if abs(m["asked_cents"]) == size]
-            naive = [abs(m["resampling"]["shift_cents"]) for r in rows for m in r["moves"] if abs(m["asked_cents"]) == size]
-            out.append(f"- moves of {size:.0f} cents ({len(world)} cases): envelope shift with the engine median {np.median(world):.1f} c, largest "
-                       f"{np.max(world):.1f} c; difference median {np.median(diff):.2f} dB, largest {np.max(diff):.2f} dB; with resampling the "
-                       f"envelope moved a median of {np.median(naive):.1f} c")
+            moves = [(r, m) for r in rows for m in r["moves"] if abs(m["asked_cents"]) == size]
+            good = [m for _, m in moves if _readable(m)]
+            bad = [(r, m) for r, m in moves if not _readable(m)]
+            line = f"- moves of {size:.0f} cents: {len(good)} of {len(moves)} rows readable."
+            if good:
+                world = [abs(m["world"]["shift_cents"]) for m in good]
+                diff = [m["world"]["rms_difference_db"] for m in good]
+                naive = [abs(m["resampling"]["shift_cents"]) for m in good]
+                ctrl = [abs(m["control"]["shift_cents"]) for m in good]
+                line += (f" In those, the envelope shift with the engine was median {np.median(world):.1f} c, largest {np.max(world):.1f} c "
+                         f"(control: median {np.median(ctrl):.1f} c; resampled: median {np.median(naive):.1f} c), and the difference median "
+                         f"{np.median(diff):.2f} dB, largest {np.max(diff):.2f} dB.")
+            if bad:
+                names: dict[str, int] = {}
+                for r, _ in bad:
+                    names[f"{r['voice']} '{r['vowel']}'"] = names.get(f"{r['voice']} '{r['vowel']}'", 0) + 1
+                ctrl = [abs(m["control"]["shift_cents"]) for _, m in bad]
+                world = [abs(m["world"]["shift_cents"]) for _, m in bad]
+                line += (f" Not readable: {', '.join(f'{k} ({v})' for k, v in names.items())}; there the control itself read up to "
+                         f"{np.max(ctrl):.1f} c and the engine up to {np.max(world):.1f} c.")
+            every = [abs(m["world"]["shift_cents"]) for _, m in moves]
+            line += f" Over all {len(moves)} rows regardless: engine median {np.median(every):.1f} c, largest {np.max(every):.1f} c."
+            out.append(line)
         ident = [r["resynthesis_alone"]["rms_difference_db"] for r in rows]
         ident_shift = [abs(r["resynthesis_alone"]["shift_cents"]) for r in rows]
         out += [f"- resynthesis with no pitch change at all ({len(ident)} cases), which is the vocoder's own colour: difference median "

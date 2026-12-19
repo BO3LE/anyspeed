@@ -159,9 +159,12 @@ def envelope_db(audio: np.ndarray, sample_rate: int, *, method: str = "yin") -> 
     In each frame (40 ms, or eight pitch periods if that is longer, so that neighbouring harmonics
     of a low voice do not run into each other) the level of every harmonic is read from the
     spectrum at the multiples of that frame's pitch, and a line is drawn through them; frames are
-    then averaged. Because the envelope is sampled wherever the harmonics happen to be, two
-    versions of a vowel at different pitches give the same curve if, and only if, their formants
-    are in the same place."""
+    then averaged. The envelope is sampled only where the harmonics happen to be. With several
+    harmonics to each formant, two versions of a vowel at different pitches give the same curve
+    when their formants are in the same place. When the pitch is near the first formant (the
+    vowel "u" from a tenor upwards, most soprano vowels) there are too few harmonics for that,
+    and the curve changes with the pitch even though the formants do not; ``scripts/evaluate.py``
+    measures a control beside every case to say where that happens."""
     x = pitch_mod.to_mono_float(audio)
     track = pitch_mod.estimate(x, sample_rate, hop_s=0.01, method=method)
     f0 = np.asarray(track.f0_hz)
