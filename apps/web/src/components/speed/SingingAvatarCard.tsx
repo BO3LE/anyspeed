@@ -5,14 +5,8 @@ import { Canvas, useFrame } from "@react-three/fiber";
 import { Component, Suspense, useEffect, useMemo, useRef, useState, type ElementRef, type ReactNode } from "react";
 import * as THREE from "three";
 import { VISEMES } from "wawa-lipsync";
-import { connectLipsync, getLipsync, isLipsyncBound } from "@/lib/audio/lipsync";
+import { connectLipsync, isLipsyncBound, peekLipsync } from "@/lib/audio/lipsync";
 import { formatSpeed } from "@/lib/speeds";
-
-/** Local asset first; the hosted Ready Player Me avatar is the fallback for testing. */
-const MODEL_URLS = [
-  "/models/singer.glb",
-  "https://models.readyplayer.me/64bfa15f0e72c63d7c3934a6.glb?morphTargets=ARKit,Oculus%20Visemes&textureAtlas=1024",
-];
 
 const VISEME_NAMES = Object.values(VISEMES) as string[];
 const clamp01 = (n: number) => Math.min(1, Math.max(0, n));
@@ -58,12 +52,12 @@ interface Anim {
 /** One animation frame: lip-sync morphs, head sway, blinking. Lives outside React on purpose. */
 function tick(rig: Rig, s: Anim, live: Live, group: THREE.Group | null, t: number, dt: number, reduce: boolean) {
   const { playing, speed, audioEl } = live;
-  const lipsync = getLipsync();
-  const active = playing && isLipsyncBound(audioEl);
+  const lipsync = peekLipsync(); // null until a play gesture has created it
+  const active = playing && lipsync !== null && isLipsyncBound(audioEl);
 
   let target: string = VISEMES.sil;
   let volume = 0;
-  if (active) {
+  if (lipsync && active) {
     lipsync.processAudio();
     target = lipsync.viseme;
     volume = lipsync.features?.volume ?? 0;
@@ -186,15 +180,9 @@ function Unavailable({ children }: { children: ReactNode }) {
   );
 }
 
-function Stage({ live }: { live: React.RefObject<Live> }) {
-  const [index, setIndex] = useState(0);
-  if (index >= MODEL_URLS.length) {
-    return (
-      <Unavailable>
-        The singer could not be loaded. Add a Ready Player Me .glb at /public/models/singer.glb.
-      </Unavailable>
-    );
-  }
+function Stage({ modelUrl, live }: { modelUrl: string; live: React.RefObject<Live> }) {
+  const [failed, setFailed] = useState(false);
+  if (failed) return <Unavailable>The singer could not be loaded.</Unavailable>;
   return (
     <Canvas camera={{ fov: 32, position: [0, 0.15, 0.75] }} dpr={[1, 2]} gl={{ alpha: true, antialias: true }}>
       <ambientLight intensity={0.5} />
@@ -205,11 +193,11 @@ function Stage({ live }: { live: React.RefObject<Live> }) {
         </Suspense>
       </Boundary>
       <Boundary
-        key={index}
         fallback={null}
         onError={(e) => {
-          console.warn(`Singer model failed (${MODEL_URLS[index]}):`, e.message);
-          setIndex((n) => n + 1);
+          console.warn(`Singer model failed (${modelUrl}):`, e.message);
+          // Not during the canvas's own render: taking the canvas away has to wait for it to finish.
+          queueMicrotask(() => setFailed(true));
         }}
       >
         <Suspense
@@ -219,7 +207,7 @@ function Stage({ live }: { live: React.RefObject<Live> }) {
             </Html>
           }
         >
-          <Avatar url={MODEL_URLS[index]} live={live} />
+          <Avatar url={modelUrl} live={live} />
         </Suspense>
       </Boundary>
       <Rig />
@@ -228,23 +216,33 @@ function Stage({ live }: { live: React.RefObject<Live> }) {
 }
 
 export function SingingAvatarCard({
+  modelUrl,
   audioEl,
   playing,
   speed,
+  onTapReady,
 }: {
+  /** The singer's .glb (Oculus viseme morph targets), served by this site. */
+  modelUrl: string;
   audioEl: HTMLAudioElement | null;
   playing: boolean;
   speed: number;
+  /**
+   * Hands the parent the function that attaches the lip-sync analyser to an <audio> element
+   * (null when this card goes away). The parent must call it synchronously from the click that
+   * starts playback, never from an effect: see lib/audio/lipsync.ts.
+   */
+  onTapReady?: (tap: ((el: HTMLMediaElement) => void) | null) => void;
 }) {
   const live = useRef<Live>({ playing, speed, audioEl });
   useEffect(() => {
     live.current = { playing, speed, audioEl };
   }, [playing, speed, audioEl]);
 
-  // Tap the element the moment it starts playing (also resumes the AudioContext).
   useEffect(() => {
-    if (playing && audioEl) connectLipsync(audioEl);
-  }, [playing, audioEl]);
+    onTapReady?.(connectLipsync);
+    return () => onTapReady?.(null);
+  }, [onTapReady]);
 
   return (
     <section aria-label="Singing avatar" className="card p-4 md:p-5">
@@ -268,7 +266,7 @@ export function SingingAvatarCard({
         className="h-64 w-full overflow-hidden rounded-2xl border border-ink bg-paper sm:h-72"
       >
         <Boundary fallback={<Unavailable>3D is not available in this browser.</Unavailable>}>
-          <Stage live={live} />
+          <Stage modelUrl={modelUrl} live={live} />
         </Boundary>
       </div>
     </section>

@@ -13,6 +13,7 @@ import { prepareClip } from "@/lib/audio/resampleBrowser";
 import { STRETCH_METHOD_LABEL, timeStretch, type StretchMethod } from "@/lib/audio/stretch";
 import { getClientId } from "@/lib/clientId";
 import { addToLocalHistory } from "@/lib/history";
+import { SINGER_MODEL_URL } from "@/lib/site";
 import { describePitch, describeSpeed, formatPitch, formatSpeed } from "@/lib/speeds";
 import { useDebounced } from "@/lib/useDebounced";
 import { useSpeedPitch } from "@/lib/useSpeedPitch";
@@ -74,6 +75,13 @@ export function SpeedLab() {
   const renderPitch = useDebounced(pitchSt, 350);
   const [playing, setPlaying] = useState(false);
   const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
+  // The singer card hands us its "attach the lip-sync analyser" function; the player calls it
+  // from inside the play click (an AudioContext may only be started there on Safari).
+  const lipsyncTap = useRef<((el: HTMLMediaElement) => void) | null>(null);
+  const setLipsyncTap = useCallback((tap: ((el: HTMLMediaElement) => void) | null) => {
+    lipsyncTap.current = tap;
+  }, []);
+  const beforePlay = useCallback((el: HTMLAudioElement) => lipsyncTap.current?.(el), []);
 
   // --- 1. Load and decode the preview audio --------------------------------
   const [source, setSource] = useState<{ trackId: string; audio: PcmAudio } | null>(null);
@@ -256,6 +264,7 @@ export function SpeedLab() {
                   label={shown ? `${track.title} at ${formatSpeed(shown.speed)}${shown.pitchSt ? `, ${formatPitch(shown.pitchSt)}` : ""}` : "Rendering…"}
                   onPlayingChange={setPlaying}
                   onElement={setAudioEl}
+                  onBeforePlay={beforePlay}
                 />
                 <p
                   role="status"
@@ -282,8 +291,16 @@ export function SpeedLab() {
         </section>
       </div>
 
-      {/* Singing avatar: lip-syncs to the stretched audio from step 2 */}
-      <SingingAvatarCard audioEl={audioEl} playing={playing} speed={shown?.speed ?? speed} />
+      {/* Singing avatar: lip-syncs to the stretched audio from step 2. Left out until a model is configured. */}
+      {SINGER_MODEL_URL && (
+        <SingingAvatarCard
+          modelUrl={SINGER_MODEL_URL}
+          audioEl={audioEl}
+          playing={playing}
+          speed={shown?.speed ?? speed}
+          onTapReady={setLipsyncTap}
+        />
+      )}
 
       {/* 3 — identify */}
       <section aria-label="Identify an excerpt" className="card p-6 md:p-8">

@@ -17,6 +17,13 @@ export const NAV_LINKS = [
 /** Optional link to the team's AI build-log site. Hidden when unset. */
 export const LOGS_URL: string | null = process.env.NEXT_PUBLIC_LOGS_URL?.trim() || null;
 
+/**
+ * The singer's 3D model (.glb with Oculus viseme morph targets), e.g. "/models/singer.glb".
+ * Unset means there is no model yet: the Speed Lab then leaves the singer card out
+ * and never loads the 3D code.
+ */
+export const SINGER_MODEL_URL: string | null = process.env.NEXT_PUBLIC_SINGER_MODEL_URL?.trim() || null;
+
 export function siteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();
   if (explicit) return explicit.replace(/\/+$/, "");

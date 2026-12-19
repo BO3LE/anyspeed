@@ -16,6 +16,7 @@ export function BufferPlayer({
   disabled = false,
   onPlayingChange,
   onElement,
+  onBeforePlay,
 }: {
   samples: Float32Array | null;
   sampleRate: number;
@@ -24,6 +25,11 @@ export function BufferPlayer({
   onPlayingChange?: (playing: boolean) => void;
   /** Hands the <audio> element to the parent (e.g. for the lip-sync analyser). */
   onElement?: (el: HTMLAudioElement | null) => void;
+  /**
+   * Runs inside the play button's click, just before playback starts: the one place where
+   * Safari lets an AudioContext be started (the lip-sync analyser needs that).
+   */
+  onBeforePlay?: (el: HTMLAudioElement) => void;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -60,8 +66,10 @@ export function BufferPlayer({
   const toggle = () => {
     const el = audioRef.current;
     if (!el || !samples) return;
-    if (el.paused) void el.play().catch(() => setPlaying(false));
-    else el.pause();
+    if (el.paused) {
+      onBeforePlay?.(el);
+      void el.play().catch(() => setPlaying(false));
+    } else el.pause();
   };
 
   return (
