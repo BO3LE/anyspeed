@@ -47,37 +47,57 @@
     "classic": 12,
     "peaknet": 0.736,
     "peaknet_margin": 0.117,
-    "peaknet_floor": 0.579
+    "peaknet_floor": 0.579,
+    "search_margin": 0.115
    },
    {
     "seconds": 3.0,
     "classic": 13,
     "peaknet": 0.693,
     "peaknet_margin": 0.115,
-    "peaknet_floor": 0.529
+    "peaknet_floor": 0.529,
+    "search_margin": 0.115
    },
    {
     "seconds": 5.0,
     "classic": 15,
     "peaknet": 0.647,
     "peaknet_margin": 0.108,
-    "peaknet_floor": 0.47
+    "peaknet_floor": 0.47,
+    "search_margin": 0.106
    },
    {
     "seconds": 6.0,
     "classic": 15,
     "peaknet": 0.634,
     "peaknet_margin": 0.107,
-    "peaknet_floor": 0.452
+    "peaknet_floor": 0.452,
+    "search_margin": 0.102
    },
    {
     "seconds": 10.0,
     "classic": 17,
     "peaknet": 0.579,
     "peaknet_margin": 0.11,
-    "peaknet_floor": 0.408
+    "peaknet_floor": 0.408,
+    "search_margin": 0.092
    }
   ],
+  "pitch_search": {
+   "hypotheses_st": [
+    -2,
+    2,
+    -4,
+    4,
+    -6,
+    6
+   ],
+   "min_seconds": 3.0,
+   "clear_lead": 0.05,
+   "margin": 0.092,
+   "target_false_positive_rate": 0.002,
+   "method": "per clip length: the lead over its own threshold that the search's best pass reaches for unknown songs the plain pass turned down, at the target rate"
+  },
   "classic": 17,
   "peaknet": 0.579,
   "peaknet_margin": 0.11,

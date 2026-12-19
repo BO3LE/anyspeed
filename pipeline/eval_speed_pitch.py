@@ -11,8 +11,11 @@ Protocol (extends pipeline/evaluate.py, which is the paper's speed-only test):
                 into excerpts of each clip length
   * grid      - speeds x pitches x clip lengths; the defaults are the spec's grid
   * metrics   - per engine: top-1 hit rate (right track ranked first, whatever its score: the paper's
-                metric); PeakNetFP only: speed MAE, pitch MAE, mean estimated speed / pitch (over the
-                correct answers), mean latency
+                metric), found rate (right track AND reported as found: what a visitor sees), false
+                accept rate (a wrong track reported as found), mean latency.
+                PeakNetFP only: the top-1 and found rates of the plain pass alone (the network as
+                published, without AnySpeed's pitch search), the mean number of passes, and speed MAE, pitch MAE,
+                mean estimated speed / pitch over the found answers (the only ones the app shows)
   * resampled - a cell is flagged ``is_resampled`` when pitch_st == round(12 * log2(speed)): what a
                 record or tape does ("Nightcore / Slowed+Reverb")
 
@@ -134,7 +137,9 @@ def to_engine_rate(x: np.ndarray, fs: int) -> np.ndarray:
 # ---- one track -> one row per query ------------------------------------------------------------
 
 # columns of the rows this module produces
-COLUMNS = ["speed_i", "pitch_i", "length_i", "classic_hit", "classic_ms", "peaknet_hit", "peaknet_ms", "speed_est", "pitch_est"]
+COLUMNS = ["speed_i", "pitch_i", "length_i", "classic_hit", "classic_found", "classic_false", "classic_ms",
+           "peaknet_hit", "peaknet_found", "peaknet_false", "peaknet_ms", "speed_est", "pitch_est", "plain_hit", "plain_found", "plain_false", "passes"]
+C = {name: i for i, name in enumerate(COLUMNS)}
 
 
 def _init(args: dict) -> None:
@@ -177,12 +182,19 @@ def _one_track(track_idx: int) -> np.ndarray:
                         continue
                     res = _REC.identify_samples(clip, debug=False)
                     c, p = res["engines"]["classic"], res["engines"]["peaknet"]
+                    c_hit = c["track"] is not None and c["track"]["id"] == track["id"]
+                    p_hit = p["track"] is not None and p["track"]["id"] == track["id"]
+                    search = p["pitch_search"]                          # None when the search is off
+                    plain_hit = p_hit if search is None else search["plain"]["track_id"] == track["id"]
+                    plain_matched = p["matched"] if search is None else search["plain"]["matched"]
                     rows.append([
                         si, pi, li,
-                        float(c["track"] is not None and c["track"]["id"] == track["id"]), c["latency_ms"],
-                        float(p["track"] is not None and p["track"]["id"] == track["id"]), p["latency_ms"],
+                        float(c_hit), float(c_hit and c["matched"]), float(c["matched"] and not c_hit), c["latency_ms"],
+                        float(p_hit), float(p_hit and p["matched"]), float(p["matched"] and not p_hit), p["latency_ms"],
                         np.nan if p["speed"] is None else p["speed"],
                         np.nan if p["pitch_st"] is None else p["pitch_st"],
+                        float(plain_hit), float(plain_hit and plain_matched), float(plain_matched and not plain_hit),
+                        1.0 if search is None else float(len(search["tried_st"])),
                     ])
     return np.array(rows, dtype=np.float64).reshape(-1, len(COLUMNS))
 
@@ -190,17 +202,24 @@ def _one_track(track_idx: int) -> np.ndarray:
 # ---- aggregation ----------------------------------------------------------------------------
 
 def aggregate(rows: np.ndarray, args: dict, n_tracks: int) -> dict:
+    rate = lambda r, name: round(float(r[:, C[name]].mean()), 4)
     cells = []
     for si, speed in enumerate(args["speeds"]):
         for pi, pitch in enumerate(args["pitches"]):
             for li, length in enumerate(args["lengths"]):
-                r = rows[(rows[:, 0] == si) & (rows[:, 1] == pi) & (rows[:, 2] == li)]
+                r = rows[(rows[:, C["speed_i"]] == si) & (rows[:, C["pitch_i"]] == pi) & (rows[:, C["length_i"]] == li)]
                 if len(r) == 0:
                     continue
-                ok = r[:, 5] == 1.0                                       # PeakNetFP right
-                sp = r[ok & ~np.isnan(r[:, 7]), 7]
-                pt = r[ok & ~np.isnan(r[:, 8]), 8]
-                peak = {"top1_hit_rate": round(float(r[:, 5].mean()), 4), "mean_latency_ms": round(float(r[:, 6].mean()), 1)}
+                found = r[:, C["peaknet_found"]] == 1.0                   # right track, reported as found
+                sp = r[found & ~np.isnan(r[:, C["speed_est"]]), C["speed_est"]]
+                pt = r[found & ~np.isnan(r[:, C["pitch_est"]]), C["pitch_est"]]
+                peak = {
+                    "top1_hit_rate": rate(r, "peaknet_hit"), "found_rate": rate(r, "peaknet_found"),
+                    "false_accept_rate": rate(r, "peaknet_false"),
+                    "plain_top1_hit_rate": rate(r, "plain_hit"), "plain_found_rate": rate(r, "plain_found"),
+                    "plain_false_accept_rate": rate(r, "plain_false"),
+                    "mean_passes": round(float(r[:, C["passes"]].mean()), 2), "mean_latency_ms": round(float(r[:, C["peaknet_ms"]].mean()), 1),
+                }
                 if len(sp):
                     peak["speed_mae"] = round(float(np.abs(sp - speed).mean()), 4)
                     peak["speed_est_mean"] = round(float(sp.mean()), 3)
@@ -211,7 +230,8 @@ def aggregate(rows: np.ndarray, args: dict, n_tracks: int) -> dict:
                     "speed": speed, "pitch_st": pitch, "clip_len_s": length,
                     "is_resampled": is_resampled(speed, pitch),
                     "queries": int(len(r)),
-                    "classic": {"top1_hit_rate": round(float(r[:, 3].mean()), 4), "mean_latency_ms": round(float(r[:, 4].mean()), 1)},
+                    "classic": {"top1_hit_rate": rate(r, "classic_hit"), "found_rate": rate(r, "classic_found"),
+                                "false_accept_rate": rate(r, "classic_false"), "mean_latency_ms": round(float(r[:, C["classic_ms"]].mean()), 1)},
                     "peaknetfp": peak,
                 })
     return {
@@ -222,7 +242,9 @@ def aggregate(rows: np.ndarray, args: dict, n_tracks: int) -> dict:
             "queries_per_cell": args["starts"] * n_tracks,
             "stretch_tool": "SoX tempo" if args["stretch_tool"] == "sox" else "librosa time_stretch",
             "pitch_tool": "librosa pitch_shift" if args["pitch_tool"] == "librosa" else "SoX pitch",
-            "note": "Top-1 hit rate; excerpts longer than the stretched 30 s track are left out. No distractor tracks.",
+            "pitch_search": args["pitch_search"],
+            "note": "The queries are the library's own tracks (the paper's speed test uses a separate copy of them). "
+                    "Excerpts longer than the stretched 30 s track are left out. No distractor tracks.",
         },
         "clip_lengths": args["lengths"],
         "speeds": args["speeds"],
@@ -239,14 +261,16 @@ def preflight(args: dict) -> None:
     from anyspeed.service import Recognizer
 
     rec = Recognizer(args["data"])
-    if not hasattr(rec, "pitch"):
-        raise SystemExit("the installed anyspeed package has no pitch support: run with PYTHONPATH=services/api from this checkout")
+    if not hasattr(rec, "search"):
+        raise SystemExit("the installed anyspeed package is an older one: run with PYTHONPATH=services/api from this checkout")
     if rec.pitch is None and not args["no_pitch"]:
         raise SystemExit("pitch_profiles.npz is missing in --data: run pipeline/build_pitch_profiles.py (or pass --no-pitch)")
     try:
         path = source_path(args["audio"], rec.tracks[0]["id"])
     except RuntimeError as exc:
         raise SystemExit(str(exc)) from None
+    # recorded in the output: the conditions the numbers were measured under
+    args["pitch_search"] = rec.meta.get("thresholds", {}).get("pitch_search") if rec.search is not None else None
     fs = source_rate(path, args["sox"])
     if fs < MIN_SOURCE_FS:
         raise SystemExit(
