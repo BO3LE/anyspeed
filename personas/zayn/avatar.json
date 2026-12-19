@@ -2,7 +2,7 @@
   "schema": "anyspeed.persona.avatar/1",
   "persona_id": "zayn",
   "model_url": "/models/personas/zayn.glb",
-  "poster_url": null,
+  "poster_url": "/stage/posters/zayn.webp",
   "description": "Zayn, a stylised 3D character with swept-up dark hair, wearing a cobalt bomber jacket over a white tee and a silver chain.",
   "colors": {
     "accent": "#2B59C3",

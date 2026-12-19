@@ -16,7 +16,7 @@ function glbJson(path: string) {
   const length = data.readUInt32LE(12);
   expect(data.toString("latin1", 16, 20)).toBe("JSON");
   return JSON.parse(data.toString("utf8", 20, 20 + length)) as {
-    meshes: { name: string; extras?: { targetNames?: string[] } }[];
+    meshes: { name: string; weights?: number[]; extras?: { targetNames?: string[] } }[];
     nodes: { name?: string; rotation?: number[] }[];
     images?: unknown[];
     extensionsRequired?: string[];
@@ -75,8 +75,11 @@ describe("the models the site ships", () => {
       // upright at rest, so the Stage can turn it with plain angles
       expect(Math.abs(Math.abs(node!.rotation?.[3] ?? 1) - 1)).toBeLessThan(1e-4);
     }
+    // No shape key is applied at rest: a model exported with its keys switched on opens every mouth shape at once.
+    for (const mesh of gltf.meshes) expect((mesh.weights ?? []).every((w) => w === 0)).toBe(true);
     expect(gltf.images ?? []).toEqual([]);
     expect(gltf.extensionsRequired ?? []).toEqual([]);
-    if (avatar.poster_url) expect(existsSync(`${PUBLIC}${avatar.poster_url}`)).toBe(true);
+    expect(avatar.poster_url).toBe(`/stage/posters/${id}.webp`);
+    expect(existsSync(`${PUBLIC}${avatar.poster_url}`)).toBe(true);
   });
 });

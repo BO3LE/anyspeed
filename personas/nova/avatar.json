@@ -2,7 +2,7 @@
   "schema": "anyspeed.persona.avatar/1",
   "persona_id": "nova",
   "model_url": "/models/personas/nova.glb",
-  "poster_url": null,
+  "poster_url": "/stage/posters/nova.webp",
   "description": "Nova, a stylised 3D character with a cloud of dark curls and gold hoop earrings, wearing a violet jacket over a black high-neck top and a gold chain.",
   "colors": {
     "accent": "#6D4AD6",

@@ -44,6 +44,15 @@ describe("bindRig", () => {
     expect(rig.neck).toBe(neck);
   });
 
+  it("starts from the rest shape, whatever weights the file carried", () => {
+    const { root, a, b } = model([...ALL, "jawOpen"]);
+    a.morphTargetInfluences!.fill(1);
+    b.morphTargetInfluences!.fill(0.4);
+    bindRig(root);
+    expect(a.morphTargetInfluences!.every((w) => w === 0)).toBe(true);
+    expect(b.morphTargetInfluences!.every((w) => w === 0)).toBe(true); // jawOpen too, which nothing drives
+  });
+
   it("says what a model lacks and still works", () => {
     const { root, a } = model(["viseme_aa", "eyeBlinkLeft"], false);
     const rig = bindRig(root);

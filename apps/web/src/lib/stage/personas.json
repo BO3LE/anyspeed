@@ -15,7 +15,7 @@
         "schema": "anyspeed.persona.avatar/1",
         "persona_id": "rashed",
         "model_url": "/models/personas/rashed.glb",
-        "poster_url": null,
+        "poster_url": "/stage/posters/rashed.webp",
         "description": "Rashed, a stylised 3D character with a short dark beard, wearing a white thobe, a white ghutra held by a black agal, and a dark bisht edged in gold.",
         "colors": {
           "accent": "#C9A24B",
@@ -62,7 +62,7 @@
         "schema": "anyspeed.persona.avatar/1",
         "persona_id": "layan",
         "model_url": "/models/personas/layan.glb",
-        "poster_url": null,
+        "poster_url": "/stage/posters/layan.webp",
         "description": "Layan, a stylised 3D character with dark centre-parted hair under a loosely draped cream shawl, wearing an emerald kaftan with gold embroidery and a gold necklace.",
         "colors": {
           "accent": "#12735A",
@@ -109,7 +109,7 @@
         "schema": "anyspeed.persona.avatar/1",
         "persona_id": "zayn",
         "model_url": "/models/personas/zayn.glb",
-        "poster_url": null,
+        "poster_url": "/stage/posters/zayn.webp",
         "description": "Zayn, a stylised 3D character with swept-up dark hair, wearing a cobalt bomber jacket over a white tee and a silver chain.",
         "colors": {
           "accent": "#2B59C3",
@@ -156,7 +156,7 @@
         "schema": "anyspeed.persona.avatar/1",
         "persona_id": "nova",
         "model_url": "/models/personas/nova.glb",
-        "poster_url": null,
+        "poster_url": "/stage/posters/nova.webp",
         "description": "Nova, a stylised 3D character with a cloud of dark curls and gold hoop earrings, wearing a violet jacket over a black high-neck top and a gold chain.",
         "colors": {
           "accent": "#6D4AD6",

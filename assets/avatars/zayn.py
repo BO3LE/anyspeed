@@ -1,4 +1,4 @@
-"""Zayn: modern pop. Swept-up hair, a cobalt bomber jacket over a white tee, a silver chain.
+"""Zayn: modern pop. A quiff over faded sides, a cobalt bomber jacket over a white tee, a silver chain.
 
 Build:  /Applications/Blender.app/Contents/MacOS/Blender -b -t 1 --python assets/avatars/zayn.py
 """
@@ -13,12 +13,12 @@ from avatarlib.body import BodySpec
 from avatarlib.character import Character, Material, face_materials
 from avatarlib.face import FaceSpec
 from avatarlib.geometry import smoothstep
-from avatarlib.wear import blobs, hair_cap, hairline
+from avatarlib.wear import hair_cap, hairline
 
 FACE = FaceSpec(
     rx=0.097, ry=0.118, rz=0.107, jaw_taper=0.22, chin=0.055,
     nose_tip=0.10, mouth_a=0.205,
-    eye_tilt=3.0, lid_open=0.55,
+    eye_tilt=3.0, lid_open=0.74,
     brow_h=0.0072, brow_arch=2.5, brow_tilt=0.4,
 )
 
@@ -35,17 +35,12 @@ HAIRLINE = hairline([(0, 44), (28, 42), (48, 33), (62, 12), (71, -8), (79, 6), (
 
 
 def hair_thickness(az, el):
-    """Short at the sides, fuller on top, and rising towards the front."""
-    front = np.exp(-((az / 40.0) ** 2))
-    return 0.0038 + 0.012 * smoothstep(28.0, 60.0, el) + 0.013 * front * smoothstep(38.0, 62.0, el)
-
-
-QUIFF = [
-    (0.0, 60.0, 0.016, (0.048, 0.026, 0.040), (-18.0, 0.0, 0.0)),
-    (-21.0, 57.0, 0.013, (0.031, 0.022, 0.038), (-14.0, -14.0, -8.0)),
-    (21.0, 57.0, 0.013, (0.031, 0.022, 0.038), (-14.0, 14.0, 8.0)),
-    (6.0, 74.0, 0.015, (0.042, 0.020, 0.046), (-6.0, 0.0, 4.0)),
-]
+    """A fade at the sides and back, and a quiff: the front stands up and sweeps back, a little to one side."""
+    top = smoothstep(20.0, 50.0, el)
+    front = np.exp(-(((az - 9.0) / 52.0) ** 2))
+    quiff = 0.027 * front * smoothstep(38.0, 55.0, el) * (1 - 0.6 * smoothstep(58.0, 88.0, el))
+    strands = 0.0026 * np.sin(np.radians(az * 6.0 + el * 2.5)) * top * (0.35 + front) * (1 - smoothstep(66.0, 84.0, el))
+    return 0.0036 + 0.015 * top + quiff + strands
 
 
 def outfit(face, body, head_centre):
@@ -54,8 +49,7 @@ def outfit(face, body, head_centre):
     parts.append(body.chain("chain", "silver", drop=0.085, span_deg=40.0, radius=0.0024, offset=0.003))
     parts.append(body.shell("jacket", "jacket", offset=0.013, open_deg=24.0, y_top=0.026, flare=0.004))
     parts += body.edge("jacket_rib", "jacket_rib", offset=0.013, open_deg=24.0, y_top=0.026, radius=0.0075)
-    parts.append(hair_cap(face, HAIRLINE, hair_thickness).moved(head_centre))
-    parts += [p.moved(head_centre) for p in blobs(face, "quiff", "hair", QUIFF)]
+    parts.append(hair_cap(face, HAIRLINE, hair_thickness, rows=40, cols=112, ramp_deg=8.0).moved(head_centre))
     return parts
 
 

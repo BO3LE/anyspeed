@@ -76,6 +76,7 @@ def make_object(part: Part, materials: dict[str, bpy.types.Material], collection
         for name, pos in part.keys.items():
             key = obj.shape_key_add(name=name, from_mix=False)
             key.data.foreach_set("co", to_blender(pos).ravel())
+            key.value = 0.0                             # Blender starts a new key at 1; the model must rest with none applied
     for bone, weights in part.weights.items():
         group = obj.vertex_groups.new(name=bone)
         for value in np.unique(np.round(weights, 3)):

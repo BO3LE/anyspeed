@@ -73,6 +73,8 @@ def inspect(path: pathlib.Path) -> dict:
     for mesh in doc.get("meshes", []):
         target_names = mesh.get("extras", {}).get("targetNames", [])
         row = {"name": mesh.get("name"), "primitives": len(mesh["primitives"]), "targets": len(target_names)}
+        if any(abs(w) > 1e-6 for w in mesh.get("weights", [])):
+            problems.append(f"mesh {mesh.get('name')}: shape keys are applied at rest (default weights {sorted(set(mesh['weights']))})")
         for prim in mesh["primitives"]:
             vertices += accessors[prim["attributes"]["POSITION"]]["count"]
             triangles += accessors[prim["indices"]]["count"] // 3 if "indices" in prim else 0

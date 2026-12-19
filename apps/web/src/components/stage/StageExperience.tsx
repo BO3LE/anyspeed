@@ -9,6 +9,7 @@ import { PERSONA_IDS, type PersonaId } from "@/lib/stage/contract";
 import { loadIndex, loadTracks, type PerformanceTracks, type StagePerformance } from "@/lib/stage/manifest";
 import { safeLink } from "@/lib/stage/origin";
 import { STAGE_PERSONAS } from "@/lib/stage/personas";
+import { MOUTH_LEAD_S, mouthAt, opennessOf } from "@/lib/stage/visemes";
 import { useOnScreen, usePageVisible, useReducedMotion } from "./hooks";
 import { OriginBadge, OriginNote } from "./OriginBadge";
 import { PerformancePlayer } from "./PerformancePlayer";
@@ -75,6 +76,16 @@ export function StageExperience() {
     if (reducedMotion) state.look = [0, 0];
     state.redraw?.();
   }, [playing, show, visible, reducedMotion]);
+
+  // With ?debug in the address, the numbers the canvas draws from can be read in the console, to measure timing.
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("debug")) return;
+    const target = window as unknown as { __anyspeedStage?: unknown };
+    target.__anyspeedStage = { live: live.current, mouthAt, opennessOf, MOUTH_LEAD_S };
+    return () => {
+      delete target.__anyspeedStage;
+    };
+  }, []);
 
   const pickPersona = (id: PersonaId) => {
     if (id === personaId) return;
@@ -164,7 +175,6 @@ export function StageExperience() {
             }}
           />
         ))}
-        <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-1/3 bg-gradient-to-t from-ink via-ink/60 to-transparent" />
 
         <div role="img" aria-label={`${avatar.description}${playing ? " Singing." : ""}`} className="absolute inset-0">
           {canvas !== "failed" && (
@@ -187,6 +197,8 @@ export function StageExperience() {
             />
           )}
         </div>
+        {/* In front of the character: the chest fades into the stage floor, so the name stays readable on any costume. */}
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 bottom-0 h-[42%] bg-gradient-to-t from-ink from-[18%] via-ink/75 via-[52%] to-transparent" />
         {canvas === "loading" && (
           <p role="status" className="absolute inset-0 grid place-items-center text-paper/80">
             Loading the cast…
@@ -226,7 +238,7 @@ export function StageExperience() {
         </div>
       </section>
 
-      <div className="grid gap-6">
+      <div className="flex min-w-0 flex-col gap-6">
         <section aria-label="Choose a persona" className="card p-5 md:p-6">
           <p className="eyebrow mb-3 text-ink-soft">The cast</p>
           <PersonaPicker personas={STAGE_PERSONAS} activeId={personaId} onPick={pickPersona} />
@@ -238,8 +250,8 @@ export function StageExperience() {
           {error !== undefined && <ErrorState error={error} onRetry={() => void mutate()} title="The performances could not be loaded" compact />}
           {data && shows.length === 0 && <p className="text-ink-soft">There is no performance for {persona.name} yet.</p>}
           {show && (
-            <div className="grid gap-4">
-              <ul className="grid gap-2">
+            <div className="flex flex-col gap-4">
+              <ul className="flex flex-col gap-2">
                 {shows.map(({ performance: item }) => {
                   const current = item.id === show.performance.id;
                   return (
@@ -272,7 +284,7 @@ export function StageExperience() {
                 onPlayingChange={setPlaying}
                 onSeek={() => live.current!.redraw?.()}
               />
-              <div className="grid gap-1.5 border-t border-line pt-3">
+              <div className="flex flex-col gap-1.5 border-t border-line pt-3">
                 <div className="flex flex-wrap items-center gap-2">
                   <OriginBadge performance={show.performance} />
                   <OriginNote performance={show.performance} />

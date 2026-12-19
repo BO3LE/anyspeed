@@ -2,7 +2,7 @@
   "schema": "anyspeed.persona.avatar/1",
   "persona_id": "layan",
   "model_url": "/models/personas/layan.glb",
-  "poster_url": null,
+  "poster_url": "/stage/posters/layan.webp",
   "description": "Layan, a stylised 3D character with dark centre-parted hair under a loosely draped cream shawl, wearing an emerald kaftan with gold embroidery and a gold necklace.",
   "colors": {
     "accent": "#12735A",

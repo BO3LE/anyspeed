@@ -19,7 +19,7 @@ FACE = FaceSpec(
     rx=0.096, ry=0.117, rz=0.106, jaw_taper=0.27, chin=0.045, cheek=0.035,
     nose_tip=0.085, nose_w=0.06, nose_len=0.075, bridge=0.02, nostril=0.02,
     mouth_a=0.185, lip_h=0.056, lower_lip=1.35, lip_out_u=0.0036, lip_out_l=0.0046,
-    eye_rx=0.0205, eye_ry=0.0215, eye_tilt=6.0, lid_open=0.62, lash=0.16,
+    eye_rx=0.0205, eye_ry=0.0215, eye_tilt=6.0, lid_open=0.70, lash=0.16,
     brow_el=12.0, brow_h=0.0052, brow_th=0.0026, brow_arch=4.2,
     ears=False,
 )

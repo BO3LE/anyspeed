@@ -2,7 +2,7 @@
   "schema": "anyspeed.persona.avatar/1",
   "persona_id": "rashed",
   "model_url": "/models/personas/rashed.glb",
-  "poster_url": null,
+  "poster_url": "/stage/posters/rashed.webp",
   "description": "Rashed, a stylised 3D character with a short dark beard, wearing a white thobe, a white ghutra held by a black agal, and a dark bisht edged in gold.",
   "colors": {
     "accent": "#C9A24B",

@@ -51,6 +51,8 @@ export interface PerformerFrame {
   smile: number;
   /** True once the performer is at rest and nothing will change until playback starts again. */
   settled: boolean;
+  /** The audio time this frame was drawn for, seconds (before the mouth's lead). */
+  time: number;
 }
 
 export function stepPerformer(state: PerformerState, input: PerformerInput): PerformerFrame {
@@ -90,5 +92,6 @@ export function stepPerformer(state: PerformerState, input: PerformerInput): Per
     blink: blinkAt(input.now / 1000, input.seed, input.preset.blink_every_s) * sing,
     smile: input.preset.idle_smile * (1 - sing),
     settled: !input.playing && sing === 0,
+    time: t,
   };
 }

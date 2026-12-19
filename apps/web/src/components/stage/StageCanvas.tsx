@@ -19,6 +19,7 @@ import type { ExpressionTrack, VisemeTrack } from "@/lib/stage/contract";
 import { REST_POSE, type ExpressionPreset } from "@/lib/stage/expression";
 import { createPerformer, stepPerformer, type PerformerState } from "@/lib/stage/performer";
 import { applyExpression, applyMouth, bindRig, type StageRig } from "@/lib/stage/rig";
+import { opennessOf } from "@/lib/stage/visemes";
 
 /** One character the canvas can show. */
 export interface CastMember {
@@ -54,10 +55,12 @@ export interface StageLive {
   pendingSwitch: { to: string; at: number } | null;
   /** Asks the canvas for one new frame. The canvas provides it once it exists. */
   redraw: (() => void) | null;
+  /** Written by the canvas each frame it draws, for measuring: frames so far, the audio time drawn, how open the mouth is. */
+  stats: { frames: number; time: number; mouthOpen: number };
 }
 
 export function createStageLive(): StageLive {
-  return { audio: null, playing: false, visemes: null, expression: null, visible: true, reducedMotion: false, look: [0, 0], pendingSwitch: null, redraw: null };
+  return { audio: null, playing: false, visemes: null, expression: null, visible: true, reducedMotion: false, look: [0, 0], pendingSwitch: null, redraw: null, stats: { frames: 0, time: 0, mouthOpen: 0 } };
 }
 
 const FOV = 26;
@@ -211,6 +214,9 @@ function Cast({ cast, activeId, liveRef, onReady, onSwitched }: CastProps) {
     });
     applyMouth(rigs[activeIndex], frame.mouth);
     applyExpression(rigs[activeIndex], frame.pose, frame.blink, frame.smile);
+    state.stats.frames += 1;
+    state.stats.time = frame.time;
+    state.stats.mouthOpen = opennessOf(frame.mouth);
 
     // Stepping in: a short turn and rise. Looking around: the whole cast turns a little towards the pointer.
     const table = turntable.current;

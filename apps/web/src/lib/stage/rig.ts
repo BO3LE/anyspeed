@@ -43,7 +43,11 @@ export function bindRig(root: Object3D): StageRig {
   const meshes: MorphMesh[] = [];
   root.traverse((object) => {
     const mesh = object as MorphMesh;
-    if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) meshes.push(mesh);
+    if (mesh.morphTargetDictionary && mesh.morphTargetInfluences) {
+      meshes.push(mesh);
+      // Start from the rest shape, whatever weights the file carried: keys nobody drives must stay off.
+      mesh.morphTargetInfluences.fill(0);
+    }
   });
   const slotsFor = (name: string): Slot[] => {
     const slots: Slot[] = [];
