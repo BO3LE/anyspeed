@@ -42,7 +42,14 @@ interface EngineResult {
   offset_s: number | null;   // where in the song the clip starts
   latency_ms: number;
   candidates: Candidate[];   // top 5, best first
+  pitch_search: PitchSearch | null; // peaknet only, see "Pitch search". null for classic, for a silent clip, and when the search is not calibrated
   debug: ClassicDebug | PeakNetDebug | null; // present when ?debug=1
+}
+
+interface PitchSearch {
+  tried_st: number[];        // the pitch shifts (semitones) that were undone and tried, in order; [0] = only the plain PeakNetFP pass
+  chosen_st: number;         // the one this result comes from; 0 = the plain pass. May be fractional (the refined pass)
+  plain: { track_id: string | null; score: number; matched: boolean }; // what the plain pass alone gave (PeakNetFP as published)
 }
 
 interface ClassicDebug {
@@ -80,7 +87,7 @@ interface IdentifyResponse {
 { "status": "ok", "version": "1.0.0",
   "engines": {
     "classic": { "ready": true, "tracks": 500, "hashes": 3750000 },
-    "peaknet": { "ready": true, "tracks": 500, "segments": 29500, "index": "IVFPQ", "params": 169000, "pitch": true } } }
+    "peaknet": { "ready": true, "tracks": 500, "segments": 29500, "index": "IVFPQ", "params": 169000, "pitch": true, "pitch_search": true } } }
 ```
 
 ### `GET /v1/tracks`
@@ -142,6 +149,53 @@ The reference profiles are precomputed by `pipeline/build_pitch_profiles.py` int
 `pitch_st` is `null`. Classic never reports a pitch (its `(f1, f2, Δt)` hashes carry no tuning
 information to read it from). `GET /health` → `engines.peaknet.pitch` says whether the profiles are loaded.
 
+#### Pitch search
+
+PeakNetFP was trained on time-stretched audio only. A clip whose pitch was shifted by more than
+about one semitone is usually not found by the network alone. The pitch search is AnySpeed's own
+addition around the unchanged network (`anyspeed/pitch_search.py`); it is not part of the paper.
+
+A pitch shift of `k` semitones at unchanged tempo is the same as resampling by `2^(k/12)` plus a
+time-stretch. So resampling the clip the other way restores the pitch and leaves only a tempo
+change of `2^(k/12)` (0.71× to 1.41× for ±6 semitones), which the network is built to survive.
+
+1. The plain pass runs first, exactly as before. If it finds a song clearly, with a score at
+   least `clear_lead` (0.05) above its threshold, that is the answer (`tried_st: [0]`): ordinary
+   clips cost nothing extra and get the same result as without the search. A song found by less
+   than that is the typical wrong answer for a pitch-shifted clip and rare for an ordinary one
+   (`GET /v1/eval` → `engines.peaknet.pitch_search.searched_rate`), so those clips are searched too.
+2. For clips of at least `min_seconds` (3 s), the clip is then resampled to undo a shift of
+   −2, +2, −4, +4, −6 and +6 semitones, and each version goes through the same network and search.
+   Any shift within ±7 semitones is at most one semitone away from one of these.
+3. One refined pass follows. The pitch estimate above reads what is left of the shift against the
+   best candidate so far, and the clip is resampled once more to undo exactly that. It is skipped
+   when the remainder is below 0.2 or above 1.5 semitones. (For clips shorter than 5 s the estimate
+   uses the fitted line that is too short to be reported as a speed.)
+4. Of these passes, the one furthest above its own length-dependent threshold is kept. It must
+   also clear a search margin `S`: it replaces the plain result only when its lead minus `S` is
+   larger than the plain pass's lead, and it counts as found only when its score reaches its
+   threshold plus `S`. `S` depends on the clip length and is calibrated in `pipeline/evaluate.py`
+   so that the extra passes report about a further 0.2 % of songs that are not in the library as
+   found (per clip length, all speeds pooled; `GET /v1/eval` →
+   `engines.peaknet.pitch_search.extra_unknown_song_accept_rate` has the measured value per cell).
+5. If nothing is found the result is the pass that came closest, with `matched: false`.
+
+For a result with `chosen_st ≠ 0`:
+
+- `score`, `candidates` and `offset_s` are those of the chosen pass; `threshold` includes `S`.
+- `speed` is the true playback speed (the fitted slope times the resampling factor, `2^(chosen_st/12)`).
+- `pitch_st` is `chosen_st` plus the residual read by the pitch estimate above on the resampled clip.
+- `debug.matches`, `debug.line` and `debug.peaks` are given on the uploaded clip's own time and
+  frequency axes, so `line.slope` equals `speed`.
+- `latency_ms` covers every pass that was run.
+
+The Classic engine is left as published: it has no pitch search (`pitch_search: null`).
+`GET /health` → `engines.peaknet.pitch_search` says whether the search is calibrated and on.
+
+Limits: shifts beyond ±7 semitones are not covered. The tempo left after undoing the shift must
+stay inside the network's range, so extreme speed and opposite extreme pitch together (2× with −6,
+0.5× with +6) are out of reach.
+
 `speed`, `pitch_st` and `offset_s` describe the best candidate (`track`), whether or not it cleared
 the threshold. When `matched` is `false` that candidate is usually the wrong song, so the numbers
 measure nothing: a client must not present them as findings. The web app shows them only for a match.
@@ -178,8 +232,15 @@ All matrices have one row per clip length and one value per speed
     "peaknet": { "hit_rate": [[…]], "found_rate": [[…]], "false_accept_rate": [[…]], "unknown_song_accept_rate": [[…]],
                  "threshold": 0.54, "threshold_by_length": [0.69, 0.65, 0.61, 0.60, 0.54],
                  "margin_by_length": [0.12, 0.11, 0.10, 0.09, 0.09], "floor_by_length": [0.58, 0.52, 0.47, 0.45, 0.41],
-                 "queries": [[…]], "speed_mae": [[…]], "speed_within_5pct": [[…]] } },
-  "thresholds": { "by_length": [ { "seconds": 2, "classic": 12, "peaknet": 0.69, "peaknet_margin": 0.12, "peaknet_floor": 0.58 } ] },
+                 "queries": [[…]], "speed_mae": [[…]], "speed_within_5pct": [[…]],
+                 "pitch_search": { "hypotheses_st": [-2, 2, -4, 4, -6, 6], "min_seconds": 3, "clear_lead": 0.05,
+                                   "target_false_positive_rate": 0.002, "margin_by_length": [null, 0.05, 0.05, 0.05, 0.05],
+                                   "searched_rate": [[…]], "plain_found_rate": [[…]], "plain_false_accept_rate": [[…]],
+                                   "plain_unknown_song_accept_rate": [[…]], "extra_unknown_song_accept_rate": [[…]],
+                                   "unknown_queries": [[…]] } } },
+  "thresholds": { "by_length": [ { "seconds": 2, "classic": 12, "peaknet": 0.69, "peaknet_margin": 0.12, "peaknet_floor": 0.58, "search_margin": 0.05 } ],
+                  "pitch_search": { "hypotheses_st": [-2, 2, -4, 4, -6, 6], "min_seconds": 3, "clear_lead": 0.05, "margin": 0.05,
+                                    "target_false_positive_rate": 0.002, "method": "…" } },
   "paper": { "reference": "…", "note": "…", "claims": [ { "text": "…", "source": "Sec. 4.2" } ] } }
 ```
 
@@ -198,6 +259,18 @@ Two accuracy measures, both 0..1:
   found anyway. Calibrated to about 1 % per rule.
 - `threshold` is the value at the longest clip length; `threshold_by_length` (and, for
   PeakNetFP, `margin_by_length` / `floor_by_length`) follow `lengths_s`.
+- `engines.peaknet.pitch_search` — present when the pitch search was calibrated in this run.
+  PeakNetFP's `found_rate`, `false_accept_rate` and `unknown_song_accept_rate` then include the
+  search, because they describe what the app reports; `hit_rate` stays the plain network's top-1
+  rate, the paper's metric. Inside it:
+  - `margin_by_length` — the search margin `S` per clip length (`null` where clips are too short to
+    be searched); `clear_lead`, `min_seconds`, `hypotheses_st` as the API uses them.
+  - `searched_rate` — share of these (speed-only) queries the search ran for.
+  - `plain_found_rate`, `plain_false_accept_rate`, `plain_unknown_song_accept_rate` — the three
+    rates without the search: the plain network and its decision rule.
+  - `extra_unknown_song_accept_rate` — songs not in the library that only the search reports as
+    found, measured on `unknown_queries` queries per cell (that side of the search always runs, so
+    it is evaluated on part of the queries). `unknown_song_accept_rate` is the plain rate plus this.
 - `speed_mae` — mean absolute error of PeakNetFP's speed estimate (in ×), over correct
   answers. `speed_within_5pct` — share of those within 5 % of the true speed. Both are
   `null` for clips shorter than 5 s: the engine does not report a speed for those

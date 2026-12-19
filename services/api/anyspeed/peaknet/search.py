@@ -153,7 +153,7 @@ class PeakNetIndex:
         cfg = self.cfg
         q = np.asarray(q, dtype=np.float32)
         n = len(q)
-        result = {"candidates": [], "score": 0.0, "speed": None, "offset_s": None, "line": None, "n_segments": int(n), "debug": None}
+        result = {"candidates": [], "score": 0.0, "speed": None, "offset_s": None, "line": None, "fit": None, "n_segments": int(n), "debug": None}
         if debug:
             result["debug"] = {"matches": []}
         if n == 0 or len(self.emb) == 0:
@@ -202,6 +202,10 @@ class PeakNetIndex:
         if best["speed"] is not None:
             result["speed"] = float(best["speed"])
             result["line"] = {"slope": float(best["speed"]), "intercept_s": float(best["offset_s"])}
+        if best["slope"] is not None:
+            # the fitted line even when the clip is too short for its slope to be reported as a speed:
+            # still good enough to say which stretch of the song the clip covers
+            result["fit"] = {"slope": float(best["slope"]), "intercept_s": float(best["offset_s"])}
 
         if debug:
             m = hit_trk == best_t
@@ -224,7 +228,7 @@ def fit_line(sim: np.ndarray, query_hop_s: float, cfg: PeakNetConfig = DEFAULT_C
     n, length = sim.shape
     if n == 1:
         j = int(np.argmax(sim[0]))
-        return {"score": float(sim[0, j]), "speed": None, "offset_s": float(j * DB_HOP_S)}
+        return {"score": float(sim[0, j]), "speed": None, "slope": None, "offset_s": float(j * DB_HOP_S)}
 
     i = np.arange(n, dtype=np.float64)
     min_valid = max(2, int(np.ceil(cfg.min_overlap * n)))
@@ -246,7 +250,7 @@ def fit_line(sim: np.ndarray, query_hop_s: float, cfg: PeakNetConfig = DEFAULT_C
     score, a, b = best
     if not np.isfinite(score):                     # clip does not fit inside the track at any slope
         j = np.argmax(sim, axis=1)
-        return {"score": float(sim[np.arange(n), j].mean()), "speed": None, "offset_s": float(j[0] * DB_HOP_S)}
+        return {"score": float(sim[np.arange(n), j].mean()), "speed": None, "slope": None, "offset_s": float(j[0] * DB_HOP_S)}
 
     a, b = _refine(sim, a, b)
     j = np.rint(a * i + b).astype(np.int64)
@@ -259,6 +263,7 @@ def fit_line(sim: np.ndarray, query_hop_s: float, cfg: PeakNetConfig = DEFAULT_C
     return {
         "score": score,
         "speed": float(np.clip(speed, 0.4, 2.5)) if report_speed else None,
+        "slope": float(np.clip(speed, 0.4, 2.5)),
         "offset_s": float(b * DB_HOP_S),
     }
 
