@@ -1,0 +1,9 @@
+{
+  "schema": "anyspeed.persona/1",
+  "id": "nova",
+  "name": "Nova",
+  "style": "R&B",
+  "voice_brief": "smooth, expressive female",
+  "order": 4,
+  "fictional": true
+}

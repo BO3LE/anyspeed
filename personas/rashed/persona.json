@@ -1,0 +1,9 @@
+{
+  "schema": "anyspeed.persona/1",
+  "id": "rashed",
+  "name": "Rashed",
+  "style": "Traditional Gulf tarab",
+  "voice_brief": "deep, warm male",
+  "order": 1,
+  "fictional": true
+}

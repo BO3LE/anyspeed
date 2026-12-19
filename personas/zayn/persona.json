@@ -1,0 +1,9 @@
+{
+  "schema": "anyspeed.persona/1",
+  "id": "zayn",
+  "name": "Zayn",
+  "style": "Modern pop",
+  "voice_brief": "youthful, energetic male",
+  "order": 3,
+  "fictional": true
+}
