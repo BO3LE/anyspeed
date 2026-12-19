@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { formatPitch, formatSpeed } from "@/lib/speeds";
-import { useSpeedPitch } from "@/lib/useSpeedPitch";
+import { useState } from "react";
+import { formatSpeed } from "@/lib/speeds";
 import { SpeedPitchDial } from "../speed/SpeedPitchDial";
 import { EngineLabel } from "../ui/EngineGlyph";
 import { ArrowIcon } from "../ui/Icons";
@@ -26,12 +26,7 @@ const HASHES = Array.from({ length: 30 }, (_, i) => ({
   fragility: noise(i, 2),
   drift: noise(i, 3) * 2 - 1,
 }));
-const SEGMENTS = Array.from({ length: 16 }, (_, i) => ({
-  t: 0.5 + i * 0.6,
-  jitter: (noise(i, 4) - 0.5) * 0.5,
-  scatter: noise(i, 5),
-  lost: noise(i, 6),
-}));
+const SEGMENTS = Array.from({ length: 16 }, (_, i) => ({ t: 0.5 + i * 0.6, jitter: (noise(i, 4) - 0.5) * 0.5 }));
 
 const PX = { left: 30, right: 212, top: 12, bottom: 132 };
 const r2 = (v: number) => Math.round(v * 100) / 100;
@@ -65,30 +60,20 @@ function Frame({ children, label }: { children: React.ReactNode; label: string }
   );
 }
 
-/** Classic's (f1, f2, Δt) hashes only survive a near-original speed AND an untouched pitch. */
-const classicHoldsAt = (speed: number, pitchSt: number) => Math.abs(speed - 1) <= 0.03 && pitchSt === 0;
-
-type PeakNetState = "tight" | "drift" | "broken";
-/** How PeakNetFP's match line looks at a pitch shift: a sketch of the mechanism, not a measurement. */
-function peaknetState(pitchSt: number): PeakNetState {
-  const p = Math.abs(pitchSt);
-  return p <= 2 ? "tight" : p <= 4 ? "drift" : "broken";
-}
-const PEAKNET_NOTE: Record<PeakNetState, string> = {
-  tight: "",
-  drift: "Partial match — pitch drift detected",
-  broken: "Pitch shift too large — needs retraining",
-};
+const NO_OP = () => {};
 
 /**
- * The idea in one interaction: move the dials and watch Classic's diagonal fall
- * apart while PeakNetFP's line only tilts (and, at a large pitch shift, frays).
+ * The idea in one interaction: move the dial and watch Classic's diagonal fall
+ * apart while PeakNetFP's line only tilts.
+ *
+ * Speed only, on purpose. This is a drawing, so it shows the one mechanism that
+ * needs no numbers. What a pitch shift does to each engine is measured, and
+ * belongs on the Evaluation page with its figures, not here as a sketch.
  */
 export function SpeedDemo() {
-  const { speed, pitchSt, linked, setSpeed, setPitch, setLinked } = useSpeedPitch({ speed: 1 });
-  const classicHolds = classicHoldsAt(speed, pitchSt);
-  const left = classicHolds ? 1 : pitchSt === 0 ? alignment(speed) : 0;
-  const peak = peaknetState(pitchSt);
+  const [speed, setSpeed] = useState(1);
+  const left = alignment(speed);
+  const classicHolds = left > 0.5;
 
   return (
     <div className="card p-5 md:p-7">
@@ -98,11 +83,12 @@ export function SpeedDemo() {
       </div>
       <SpeedPitchDial
         speed={speed}
-        pitchSt={pitchSt}
-        linked={linked}
+        pitchSt={0}
+        linked={false}
         onSpeedChange={setSpeed}
-        onPitchChange={setPitch}
-        onLinkedChange={setLinked}
+        onPitchChange={NO_OP}
+        onLinkedChange={NO_OP}
+        showPitch={false}
         spinning
         className="mt-2"
       />
@@ -112,7 +98,7 @@ export function SpeedDemo() {
           <p className="mb-1 text-sm font-semibold sm:text-base">
             <EngineLabel engine="classic" size={14} />
           </p>
-          <Frame label={`Sketch: at ${formatSpeed(speed)} and ${formatPitch(pitchSt)} Classic's matching hashes ${classicHolds ? "sit on the diagonal" : "have scattered off the diagonal"}.`}>
+          <Frame label={`Sketch: at ${formatSpeed(speed)} Classic's matching hashes ${classicHolds ? "sit on the diagonal" : "have scattered off the diagonal"}.`}>
             {HASHES.map((h, i) => {
               const alive = h.fragility < left;
               const y = speed * h.t + h.drift * (1 - left) * 7;
@@ -124,7 +110,7 @@ export function SpeedDemo() {
             })}
           </Frame>
           <p className="mt-1 text-sm font-medium" aria-live="polite">
-            {classicHolds ? "Lines up — match" : "Hashes break — no match"}
+            {classicHolds ? "Lines up — match" : "Falls apart — no match"}
           </p>
         </div>
 
@@ -132,60 +118,22 @@ export function SpeedDemo() {
           <p className="mb-1 text-sm font-semibold sm:text-base">
             <EngineLabel engine="peaknet" size={14} />
           </p>
-          <Frame
-            label={`Sketch: at ${formatSpeed(speed)} and ${formatPitch(pitchSt)} PeakNetFP's segment matches ${
-              peak === "tight" ? "fall on" : peak === "drift" ? "wander around" : "no longer follow"
-            } a line of slope ${speed.toFixed(2)}.`}
-          >
-            <line
-              x1={sx(0)}
-              y1={sy(0)}
-              x2={sx(10)}
-              y2={sy(10 * speed)}
-              stroke="#191A23"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeDasharray={peak === "broken" ? "2 6" : undefined}
-              opacity={peak === "broken" ? 0.45 : 1}
-            />
+          <Frame label={`Sketch: at ${formatSpeed(speed)} PeakNetFP's segment matches fall on a line of slope ${speed.toFixed(2)}.`}>
+            <line x1={sx(0)} y1={sy(0)} x2={sx(10)} y2={sy(10 * speed)} stroke="#191A23" strokeWidth="2" strokeLinecap="round" />
             {SEGMENTS.map((s, i) => {
               const cx = sx(s.t);
-              const lost = peak === "broken" && s.lost < 0.65;
-              const y = lost
-                ? s.scatter * 20 // a segment whose match fell off the line altogether
-                : speed * s.t + (peak === "drift" ? s.jitter * 7 : peak === "broken" ? s.jitter * 12 : s.jitter);
-              const cy = sy(y);
-              return (
-                <path
-                  key={i}
-                  d={`M${cx} ${cy - 4.4} L${cx + 4.2} ${cy + 3.2} H${cx - 4.2} Z`}
-                  fill={lost ? "none" : "#2FA8C4"}
-                  stroke={lost ? "#191A23" : undefined}
-                  strokeOpacity={lost ? 0.45 : undefined}
-                  strokeWidth={lost ? 1 : undefined}
-                />
-              );
+              const cy = sy(speed * s.t + s.jitter);
+              return <path key={i} d={`M${cx} ${cy - 4.4} L${cx + 4.2} ${cy + 3.2} H${cx - 4.2} Z`} fill="#2FA8C4" />;
             })}
           </Frame>
-          <p className="mt-1 text-sm font-medium" aria-live="polite">
-            {peak === "tight" ? (
-              <>
-                Tilts — slope <span className="num">{speed.toFixed(2)}</span> · <span className="num">{formatPitch(pitchSt)}</span>
-              </>
-            ) : (
-              PEAKNET_NOTE[peak]
-            )}
+          <p className="mt-1 text-sm font-medium">
+            Tilts — slope <span className="num">{speed.toFixed(2)}</span> = speed
           </p>
         </div>
       </div>
 
       <p className="mt-4 text-sm text-ink-soft">
-        The dashed line is where matches fall at original speed and pitch. How PeakNetFP copes with each pitch shift is
-        drawn as an idea here; the measured numbers are on the{" "}
-        <Link href="/evaluation" className="link text-ink">
-          Evaluation
-        </Link>{" "}
-        page.{" "}
+        The dashed line is where matches fall at original speed.{" "}
         <Link href="/speed-lab" className="link inline-flex items-center gap-1 text-ink">
           Try it on real audio <ArrowIcon size={14} />
         </Link>

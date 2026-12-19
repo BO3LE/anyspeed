@@ -118,6 +118,7 @@ export function SpeedPitchDial({
   disabled = false,
   spinning = false,
   showPresets = true,
+  showPitch = true,
   className = "",
 }: {
   speed: number;
@@ -129,6 +130,8 @@ export function SpeedPitchDial({
   disabled?: boolean;
   spinning?: boolean;
   showPresets?: boolean;
+  /** false: speed only (no pitch arc, presets or link switch), for places that only talk about speed. */
+  showPitch?: boolean;
   className?: string;
 }) {
   const svgRef = useRef<SVGSVGElement | null>(null);
@@ -278,14 +281,14 @@ export function SpeedPitchDial({
         <line x1={CX} y1={CY - R_SPEED - 13} x2={CX} y2={CY - R_SPEED + 13} stroke={INK} strokeWidth="2.2" />
 
         {/* ---- Inner arc: pitch ticks + labels ---- */}
-        {Array.from({ length: MAX_PITCH - MIN_PITCH + 1 }, (_, i) => MIN_PITCH + i).map((st) => {
+        {showPitch && Array.from({ length: MAX_PITCH - MIN_PITCH + 1 }, (_, i) => MIN_PITCH + i).map((st) => {
           const u = pitchToUnit(st);
           const major = PITCH_LABELLED.includes(st);
           const [x0, y0] = polar(u, R_PITCH + 13);
           const [x1, y1] = polar(u, R_PITCH + (major ? 21 : 17));
           return <line key={st} x1={x0} y1={y0} x2={x1} y2={y1} stroke={INK} strokeWidth={major ? 2 : 1} strokeLinecap="round" />;
         })}
-        {PITCH_LABELLED.filter((st) => st !== 0).map((st) => {
+        {showPitch && PITCH_LABELLED.filter((st) => st !== 0).map((st) => {
           const u = pitchToUnit(st);
           const atEnd = u < 0.01 || u > 0.99;
           const [x, y] = atEnd ? [CX + (u < 0.5 ? -R_PITCH : R_PITCH), CY + 30] : polar(u, R_PITCH + 32);
@@ -297,10 +300,14 @@ export function SpeedPitchDial({
         })}
 
         {/* ---- Inner arc: track ---- */}
-        <path d={arcPath(0, 1, R_PITCH)} fill="none" stroke={INK} strokeWidth="22" strokeLinecap="round" />
-        <path d={arcPath(0, 1, R_PITCH)} fill="none" stroke="#F3F3F3" strokeWidth="19.5" strokeLinecap="round" />
-        {pitchFill && <path d={arcPath(0.5, pitchUnit, R_PITCH)} fill="none" stroke={CYAN_TINT} strokeWidth="19.5" strokeLinecap="butt" />}
-        <line x1={CX} y1={CY - R_PITCH - 11} x2={CX} y2={CY - R_PITCH + 11} stroke={INK} strokeWidth="2" />
+        {showPitch && (
+          <>
+            <path d={arcPath(0, 1, R_PITCH)} fill="none" stroke={INK} strokeWidth="22" strokeLinecap="round" />
+            <path d={arcPath(0, 1, R_PITCH)} fill="none" stroke="#F3F3F3" strokeWidth="19.5" strokeLinecap="round" />
+            {pitchFill && <path d={arcPath(0.5, pitchUnit, R_PITCH)} fill="none" stroke={CYAN_TINT} strokeWidth="19.5" strokeLinecap="butt" />}
+            <line x1={CX} y1={CY - R_PITCH - 11} x2={CX} y2={CY - R_PITCH + 11} stroke={INK} strokeWidth="2" />
+          </>
+        )}
 
         {/* ---- Record, at the base of the pitch arc ---- */}
         <g
@@ -324,16 +331,22 @@ export function SpeedPitchDial({
         <text x={CX} y={CY - 114} textAnchor="middle" fontSize="11" fontWeight="500" fill="#4B4C57">
           {describeSpeed(speed)}
         </text>
-        <text x={CX} y={CY - 56} textAnchor="middle" fontSize="26" fontWeight="600" fill={INK} letterSpacing="-0.5">
-          {formatPitch(pitchSt)}
-        </text>
-        <text x={CX} y={CY - 43} textAnchor="middle" fontSize="11" fontWeight="500" fill="#4B4C57">
-          {describePitch(pitchSt)}
-        </text>
+        {showPitch && (
+          <>
+            <text x={CX} y={CY - 56} textAnchor="middle" fontSize="26" fontWeight="600" fill={INK} letterSpacing="-0.5">
+              {formatPitch(pitchSt)}
+            </text>
+            <text x={CX} y={CY - 43} textAnchor="middle" fontSize="11" fontWeight="500" fill="#4B4C57">
+              {describePitch(pitchSt)}
+            </text>
+          </>
+        )}
 
         {/* ---- Touch targets (only these capture touches, so the page still scrolls elsewhere) ---- */}
         <path d={arcPath(0, 1, R_SPEED)} fill="none" stroke="transparent" strokeWidth="58" strokeLinecap="round" style={{ touchAction: "none", cursor }} {...handlers("speed")} />
-        <path d={arcPath(0, 1, R_PITCH)} fill="none" stroke="transparent" strokeWidth="40" strokeLinecap="round" style={{ touchAction: "none", cursor }} {...handlers("pitch")} />
+        {showPitch && (
+          <path d={arcPath(0, 1, R_PITCH)} fill="none" stroke="transparent" strokeWidth="40" strokeLinecap="round" style={{ touchAction: "none", cursor }} {...handlers("pitch")} />
+        )}
 
         {/* ---- Handles ---- */}
         <g
@@ -352,6 +365,7 @@ export function SpeedPitchDial({
         >
           <Handle x={sx} y={sy} r={14} dot={5} dotColor={LIME} />
         </g>
+        {showPitch && (
         <g
           role="slider"
           tabIndex={disabled ? -1 : 0}
@@ -368,6 +382,7 @@ export function SpeedPitchDial({
         >
           <Handle x={px} y={py} r={11} dot={4} dotColor={CYAN} />
         </g>
+        )}
       </svg>
 
       {showPresets && (
@@ -380,6 +395,8 @@ export function SpeedPitchDial({
               </Pill>
             ))}
           </div>
+          {showPitch && (
+          <>
           <div role="group" aria-label="Pitch presets" className="flex flex-wrap items-center justify-center gap-1.5">
             <span className="eyebrow w-full text-center text-ink-soft sm:w-auto sm:pr-1">Pitch</span>
             {PITCH_PRESETS.map((st) => (
@@ -409,6 +426,8 @@ export function SpeedPitchDial({
             <p className="text-center text-sm text-ink-soft" role="status">
               Like a record or tape: pitch = 12·log₂(speed). The speed dial stops at {formatSpeed(LINKED_MIN_SPEED)}–{formatSpeed(LINKED_MAX_SPEED)}, where the pitch dial ends.
             </p>
+          )}
+          </>
           )}
         </div>
       )}
