@@ -12,6 +12,7 @@ every folder (``python -m studio personas`` prints it).
 from __future__ import annotations
 
 import json
+import unicodedata
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
@@ -158,6 +159,37 @@ class PersonaStore:
 # Kept for the code that imported the old name; the store is the registry.
 PersonaRegistry = PersonaStore
 
+# ElevenLabs Voice Design, from its public documentation: the voice description is 20 to 1000
+# characters, the preview text 100 to 1000, and one generation costs the preview text's characters.
+# The roadmap (section 5.5) plans 100 characters per attempt, the smallest the service takes.
+DESIGN_PROMPT_CHARS = (20, 1000)
+DESIGN_TEXT_CHARS = (100, 1000)
+DESIGN_PLANNED_CHARS = 100
+
+
+def design_check(design: Mapping[str, Any]) -> tuple[int, list[str]]:
+    """(credits one design attempt costs, what is wrong with the voice-design fields)."""
+    prompt, text = str(design.get("prompt") or "").strip(), str(design.get("preview_text") or "")
+    problems: list[str] = []
+    if not prompt:
+        problems.append("no voice-design prompt written")
+    elif not DESIGN_PROMPT_CHARS[0] <= len(prompt) <= DESIGN_PROMPT_CHARS[1]:
+        problems.append(f"the voice-design prompt has {len(prompt)} characters; ElevenLabs takes {DESIGN_PROMPT_CHARS[0]} to {DESIGN_PROMPT_CHARS[1]}")
+    if not text:
+        problems.append("no voice-design preview text written")
+    else:
+        if not DESIGN_TEXT_CHARS[0] <= len(text) <= DESIGN_TEXT_CHARS[1]:
+            problems.append(f"the preview text has {len(text)} characters; ElevenLabs takes {DESIGN_TEXT_CHARS[0]} to {DESIGN_TEXT_CHARS[1]}")
+        elif len(text) > DESIGN_PLANNED_CHARS:
+            problems.append(f"the preview text has {len(text)} characters: a design attempt would cost {len(text)} credits, "
+                            f"the plan counts {DESIGN_PLANNED_CHARS}")
+        if text != text.strip():
+            problems.append("the preview text starts or ends with a space, which may not be counted")
+        marks = sum(1 for ch in text if unicodedata.combining(ch))
+        if marks:
+            problems.append(f"the preview text has {marks} combining marks (diacritics); how ElevenLabs counts them is not documented")
+    return len(text), problems
+
 
 # ---------------------------------------------------------------- adding and checking personas
 
@@ -227,8 +259,8 @@ def describe(root: Path) -> dict:
                 todo.append("no elevenlabs entry in voice.json")
             elif not eleven.get("voice_id"):
                 todo.append("no ElevenLabs voice yet (voice_id is null)")
-            if eleven is not None and not str(design.get("prompt") or "").strip():
-                todo.append("no voice-design prompt written")
+            if eleven is not None and not eleven.get("voice_id"):          # the design fields matter until a voice exists
+                todo.extend(design_check(design)[1])
             if entry.voice.entry("local-dsp") is None:
                 todo.append("no local-dsp entry in voice.json")
         if entry.avatar is None:
@@ -237,7 +269,8 @@ def describe(root: Path) -> dict:
             "id": entry.persona.id, "name": entry.persona.name, "order": entry.persona.order, "style": entry.persona.style,
             "voice_json": entry.voice is not None, "elevenlabs_voice": bool(eleven and eleven.get("voice_id")),
             "local_dsp": entry.voice is not None and entry.voice.entry("local-dsp") is not None,
-            "avatar": entry.avatar is not None, "preview_text_chars": len(str(design.get("preview_text") or "")), "todo": todo,
+            "avatar": entry.avatar is not None, "preview_text_chars": len(str(design.get("preview_text") or "")),
+            "design_attempt_credits": design_check(design)[0] if eleven is not None else None, "todo": todo,
         })
     orders = [p["order"] for p in personas]
     notes = [f"order {value} is used by more than one persona" for value in sorted({o for o in orders if orders.count(o) > 1})]

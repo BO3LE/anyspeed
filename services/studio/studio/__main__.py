@@ -46,6 +46,8 @@ def personas_list(args: argparse.Namespace) -> int:
             ready = [label for label, ok in (("voice.json", p["voice_json"]), ("local voice", p["local_dsp"]),
                                              ("ElevenLabs voice", p["elevenlabs_voice"]), ("avatar", p["avatar"])) if ok]
             print(f"  {p['order']:>2}  {p['id']:<12} {p['name']:<12} ready: {', '.join(ready) or 'nothing'}")
+            if p["design_attempt_credits"] and not p["elevenlabs_voice"]:
+                print(f"        one voice-design attempt costs {p['design_attempt_credits']} credits (the characters of its preview text)")
             for item in p["todo"]:
                 print(f"        to do: {item}")
         for s in report["skipped"]:

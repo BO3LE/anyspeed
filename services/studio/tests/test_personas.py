@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import json
 import shutil
+import unicodedata
 
 import pytest
 
@@ -10,7 +11,7 @@ from anyspeed_contracts import PERSONA_IDS, PROVIDERS, ContractError
 
 from studio.__main__ import main as cli
 from studio.errors import StudioError
-from studio.personas import VOICE_SCHEMA, PersonaStore, create_persona, describe
+from studio.personas import VOICE_SCHEMA, PersonaStore, create_persona, describe, design_check
 
 from .conftest import REPO_PERSONAS
 
@@ -28,9 +29,13 @@ def test_the_four_personas_load_with_their_voice_files():
         assert eleven["voice_changer_mode"] == "singing"
         design = eleven["voice_design"]
         assert design["brief"] == entry.persona.voice_brief
-        assert len(design["prompt"]) >= 100
-        # a design call costs the characters of its preview text, which must be 100..1,000 long (roadmap 3.1)
-        assert 100 <= len(design["preview_text"]) <= 1000
+        assert 20 <= len(design["prompt"]) <= 1000                       # what the voice-design form takes
+        # A design call costs the characters of its preview text, which must be 100..1,000 long. The plan
+        # (roadmap 5.5) counts 100 per attempt, so each text is exactly the minimum, with no diacritics
+        # whose counting could be argued about.
+        assert len(design["preview_text"]) == 100 and design["preview_text"] == design["preview_text"].strip()
+        assert not any(unicodedata.combining(ch) for ch in design["preview_text"])
+        assert design_check(design) == (100, [])
         local = entry.voice.entry("local-dsp")
         assert local["pitch_semitones"] == 0                             # anything else leaves the song's key
         assert 0.5 <= local["formant_ratio"] <= 2.0
@@ -170,8 +175,24 @@ def test_the_report_says_what_each_persona_still_needs(tmp_path):
     assert by_id["rashed"]["voice_json"] and by_id["rashed"]["local_dsp"] and not by_id["rashed"]["elevenlabs_voice"]
     assert "no ElevenLabs voice yet (voice_id is null)" in by_id["rashed"]["todo"] and "no avatar.json" in by_id["rashed"]["todo"]
     assert "no voice-design prompt written" in by_id["mariam"]["todo"] and "no voice-design prompt written" not in by_id["rashed"]["todo"]
+    assert "no voice-design preview text written" in by_id["mariam"]["todo"]
+    assert (by_id["rashed"]["design_attempt_credits"], by_id["mariam"]["design_attempt_credits"]) == (100, 0)
     assert report["skipped"] == [{"folder": "empty", "reason": "no persona.json"}]
     assert report["notes"] == ["order 2 is used by more than one persona"]
+
+
+def test_the_voice_design_fields_are_checked_against_what_elevenlabs_takes():
+    good = {"prompt": "A warm, low voice for slow songs.", "preview_text": "a" * 100}
+    assert design_check(good) == (100, [])
+    assert design_check({**good, "preview_text": "a" * 99})[1] == ["the preview text has 99 characters; ElevenLabs takes 100 to 1000"]
+    assert design_check({**good, "preview_text": "a" * 1001})[1] == ["the preview text has 1001 characters; ElevenLabs takes 100 to 1000"]
+    cost, over = design_check({**good, "preview_text": "a" * 113})
+    assert cost == 113 and "would cost 113 credits, the plan counts 100" in over[0]
+    assert design_check({**good, "prompt": "too short"})[1] == ["the voice-design prompt has 9 characters; ElevenLabs takes 20 to 1000"]
+    marked = "\u0645\u064e" * 50                                           # fifty letters, each with a vowel mark
+    assert any("50 combining marks" in problem for problem in design_check({**good, "preview_text": marked})[1])
+    assert any("space" in problem for problem in design_check({**good, "preview_text": "a" * 99 + " "})[1])
+    assert design_check({}) == (0, ["no voice-design prompt written", "no voice-design preview text written"])
 
 
 def test_the_personas_command(tmp_path, monkeypatch, capsys):
