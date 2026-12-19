@@ -6,10 +6,11 @@ import shutil
 
 import pytest
 
-from anyspeed_contracts import PERSONA_IDS, PROVIDERS
+from anyspeed_contracts import PERSONA_IDS, PROVIDERS, ContractError
 
+from studio.__main__ import main as cli
 from studio.errors import StudioError
-from studio.personas import VOICE_SCHEMA, PersonaStore
+from studio.personas import VOICE_SCHEMA, PersonaStore, create_persona, describe
 
 from .conftest import REPO_PERSONAS
 
@@ -63,17 +64,17 @@ def test_folders_that_do_not_follow_the_contract_are_skipped_with_a_reason(tmp_p
     unknown_schema = root / "zayn"
     unknown_schema.mkdir()
     (unknown_schema / "persona.json").write_text(json.dumps({"schema": "anyspeed.persona/2", "id": "zayn"}))
-    outside = root / "fifth"                                             # an id the frozen contract does not list
+    outside = root / "Not_A_Slug"                                        # an id that is not a lower-case slug
     outside.mkdir()
-    (outside / "persona.json").write_text(json.dumps({"schema": "anyspeed.persona/1", "id": "fifth", "name": "Fifth", "style": "x",
+    (outside / "persona.json").write_text(json.dumps({"schema": "anyspeed.persona/1", "id": "Not_A_Slug", "name": "Fifth", "style": "x",
                                                       "voice_brief": "y", "order": 5, "fictional": True}))
     entries, skipped = PersonaStore(root).scan()
     assert [e.persona.id for e in entries] == ["rashed"]
     reasons = {s.folder: s.reason for s in skipped}
-    assert set(reasons) == {"mislabelled", "empty", "zayn", "fifth"}
+    assert set(reasons) == {"mislabelled", "empty", "zayn", "Not_A_Slug"}
     assert "no persona.json" in reasons["empty"]
     assert "anyspeed.persona/2" in reasons["zayn"]
-    assert "unknown persona id" in reasons["fifth"]
+    assert "not a persona id" in reasons["Not_A_Slug"]
 
 
 def test_a_persona_who_is_not_fictional_is_refused(tmp_path):
@@ -122,3 +123,69 @@ def test_the_avatar_file_is_passed_through_untouched(tmp_path):
     avatar = {"schema": "anyspeed.persona.avatar/1", "model": "/models/personas/rashed.glb", "anything": [1, 2]}
     (root / "rashed" / "avatar.json").write_text(json.dumps(avatar))
     assert PersonaStore(root).get("rashed").avatar == avatar
+
+
+# ---------------------------------------------------------------- the registry is open: a new character is a new folder
+
+def test_a_fifth_persona_is_a_folder_and_nothing_else(tmp_path):
+    root = tmp_path / "personas"
+    shutil.copytree(REPO_PERSONAS, root)
+    folder = create_persona(root, "mariam", name="Mariam", style="indie folk", voice_brief="soft, breathy female", formant_ratio=1.06)
+    assert sorted(p.name for p in folder.iterdir()) == ["persona.json", "voice.json"]
+    store = PersonaStore(root)
+    assert [e.persona.id for e in store.list()] == ["rashed", "layan", "zayn", "nova", "mariam"]       # order 5: after the built-in four
+    entry = store.get("mariam")
+    assert (entry.persona.name, entry.persona.order, entry.persona.fictional, entry.voice_problem) == ("Mariam", 5, True, None)
+    assert entry.voice.entry("elevenlabs")["voice_id"] is None and entry.voice.entry("elevenlabs")["model_id"] == "eleven_voice_changer_v2"
+    assert entry.voice.entry("elevenlabs")["voice_changer_mode"] == "singing"
+    assert entry.voice.entry("local-dsp") == {"pitch_semitones": 0, "formant_ratio": 1.06, "tilt_db_per_octave": 0.0}
+    assert "real singer" in entry.voice.entry("elevenlabs")["voice_design"]["notes"]
+
+
+def test_what_cannot_become_a_persona(tmp_path):
+    root = tmp_path / "personas"
+    shutil.copytree(REPO_PERSONAS / "rashed", root / "rashed")
+    ok = dict(name="X", style="pop", voice_brief="bright")
+    for bad_id in ("Mariam", "m", "../escape", "a b", "rashed/x", "9lives", ""):
+        with pytest.raises(ContractError):
+            create_persona(root, bad_id, **ok)
+    with pytest.raises(ContractError, match="already exists"):
+        create_persona(root, "rashed", **ok)
+    for missing in ("name", "style", "voice_brief"):
+        with pytest.raises(ContractError):
+            create_persona(root, "mariam", **{**ok, missing: "  "})
+    with pytest.raises(ContractError):
+        create_persona(root, "mariam", formant_ratio=9.0, **ok)                 # outside what voice.json allows
+    assert sorted(p.name for p in root.iterdir()) == ["rashed"]                # nothing half-written is left behind
+
+
+def test_the_report_says_what_each_persona_still_needs(tmp_path):
+    root = tmp_path / "personas"
+    shutil.copytree(REPO_PERSONAS, root)
+    create_persona(root, "mariam", name="Mariam", style="indie folk", voice_brief="soft, breathy female", order=2)
+    (root / "empty").mkdir()
+    report = describe(root)
+    by_id = {p["id"]: p for p in report["personas"]}
+    assert set(by_id) == {"rashed", "layan", "zayn", "nova", "mariam"}
+    assert by_id["rashed"]["voice_json"] and by_id["rashed"]["local_dsp"] and not by_id["rashed"]["elevenlabs_voice"]
+    assert "no ElevenLabs voice yet (voice_id is null)" in by_id["rashed"]["todo"] and "no avatar.json" in by_id["rashed"]["todo"]
+    assert "no voice-design prompt written" in by_id["mariam"]["todo"] and "no voice-design prompt written" not in by_id["rashed"]["todo"]
+    assert report["skipped"] == [{"folder": "empty", "reason": "no persona.json"}]
+    assert report["notes"] == ["order 2 is used by more than one persona"]
+
+
+def test_the_personas_command(tmp_path, monkeypatch, capsys):
+    root = tmp_path / "personas"
+    shutil.copytree(REPO_PERSONAS, root)
+    monkeypatch.setenv("STUDIO_PERSONAS_DIR", str(root))
+    assert cli(["personas", "new", "mariam", "--name", "Mariam", "--style", "indie folk", "--voice-brief", "soft, breathy female"]) == 0
+    assert "fictional" in capsys.readouterr().out
+    assert cli(["personas"]) == 0
+    listing = capsys.readouterr().out
+    assert "mariam" in listing and "to do: no ElevenLabs voice yet" in listing
+    assert cli(["personas", "new", "mariam", "--name", "Mariam", "--style", "x", "--voice-brief", "y"]) == 2      # already there
+    assert "already exists" in capsys.readouterr().err
+    assert cli(["personas", "--json"]) == 0
+    assert [p["id"] for p in json.loads(capsys.readouterr().out)["personas"]][-1] == "mariam"
+    (root / "broken").mkdir()
+    assert cli(["personas"]) == 1                                              # a skipped folder is worth a non-zero exit

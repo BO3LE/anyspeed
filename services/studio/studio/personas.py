@@ -1,8 +1,13 @@
-"""Personas as data: ``personas/<id>/persona.json`` plus the Studio's ``voice.json``.
+"""The persona registry: every folder ``personas/<id>/`` is a character.
 
-Adding a persona means adding a folder. The store reads the folders each time it is asked, so a
-new folder shows up without a restart and without a code change in the Studio. (The frozen contract
-types accept the four agreed ids only; see "Contract change requests" in docs/STUDIO.md.)
+A persona is data, not code: ``persona.json`` (who they are), the Studio's ``voice.json`` (how each
+provider makes their voice) and, once Phase 4 has made one, ``avatar.json``. The registry reads the
+folders each time it is asked, so a new folder shows up without a restart and without a code
+change. Since contract 1.1 a persona id is any lower-case slug, so the built-in four are only the
+ones that ship.
+
+``create_persona`` writes the two files for a new character; ``describe`` reports the state of
+every folder (``python -m studio personas`` prints it).
 """
 from __future__ import annotations
 
@@ -11,7 +16,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Mapping
 
-from anyspeed_contracts import PROVIDERS, ContractError, Persona
+from anyspeed_contracts import PROVIDERS, ContractError, Persona, is_persona_id
 
 from .errors import StudioError
 
@@ -19,6 +24,9 @@ VOICE_SCHEMA = "anyspeed.persona.voice/1"
 AVATAR_SCHEMA = "anyspeed.persona.avatar/1"
 
 ELEVENLABS_MODES = ("speech", "singing")
+ELEVENLABS_MODEL = "eleven_voice_changer_v2"
+ORIGINAL_VOICE_NOTE = ("An original, fictional voice. Do not base it on, name, or steer it towards any real singer or speaker. "
+                       "A designed voice can sound different when it sings than in its spoken preview, so judge it on a converted excerpt.")
 
 
 def _need(ok: bool, message: str) -> None:
@@ -145,3 +153,92 @@ class PersonaStore:
         except StudioError:
             return None
         return entry.voice.entry(provider) if entry.voice is not None else None
+
+
+# Kept for the code that imported the old name; the store is the registry.
+PersonaRegistry = PersonaStore
+
+
+# ---------------------------------------------------------------- adding and checking personas
+
+def voice_template(persona: Persona, *, formant_ratio: float = 1.0, tilt_db_per_octave: float = 0.0, tremolo_hz: float = 5.0,
+                   preview_language: str = "en") -> dict:
+    """A ``voice.json`` for a new persona: no ElevenLabs voice yet, and a neutral local timbre to tune."""
+    return {
+        "schema": VOICE_SCHEMA,
+        "persona_id": persona.id,
+        "providers": {
+            "elevenlabs": {
+                "voice_id": None,
+                "model_id": ELEVENLABS_MODEL,
+                "voice_changer_mode": "singing",
+                "pitch_shift_semitones": 0,
+                "remove_background_noise": False,
+                "voice_design": {"status": "not designed", "brief": persona.voice_brief, "prompt": "", "preview_text": "",
+                                 "preview_language": preview_language, "notes": ORIGINAL_VOICE_NOTE},
+            },
+            "local-dsp": {"pitch_semitones": 0, "formant_ratio": formant_ratio, "tilt_db_per_octave": tilt_db_per_octave},
+            "seed-vc": {"reference_audio": None},
+            "mock": {"tremolo_hz": tremolo_hz},
+        },
+    }
+
+
+def create_persona(root: Path, persona_id: str, *, name: str, style: str, voice_brief: str, order: int | None = None,
+                   formant_ratio: float = 1.0, tilt_db_per_octave: float = 0.0, preview_language: str = "en") -> Path:
+    """Write ``<root>/<id>/persona.json`` and ``voice.json`` for a new, fictional character.
+
+    Refuses an id that is not a slug, a folder that already exists and empty fields. Nothing else
+    has to change for the Studio to list the persona and sing as them with the local providers.
+    """
+    root = Path(root)
+    if not is_persona_id(persona_id):
+        raise ContractError(f"not a persona id: {persona_id!r} (2 to 32 of a-z, 0-9 and '-', starting with a letter)")
+    for label, value in (("name", name), ("style", style), ("voice brief", voice_brief)):
+        if not isinstance(value, str) or not value.strip():
+            raise ContractError(f"a persona needs a {label}")
+    folder = root / persona_id
+    if folder.exists():
+        raise ContractError(f"{folder} already exists")
+    existing, _ = PersonaStore(root).scan()
+    if order is None:
+        order = max((entry.persona.order for entry in existing), default=0) + 1
+    persona = Persona(persona_id, name.strip(), style.strip(), voice_brief.strip(), int(order))
+    voice = voice_template(persona, formant_ratio=formant_ratio, tilt_db_per_octave=tilt_db_per_octave, preview_language=preview_language)
+    PersonaVoice.from_dict(voice, persona.id)                  # the template must pass the same check as a hand-written file
+    folder.mkdir(parents=True)
+    for file_name, data in (("persona.json", persona.to_dict()), ("voice.json", voice)):
+        (folder / file_name).write_text(json.dumps(data, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    return folder
+
+
+def describe(root: Path) -> dict:
+    """The state of every folder under ``root``: what is ready, what is missing, what was skipped and why."""
+    entries, skipped = PersonaStore(root).scan()
+    personas = []
+    for entry in entries:
+        eleven = entry.voice.entry("elevenlabs") if entry.voice is not None else None
+        design = (eleven or {}).get("voice_design") or {}
+        todo = []
+        if entry.voice is None:
+            todo.append(entry.voice_problem or "voice.json is missing")
+        else:
+            if eleven is None:
+                todo.append("no elevenlabs entry in voice.json")
+            elif not eleven.get("voice_id"):
+                todo.append("no ElevenLabs voice yet (voice_id is null)")
+            if eleven is not None and not str(design.get("prompt") or "").strip():
+                todo.append("no voice-design prompt written")
+            if entry.voice.entry("local-dsp") is None:
+                todo.append("no local-dsp entry in voice.json")
+        if entry.avatar is None:
+            todo.append("no avatar.json")
+        personas.append({
+            "id": entry.persona.id, "name": entry.persona.name, "order": entry.persona.order, "style": entry.persona.style,
+            "voice_json": entry.voice is not None, "elevenlabs_voice": bool(eleven and eleven.get("voice_id")),
+            "local_dsp": entry.voice is not None and entry.voice.entry("local-dsp") is not None,
+            "avatar": entry.avatar is not None, "preview_text_chars": len(str(design.get("preview_text") or "")), "todo": todo,
+        })
+    orders = [p["order"] for p in personas]
+    notes = [f"order {value} is used by more than one persona" for value in sorted({o for o in orders if orders.count(o) > 1})]
+    return {"root": str(root), "personas": personas, "skipped": [{"folder": s.folder, "reason": s.reason} for s in skipped], "notes": notes}
