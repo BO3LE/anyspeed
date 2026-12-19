@@ -10,7 +10,7 @@ import { formatPitch, formatPitchTick, formatSpeed, formatSpeedTick } from "@/li
 import { engineColor } from "../charts/kit";
 import { EngineLabel } from "../ui/EngineGlyph";
 import { SectionHeading } from "../ui/PageHeader";
-import { EmptyState, ErrorState, LoadingBlock } from "../ui/States";
+import { ErrorState } from "../ui/States";
 import { Segmented } from "./EvalDashboard";
 
 const MATRIX_URL = "/data/evaluation_matrix.json";
@@ -377,31 +377,23 @@ function Loaded({ data }: { data: EvalMatrix2D }) {
   );
 }
 
-/** The 2-D benchmark: every speed × every pitch shift, both engines on the same queries. */
+/**
+ * The 2-D benchmark: every speed × every pitch shift, both engines on the same queries.
+ *
+ * The numbers come from `pipeline/eval_speed_pitch.py`, which writes
+ * `apps/web/public/data/evaluation_matrix.json`. Until that file exists the whole
+ * section stays off the page: visitors get no heading and no instructions meant for us.
+ */
 export function SpeedPitchEval() {
-  const { data, error, isLoading } = useSWR<EvalMatrix2D | null>(MATRIX_URL, fetchMatrix, { revalidateOnFocus: false });
+  const { data, error } = useSWR<EvalMatrix2D | null>(MATRIX_URL, fetchMatrix, { revalidateOnFocus: false });
+  if (!data && !error) return null; // still loading, or the benchmark has not been run
   return (
     <section aria-labelledby="eval-2d" className="mt-16">
       <SectionHeading id="eval-2d" title="Speed × pitch">
         The same queries stretched <em>and</em> pitch-shifted: playback speed across, semitones up and down. Nightcore-style
         resampling lives on the diagonal.
       </SectionHeading>
-      {isLoading ? (
-        <LoadingBlock label="Loading the speed × pitch benchmark…" className="min-h-48" />
-      ) : error ? (
-        <ErrorState error={error} title="The speed × pitch benchmark could not be loaded" compact />
-      ) : !data ? (
-        <EmptyState title="The speed × pitch benchmark has not been run yet">
-          <p>
-            It is generated offline, never typed in:{" "}
-            <code className="rounded bg-paper px-1.5 py-0.5 text-sm">python pipeline/eval_speed_pitch.py</code> writes{" "}
-            <code className="rounded bg-paper px-1.5 py-0.5 text-sm">apps/web/public/data/evaluation_matrix.json</code>, and this
-            section fills in from that file.
-          </p>
-        </EmptyState>
-      ) : (
-        <Loaded data={data} />
-      )}
+      {data ? <Loaded data={data} /> : <ErrorState error={error} title="The speed × pitch benchmark could not be loaded" compact />}
     </section>
   );
 }

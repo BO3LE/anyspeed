@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+import path from "node:path";
 import type { Metadata } from "next";
 import { EvalDashboard } from "@/components/eval/EvalDashboard";
 import { SpeedPitchEval } from "@/components/eval/SpeedPitchEval";
@@ -9,6 +11,13 @@ export const metadata: Metadata = {
     "How often each engine names the right song at 15 playback speeds from 0.5× to 2× and five clip lengths, measured the way the PeakNetFP paper does.",
 };
 
+/**
+ * The speed × pitch benchmark file is written by `pipeline/eval_speed_pitch.py`.
+ * This page is prerendered, so the check runs once at build time: without the
+ * file the section is not part of the page at all (and the browser never asks for it).
+ */
+const HAS_SPEED_PITCH_MATRIX = existsSync(path.join(process.cwd(), "public", "data", "evaluation_matrix.json"));
+
 export default function EvaluationPage() {
   return (
     <>
@@ -18,7 +27,7 @@ export default function EvaluationPage() {
       </PageHeader>
       <div className="container-page">
         <EvalDashboard />
-        <SpeedPitchEval />
+        {HAS_SPEED_PITCH_MATRIX && <SpeedPitchEval />}
       </div>
     </>
   );
