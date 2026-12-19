@@ -1,0 +1,104 @@
+# Maqam engine: measured results
+
+Written by `scripts/evaluate.py --quick` on 2026-12-19 23:46 +03; do not edit by hand.
+
+- commit `fbdc48f`, Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1, pyworld 0.3.5
+- Darwin 25.5.0 arm64, 14 cores; 1 process(es), one thread each; 26 s in all
+- every vocal is synthesised by `maqam.synth` (a glottal pulse through vowel formants, with vibrato, glides, drift and intonation error), so each note's time and pitch are known exactly; no recording of a person is used
+- 'within 15 c' is the share of sung notes whose centre, read from the retuned audio with YIN over the time the note was really held, lies within 15 cents of the target maqam's degree
+
+## 1. Acceptance: four vocals on each maqam
+
+Quick subset.
+
+| maqam | arch (arch-major-tenor-146.8Hz) | all four at 80% or more |
+|---|---|---|
+| rast | 100% (23/23 notes) | yes |
+| saba | 100% (23/23 notes) | yes |
+
+Each row of the same run in full:
+
+| case | vocal | tonic (error, mode) | target | notes measured | within 15 c (measured from outside) | within 15 c (engine's own report) | median error (c) | notes off by more than 15 c |
+|---|---|---|---|---|---|---|---|---|
+| arch | arch-major-tenor-146.8Hz | +1 c, major | rast (nominal) | 23/23 | 100% | 100% | 1.4 | none |
+| arch | arch-major-tenor-146.8Hz | +1 c, major | saba (nominal) | 23/23 | 100% | 100% | 1.3 | none |
+
+Vibrato and ornament kept (movement inside each note, before against after, both read with the WORLD tracker):
+
+| vocal | target | correlation | extent after / before | rms difference (c) |
+|---|---|---|---|---|
+| arch-major-tenor-146.8Hz | rast | 0.917 | 1.000 | 6.8 |
+| arch-major-tenor-146.8Hz | saba | 0.910 | 0.987 | 7.1 |
+
+How exact the measuring is: the untouched vocals scored against the centres that were really sung give 100% within 15 c (median 1.5 c).
+
+## 4. Regional flavours
+
+Each result is scored against its own flavour's table.
+
+| case | vocal | tonic (error, mode) | target | notes measured | within 15 c (measured from outside) | within 15 c (engine's own report) | median error (c) | notes off by more than 15 c |
+|---|---|---|---|---|---|---|---|---|
+| arch | arch-major-tenor-146.8Hz | +1 c, major | rast (egyptian) | 23/23 | 100% | 100% | 1.4 | none |
+
+## 5. Hard cases
+
+Named cases outside the acceptance set. Low scores here are the engine's limits, not test failures.
+
+| case | vocal | tonic (error, mode) | target | notes measured | within 15 c (measured from outside) | within 15 c (engine's own report) | median error (c) | notes off by more than 15 c |
+|---|---|---|---|---|---|---|---|---|
+| melisma at 140 bpm | melisma-minor-alto-220.0Hz | -0 c, minor | hijaz (nominal) | 25/26 | 100% | 100% | 1.1 | none |
+
+Melisma by note length (short: under 0.15 s; medium: 0.15 to 0.30 s; long: 0.30 s or more):
+
+| case | target | short notes | medium notes | long notes |
+|---|---|---|---|---|
+| melisma at 140 bpm | hijaz | 100% of 19 | 100% of 2 | 100% of 4 |
+
+## 7. Tonic detection: major and minor melodies
+
+2 vocals. Tonic on the right note (within 25 cents, any octave): **1/2**. Right octave as well: 1/2. Source scale named correctly: 2/2. Median size of the tonic error where the note is right: 4.3 cents.
+
+| melody | vocals | tonic right | octave right | scale named right | flagged uncertain |
+|---|---|---|---|---|---|
+| sway | 1 | 1 | 1 | 1 | 0 |
+| open | 1 | 0 | 0 | 1 | 0 |
+
+Vocals whose tonic was put on the wrong note:
+
+| vocal | true tonic (Hz) | detected (Hz) | error (c) | true scale | detected scale | flagged uncertain |
+|---|---|---|---|---|---|---|
+| open-major-tenor-155.0Hz | 155.00 | 231.74 | -503.7 | major | major | no |
+
+## 9. Formants
+
+One held vowel per row. 'Envelope shift' is how far the spectral envelope slid along the frequency axis (0 means the formants stayed); 'difference' is the rms difference between the two envelopes in dB after matching their level. The resampling column is the shift that does not preserve formants, measured the same way, to show what the method reads when formants do move.
+
+| voice | vowel | pitch (Hz) | asked (c) | pitch moved (c) | envelope shift, engine (c) | difference, engine (dB) | envelope shift, resampling (c) |
+|---|---|---|---|---|---|---|---|
+| tenor | a | 155 | -150 | -150.2 | +8.4 | 0.86 | -129.6 |
+| tenor | a | 155 | +150 | +150.5 | +12.3 | 1.10 | +140.4 |
+
+- moves of 150 cents (2 cases): envelope shift with the engine median 10.3 c, largest 12.3 c; difference median 0.98 dB, largest 1.10 dB; with resampling the envelope moved a median of 135.0 c
+- resynthesis with no pitch change at all (1 cases), which is the vocoder's own colour: difference median 0.52 dB, largest 0.52 dB; envelope shift median 4.7 c, largest 4.7 c
+
+## 10. The pitch trackers
+
+Against the pitch the test voice really had, frame by frame.
+
+| vocal | tracker | median error (c) | 95th percentile (c) | frames within 5 c | frames off by more than 50 c | voiced frames found |
+|---|---|---|---|---|---|---|
+| lament-minor-alto-204.0Hz | Harvest + StoneMask (WORLD) | 0.77 | 7.1 | 94% | 0.14% | 100% |
+| lament-minor-alto-204.0Hz | YIN (NumPy) | 1.37 | 12.9 | 88% | 0.20% | 100% |
+
+## 11. Time taken
+
+One process, one thread, on the machine named above.
+
+| vocal | length (s) | extract_pitch (s) | analyse (s) | apply, one maqam (s) | retune with a pitch track passed in (s) |
+|---|---|---|---|---|---|
+| call-major-soprano-270.0Hz | 8.5 | 1.23 | 1.50 | 0.22 | 0.41 |
+
+## 12. Length
+
+Output length equal to input length, sample for sample: 4 of 4 retuned vocals.
+
