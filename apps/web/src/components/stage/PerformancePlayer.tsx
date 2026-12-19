@@ -71,9 +71,9 @@ export function PerformancePlayer({
         {playing ? <PauseIcon size={22} /> : <PlayIcon size={22} />}
         <span className="sr-only">{playing ? `Pause ${title}` : `Play ${title}`}</span>
       </button>
-      <label className="grid min-w-0 flex-1 gap-0.5">
-        <span className="flex items-baseline justify-between gap-2 text-sm">
-          <span className="truncate font-medium">{failed ? "This audio could not be loaded" : title}</span>
+      <label className="flex min-w-0 flex-1 flex-col gap-0.5">
+        <span className="flex min-w-0 items-baseline justify-between gap-2 text-sm">
+          <span className="min-w-0 truncate font-medium">{failed ? "This audio could not be loaded" : title}</span>
           <span className="num flex-none text-ink-soft">
             {formatClock(time)} / {formatClock(duration)}
           </span>

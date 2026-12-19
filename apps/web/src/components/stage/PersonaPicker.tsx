@@ -50,21 +50,23 @@ export function PersonaPicker({
             tabIndex={active ? 0 : -1}
             onClick={() => onPick(persona.id)}
             onKeyDown={(event) => onKeyDown(event, index)}
-            className={`group flex items-center gap-3 rounded-2xl border border-ink p-3 text-left transition-transform hover:-translate-y-0.5 ${
+            className={`group flex min-w-0 items-center gap-2.5 rounded-2xl border border-ink p-2.5 text-left transition-transform hover:-translate-y-0.5 sm:gap-3 sm:p-3 ${
               active ? "bg-ink text-paper shadow-hard-lime on-dark" : "bg-paper text-ink shadow-hard-sm"
             }`}
           >
             <span
               aria-hidden
-              className="relative grid size-12 flex-none place-items-center overflow-hidden rounded-full border border-ink text-lg font-semibold text-paper"
+              className="relative grid size-10 flex-none place-items-center overflow-hidden rounded-full border border-ink text-lg font-semibold text-paper sm:size-12"
               style={{ background: `radial-gradient(circle at 35% 30%, ${avatar.colors.glow}, ${avatar.colors.accent} 55%, ${avatar.colors.backdrop})` }}
             >
               {avatar.poster_url ? <Image src={avatar.poster_url} alt="" fill sizes="48px" className="object-cover object-top" /> : persona.name.charAt(0)}
             </span>
             <span className="min-w-0">
               <span className="flex items-baseline gap-2">
-                <span className="text-lg font-medium leading-tight">{persona.name}</span>
-                <span className={`num text-xs ${active ? "text-lime" : "text-ink-soft"}`}>{persona.order}</span>
+                <span className="truncate text-lg font-medium leading-tight">{persona.name}</span>
+                <span aria-hidden className={`num hidden text-xs sm:inline ${active ? "text-lime" : "text-ink-soft"}`}>
+                  {persona.order}
+                </span>
               </span>
               <span className={`block truncate text-sm ${active ? "text-paper/80" : "text-ink-soft"}`}>{persona.style}</span>
             </span>
