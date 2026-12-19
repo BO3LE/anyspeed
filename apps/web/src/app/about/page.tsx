@@ -30,7 +30,7 @@ const IN_SCOPE = [
 ];
 
 const OUT_OF_SCOPE = [
-  "Pitch-shifted songs (the paper's future work)",
+  "Reliable recognition of pitch-shifted songs (the paper's future work)",
   "Songs outside our library",
   "Live performances and covers",
   "Training a new model from scratch",
@@ -42,7 +42,7 @@ const SOFTWARE: { name: string; license: string; use: string }[] = [
   { name: "Tailwind CSS", license: "MIT", use: "styling" },
   { name: "SWR", license: "MIT", use: "loading data from the API" },
   { name: "d3-scale, d3-shape", license: "ISC", use: "chart scales and line shapes" },
-  { name: "Signalsmith Stretch", license: "MIT", use: "time-stretching in the Speed Lab" },
+  { name: "Signalsmith Stretch", license: "MIT", use: "time-stretching and pitch-shifting in the Speed Lab" },
   { name: "Space Grotesk, JetBrains Mono (via Fontsource)", license: "SIL OFL 1.1", use: "typefaces" },
 ];
 

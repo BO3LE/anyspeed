@@ -7,7 +7,7 @@ import { LoadingBlock } from "@/components/ui/States";
 export const metadata: Metadata = {
   title: "Speed Lab",
   description:
-    "Pick a song, time-stretch it anywhere from 0.5× to 2× without changing its pitch, and see which engine still recognises it. Includes a sweep over the PeakNetFP paper's 15 speeds.",
+    "Pick a song, time-stretch it anywhere from 0.5× to 2×, shift its pitch by up to six semitones if you like, and see which engine still recognises it. Includes a sweep over the PeakNetFP paper's 15 speeds.",
 };
 
 export default function SpeedLabPage() {

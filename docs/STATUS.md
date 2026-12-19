@@ -38,7 +38,7 @@ which is generated from the result files.
 ### Web app (`apps/web/`)
 - [x] Identify (microphone or file) with the side-by-side result and detected speed.
 - [x] Explanatory plots: constellation, match scatter with fitted line, offset histogram.
-- [x] Speed Lab: pitch-preserving stretch 0.5×–2×, identify, 15-speed sweep.
+- [x] Speed Lab: stretch 0.5×–2× with an optional pitch shift (−6 to +6 semitones, free or linked to the speed like a record), identify, 15-speed sweep.
 - [x] Evaluation dashboard, Library, History, About.
 - [x] Responsive (phone and laptop), keyboard accessible, reduced-motion aware.
 - [x] Deployed; checked end to end on the live site in Chromium and WebKit (upload → identify; Speed Lab at 1.35× and the 15-speed sweep).
@@ -63,7 +63,7 @@ which is generated from the result files.
 | Real microphone test on phones and laptops | Needs physical devices. Checked so far, in headless browsers against the live site: file upload and the Speed Lab pass in Chromium and in the Safari engine (WebKit, desktop and iPhone profile); the microphone path ran only with a synthetic audio source | 1–2 hours of testing |
 | Shared history across devices | Needs a small Redis store (Upstash) connected to the API project; the code path exists and is tested with a fake | 10 minutes once the store is added |
 | Team names in the contribution table | Only the team can fill this in | `docs/PRESENTATION.md` |
-| Pitch-shifted audio | Out of scope — the paper's own future work | — |
+| Recognition under pitch shift | The Speed Lab can shift pitch and the API reports a pitch offset for a matched song (`anyspeed/pitch.py`), but neither engine was made robust to it: the published weights saw time-stretch only and the paper leaves pitch as future work. The speed × pitch benchmark (`pipeline/eval_speed_pitch.py`) has not been run on the full library, so no pitch figures are published and the Evaluation page leaves that section out until the result file exists | Full run first, then the fix |
 | Distractor tracks (a larger database) | Would make top-1 numbers comparable with the paper; needs tens of GB of audio | — |
 
 ## Known limits

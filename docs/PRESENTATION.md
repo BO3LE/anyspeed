@@ -53,7 +53,7 @@ See [`STATUS.md`](STATUS.md) for the full list. Short version:
 
 - Try it with real microphones on real phones (so far only simulated).
 - Switch on the shared history store.
-- Pitch-shifted audio — out of scope, the paper's own future work.
+- Pitch-shifted audio — the Speed Lab can now shift pitch and a matched result shows the pitch offset, but recognition was not built for it (the paper's own future work). Measuring it on the full library, then improving it, comes next.
 
 ## Question 3 — Who did what?
 

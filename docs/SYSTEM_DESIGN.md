@@ -27,7 +27,7 @@ them side by side.
 
 | In scope | Out of scope |
 |---|---|
-| Identify a song from a short clip (microphone or file) | Pitch-shifted songs (the paper's future work) |
+| Identify a song from a short clip (microphone or file) | Robust recognition of pitch-shifted songs (the paper's future work; what exists today is in §16) |
 | Playback speeds from 0.5× to 2× | Songs outside our library |
 | Two engines side by side: Classic vs. PeakNetFP | Live performances and covers |
 | A library of Free Music Archive songs | Training a new model |
@@ -265,7 +265,7 @@ Full contract: [`API_CONTRACT.md`](API_CONTRACT.md).
 |---|---|
 | Home | The idea in one screen, live numbers from `/v1/stats` |
 | Identify | Record ~10 s or upload a file → two result cards (● vs ▲), detected speed, constellation and match plots |
-| Speed Lab | Pick a library song, set a speed 0.5×–2× (pitch unchanged), listen, identify; sweep the paper's 15 speeds |
+| Speed Lab | Pick a library song, set a speed 0.5×–2× and a pitch shift −6 to +6 semitones (free, or linked to the speed like a record), listen, identify; sweep the paper's 15 speeds |
 | Evaluation | Accuracy by speed and clip length for both engines, speed-estimate error, what the paper reports |
 | Library | All 500 songs: search, genre filter, preview, licence and attribution |
 | History | Past searches (this browser, plus the shared store when configured) |
@@ -415,8 +415,15 @@ written.
 
 ## 16. Limits and next steps
 
-- Pitch-shifted or pitch-and-speed-changed audio (e.g. vinyl-style speed-up) is
-  not handled — the paper leaves it as future work.
+- Pitch-shifted or pitch-and-speed-changed audio (e.g. vinyl-style speed-up)
+  can be made in the Speed Lab, and for a matched song the API estimates the
+  pitch offset (`anyspeed/pitch.py`: the query's log-frequency profile slid
+  against the stored one in `pitch_profiles.npz`). Recognition itself is not
+  robust to it — the paper leaves it as future work and the published weights
+  saw time-stretch only. `pipeline/eval_speed_pitch.py` measures it (queries are
+  shifted at full sample rate, then reduced to 8 kHz, as in the browser); until
+  its full run exists no pitch figures are published and the Evaluation page
+  omits the speed × pitch section.
 - The published weights were trained with time-stretch augmentation only (no
   noise or room simulation). In our simulated microphone test PeakNetFP still
   ranks the right song first most of the time, but with lower scores, so it
