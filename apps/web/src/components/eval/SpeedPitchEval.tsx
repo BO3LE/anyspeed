@@ -153,7 +153,7 @@ function DetailCard({ cell, coord }: { cell: MatrixCell | null; coord: Coord | n
         {stat("Speed MAE", typeof p.speed_mae === "number" ? `${p.speed_mae.toFixed(3)}×` : "n/a")}
         {stat("Pitch MAE", typeof p.pitch_mae_st === "number" ? `${p.pitch_mae_st.toFixed(2)} st` : "n/a")}
         {stat(
-          "Latency C / P",
+          "Engine time C / P (benchmark, all cores busy)",
           `${typeof cell.classic.mean_latency_ms === "number" ? cell.classic.mean_latency_ms.toFixed(0) : "–"} / ${typeof p.mean_latency_ms === "number" ? p.mean_latency_ms.toFixed(0) : "–"} ms`,
         )}
       </dl>
@@ -339,6 +339,13 @@ function Loaded({ data }: { data: EvalMatrix2D }) {
       {metric === "delta" && <p className="-mt-4 text-sm text-ink-soft">Green: PeakNetFP finds the song more often. Pink: Classic does.</p>}
       {metric === "found" && (
         <p className="-mt-4 text-sm text-ink-soft">Found rate: the right track ranked first and its score cleared the threshold, so the app reports it as found.</p>
+      )}
+      {(metric === "found" || metric === "hit") && data.dataset?.pitch_search && (
+        <p className="-mt-4 text-sm text-ink-soft" data-testid="corner-note">
+          Why PeakNetFP&rsquo;s corners are weaker: the pitch search undoes a shift by resampling, which changes the tempo by the same
+          factor. The slowest speeds with upward shifts and the fastest with downward shifts then reach the network outside the
+          0.5×–2× range it was trained for; 2× with −6 st, for example, arrives at 2.83×.
+        </p>
       )}
       {metric === "plain" && (
         <p className="-mt-4 text-sm text-ink-soft">

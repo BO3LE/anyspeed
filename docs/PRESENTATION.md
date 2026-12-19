@@ -53,7 +53,7 @@ See [`STATUS.md`](STATUS.md) for the full list. Short version:
 
 - Try it with real microphones on real phones (so far only simulated).
 - Switch on the shared history store.
-- Pitch-shifted audio — the Speed Lab can now shift pitch and a matched result shows the pitch offset, but recognition was not built for it (the paper's own future work). Measuring it on the full library, then improving it, comes next.
+- A pitch-robust model. Pitch-shifted clips are now found by our own pitch search around the unchanged network (measured on all 500 tracks, see the headline numbers below), but the network itself was still trained on time-stretch only.
 
 ## Question 3 — Who did what?
 
@@ -108,10 +108,11 @@ All from [`RESULTS.md`](RESULTS.md) — 2,000 queries per cell, 10-second clips 
 - **Classic works within about ±10 % of the original speed** (99.6 % at 0.9×, 99.9 % at 1.1×) and collapses beyond it.
 - **PeakNetFP is identified in 99.9 % or more of clips of 5 s and longer at every speed from 0.5× to 2×**; its top-1 hit rate (the paper's metric) never drops below 99.6 % in any cell.
 - **Speed read-out:** within 5 % of the true speed for 96.7–100 % of 10-second clips; mean error 0.004–0.024×.
-- **Unknown songs:** a song that is not in the library is reported as found 0.9–2.1 % of the time by PeakNetFP and 0.4–1.5 % by Classic (calibration target: 1 % per rule).
+- **Unknown songs:** a song that is not in the library is reported as found 0.9–2.2 % of the time by PeakNetFP and 0.4–1.5 % by Classic (calibration target: 1 % per rule).
 - **Test audio:** the paper's published files (SoX tempo).
 - **Is it the authors' model?** On 3,540 one-second segments of real music our port's fingerprints match the authors' TensorFlow code with mean cosine similarity 0.999999; 99.97 % of segments above 0.999.
 - **Through a simulated loudspeaker + room + noise** (not in the paper; 150 clips): at 1× Classic 100 % vs PeakNetFP 77 %; at 1.5× Classic 3 % vs PeakNetFP 77 %. Each engine has its strength.
+- **Pitch-shifted clips (our own addition, not in the paper; 500 queries per cell):** at ±3 semitones PeakNetFP identifies 66–99 % of 10-second clips across the 7 speeds and ranks the right song first in 94–100 % (the network alone identifies 0–2 %, Classic 0 %); at ±6 semitones PeakNetFP identifies 17–99 % of 10-second clips across the 7 speeds and ranks the right song first in 65–100 % (the network alone identifies 0–1 %, Classic 0 %). The low ends are the corners where speed and pitch add up beyond the network's 0.5×–2× range: inside it (59 of 70 shifted cells) PeakNetFP identifies 97.1 % on average (lowest cell 86.8 %), outside it 67.6 % (lowest cell 16.8 %). A wrong song is reported in 0.17 % of pitch-shifted clips on average (the network alone: 0.69 %).
 - **Caveat to say out loud:** our database is the 500 test songs only; the paper hides them among 100,000 others, so its task is harder and our numbers are not directly comparable.
 - **Model size:** 169,296 parameters; fingerprint database for 4.17 hours of music: 2.6 MB.
 
@@ -178,5 +179,6 @@ that repository.
 **How many agents?** The log site's Overview and Agents pages give the live
 count, with the exact instructions each agent received and what it returned.
 
-**What would you do next?** Pitch-shift robustness (the paper's future work),
-real-device microphone tests, a bigger library with distractors.
+**What would you do next?** Retrain the network with pitch augmentation (our
+pitch search works around the published weights; the paper leaves pitch as
+future work), real-device microphone tests, a bigger library with distractors.
