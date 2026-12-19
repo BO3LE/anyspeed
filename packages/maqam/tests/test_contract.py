@@ -27,6 +27,19 @@ def test_signatures_are_the_contracts():
                                     ("flavour", P.KEYWORD_ONLY, "nominal"), ("pitch", P.KEYWORD_ONLY, None)]
 
 
+def test_drone_has_the_contracts_shape_and_only_adds_keyword_options():
+    # contract 1.1, section 4: drone(tonic_hz, duration_s, sample_rate, *, maqam=None, level=0.2); further keyword options allowed
+    shape = _shape(maqam.drone)
+    assert shape[:3] == [("tonic_hz", P.POSITIONAL_OR_KEYWORD, P.empty), ("duration_s", P.POSITIONAL_OR_KEYWORD, P.empty),
+                         ("sample_rate", P.POSITIONAL_OR_KEYWORD, P.empty)]
+    extras = {name: (kind, default) for name, kind, default in shape[3:]}
+    assert extras["maqam"] == (P.KEYWORD_ONLY, None) and extras["level"] == (P.KEYWORD_ONLY, 0.2)
+    assert all(kind is P.KEYWORD_ONLY and default is not P.empty for kind, default in extras.values())
+    tone = maqam.drone(146.83, 0.5, 44100, maqam=maqam.list_maqamat()[2], level=0.2)
+    assert tone.dtype.name == "float32" and tone.ndim == 1 and len(tone) == 22050
+    assert abs(float(abs(tone).max()) - 0.2) < 1e-6
+
+
 def test_list_maqamat_is_the_five_in_contract_order():
     rows = maqam.list_maqamat()
     assert [m.id for m in rows] == list(MAQAM_IDS)
