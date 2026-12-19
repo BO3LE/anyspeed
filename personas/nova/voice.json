@@ -1,0 +1,32 @@
+{
+  "schema": "anyspeed.persona.voice/1",
+  "persona_id": "nova",
+  "providers": {
+    "elevenlabs": {
+      "voice_id": null,
+      "model_id": "eleven_voice_changer_v2",
+      "voice_changer_mode": "singing",
+      "pitch_shift_semitones": 0,
+      "remove_background_noise": false,
+      "voice_design": {
+        "status": "not designed",
+        "brief": "smooth, expressive female",
+        "prompt": "A woman in her late twenties with a smooth, velvety alto. Warm low notes and an airy top; relaxed, expressive and intimate, with long, flowing phrases. Neutral English accent. Close, dry studio recording: no reverb, no music, no background noise.",
+        "preview_text": "Hi, I'm Nova. I sing smooth R&B, soft and low at first, then I let the melody open up and carry the feeling home.",
+        "preview_language": "en",
+        "notes": "An original, fictional voice. Do not base it on, name, or steer it towards any real singer or speaker. A designed voice can sound different when it sings than in its spoken preview, so judge it on a converted excerpt."
+      }
+    },
+    "local-dsp": {
+      "pitch_semitones": 0,
+      "formant_ratio": 1.07,
+      "tilt_db_per_octave": -0.5
+    },
+    "seed-vc": {
+      "reference_audio": null
+    },
+    "mock": {
+      "tremolo_hz": 5.5
+    }
+  }
+}

@@ -1,0 +1,32 @@
+{
+  "schema": "anyspeed.persona.voice/1",
+  "persona_id": "zayn",
+  "providers": {
+    "elevenlabs": {
+      "voice_id": null,
+      "model_id": "eleven_voice_changer_v2",
+      "voice_changer_mode": "singing",
+      "pitch_shift_semitones": 0,
+      "remove_background_noise": false,
+      "voice_design": {
+        "status": "not designed",
+        "brief": "youthful, energetic male",
+        "prompt": "A man in his early twenties with a bright, youthful tenor. Light, clean and energetic, with a smile in the voice and crisp consonants; modern and confident, never gravelly. Neutral English accent. Close, dry studio recording: no reverb, no music, no background noise.",
+        "preview_text": "Hey, I'm Zayn. I sing bright, modern pop with a lot of energy, and I love a chorus you keep humming all day long.",
+        "preview_language": "en",
+        "notes": "An original, fictional voice. Do not base it on, name, or steer it towards any real singer or speaker. A designed voice can sound different when it sings than in its spoken preview, so judge it on a converted excerpt."
+      }
+    },
+    "local-dsp": {
+      "pitch_semitones": 0,
+      "formant_ratio": 1.04,
+      "tilt_db_per_octave": 1.5
+    },
+    "seed-vc": {
+      "reference_audio": null
+    },
+    "mock": {
+      "tremolo_hz": 6.5
+    }
+  }
+}
