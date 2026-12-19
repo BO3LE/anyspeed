@@ -1,0 +1,236 @@
+{
+ "id": "layan-nahawand-lullaby",
+ "persona_id": "layan",
+ "duration_s": 11.5,
+ "segments": [
+  {
+   "start_s": 0.0,
+   "end_s": 0.3,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 0.3,
+   "end_s": 0.36,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 0.36,
+   "end_s": 0.9,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 0.9,
+   "end_s": 0.96,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 0.96,
+   "end_s": 1.5,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 1.5,
+   "end_s": 1.56,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 1.56,
+   "end_s": 2.7,
+   "phoneme": "u",
+   "viseme": "U"
+  },
+  {
+   "start_s": 2.7,
+   "end_s": 2.76,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 2.76,
+   "end_s": 3.3,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 3.3,
+   "end_s": 3.36,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 3.36,
+   "end_s": 3.9,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 3.9,
+   "end_s": 3.96,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 3.96,
+   "end_s": 5.1,
+   "phoneme": "u",
+   "viseme": "U"
+  },
+  {
+   "start_s": 5.1,
+   "end_s": 5.7,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 5.7,
+   "end_s": 5.775,
+   "phoneme": "n",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 5.775,
+   "end_s": 6.3,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 6.3,
+   "end_s": 6.375,
+   "phoneme": "n",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 6.375,
+   "end_s": 6.9,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 6.9,
+   "end_s": 6.975,
+   "phoneme": "n",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 6.975,
+   "end_s": 8.1,
+   "phoneme": "i",
+   "viseme": "I"
+  },
+  {
+   "start_s": 8.1,
+   "end_s": 8.175,
+   "phoneme": "n",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 8.175,
+   "end_s": 8.7,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 8.7,
+   "end_s": 8.775,
+   "phoneme": "m",
+   "viseme": "PP"
+  },
+  {
+   "start_s": 8.775,
+   "end_s": 9.3,
+   "phoneme": "u",
+   "viseme": "U"
+  },
+  {
+   "start_s": 9.3,
+   "end_s": 9.36,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 9.36,
+   "end_s": 11.1,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 11.1,
+   "end_s": 11.5,
+   "phoneme": "-",
+   "viseme": "sil"
+  }
+ ],
+ "notes": [
+  {
+   "start_s": 0.3,
+   "end_s": 0.9,
+   "f0_hz": 196.0
+  },
+  {
+   "start_s": 0.9,
+   "end_s": 1.5,
+   "f0_hz": 233.085
+  },
+  {
+   "start_s": 1.5,
+   "end_s": 2.7,
+   "f0_hz": 293.668
+  },
+  {
+   "start_s": 2.7,
+   "end_s": 3.3,
+   "f0_hz": 261.629
+  },
+  {
+   "start_s": 3.3,
+   "end_s": 3.9,
+   "f0_hz": 233.085
+  },
+  {
+   "start_s": 3.9,
+   "end_s": 5.1,
+   "f0_hz": 220.003
+  },
+  {
+   "start_s": 5.7,
+   "end_s": 6.3,
+   "f0_hz": 233.085
+  },
+  {
+   "start_s": 6.3,
+   "end_s": 6.9,
+   "f0_hz": 293.668
+  },
+  {
+   "start_s": 6.9,
+   "end_s": 7.8,
+   "f0_hz": 311.131
+  },
+  {
+   "start_s": 7.8,
+   "end_s": 8.1,
+   "f0_hz": 293.668
+  },
+  {
+   "start_s": 8.1,
+   "end_s": 8.7,
+   "f0_hz": 233.085
+  },
+  {
+   "start_s": 8.7,
+   "end_s": 9.3,
+   "f0_hz": 220.003
+  },
+  {
+   "start_s": 9.3,
+   "end_s": 11.1,
+   "f0_hz": 196.0
+  }
+ ]
+}

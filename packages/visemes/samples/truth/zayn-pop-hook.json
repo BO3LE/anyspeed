@@ -1,0 +1,360 @@
+{
+ "id": "zayn-pop-hook",
+ "persona_id": "zayn",
+ "duration_s": 10.2,
+ "segments": [
+  {
+   "start_s": 0.0,
+   "end_s": 0.3,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 0.3,
+   "end_s": 0.375,
+   "phoneme": "n",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 0.375,
+   "end_s": 0.55,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 0.55,
+   "end_s": 0.625,
+   "phoneme": "n",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 0.625,
+   "end_s": 0.8,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 0.8,
+   "end_s": 0.875,
+   "phoneme": "n",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 0.875,
+   "end_s": 1.3,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 1.3,
+   "end_s": 1.37,
+   "phoneme": "h",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 1.37,
+   "end_s": 1.8,
+   "phoneme": "e",
+   "viseme": "E"
+  },
+  {
+   "start_s": 1.8,
+   "end_s": 2.05,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 2.05,
+   "end_s": 2.11,
+   "phoneme": "y",
+   "viseme": "I"
+  },
+  {
+   "start_s": 2.11,
+   "end_s": 2.3,
+   "phoneme": "o",
+   "viseme": "O"
+  },
+  {
+   "start_s": 2.3,
+   "end_s": 2.375,
+   "phoneme": "n",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 2.375,
+   "end_s": 2.55,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 2.55,
+   "end_s": 2.625,
+   "phoneme": "n",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 2.625,
+   "end_s": 2.8,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 2.8,
+   "end_s": 2.875,
+   "phoneme": "n",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 2.875,
+   "end_s": 3.3,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 3.3,
+   "end_s": 3.37,
+   "phoneme": "h",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 3.37,
+   "end_s": 3.8,
+   "phoneme": "e",
+   "viseme": "E"
+  },
+  {
+   "start_s": 3.8,
+   "end_s": 4.05,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 4.05,
+   "end_s": 4.11,
+   "phoneme": "y",
+   "viseme": "I"
+  },
+  {
+   "start_s": 4.11,
+   "end_s": 5.3,
+   "phoneme": "o",
+   "viseme": "O"
+  },
+  {
+   "start_s": 5.3,
+   "end_s": 5.36,
+   "phoneme": "w",
+   "viseme": "U"
+  },
+  {
+   "start_s": 5.36,
+   "end_s": 5.8,
+   "phoneme": "e",
+   "viseme": "E"
+  },
+  {
+   "start_s": 5.8,
+   "end_s": 5.864,
+   "phoneme": "g",
+   "viseme": "kk"
+  },
+  {
+   "start_s": 5.864,
+   "end_s": 6.8,
+   "phoneme": "o",
+   "viseme": "O"
+  },
+  {
+   "start_s": 6.8,
+   "end_s": 7.3,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 7.3,
+   "end_s": 7.379,
+   "phoneme": "p",
+   "viseme": "PP"
+  },
+  {
+   "start_s": 7.379,
+   "end_s": 7.55,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 7.55,
+   "end_s": 7.629,
+   "phoneme": "p",
+   "viseme": "PP"
+  },
+  {
+   "start_s": 7.629,
+   "end_s": 7.8,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 7.8,
+   "end_s": 7.864,
+   "phoneme": "d",
+   "viseme": "DD"
+  },
+  {
+   "start_s": 7.864,
+   "end_s": 8.3,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 8.3,
+   "end_s": 8.379,
+   "phoneme": "p",
+   "viseme": "PP"
+  },
+  {
+   "start_s": 8.379,
+   "end_s": 8.55,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 8.55,
+   "end_s": 8.629,
+   "phoneme": "p",
+   "viseme": "PP"
+  },
+  {
+   "start_s": 8.629,
+   "end_s": 8.8,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 8.8,
+   "end_s": 8.864,
+   "phoneme": "d",
+   "viseme": "DD"
+  },
+  {
+   "start_s": 8.864,
+   "end_s": 9.8,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 9.8,
+   "end_s": 10.2,
+   "phoneme": "-",
+   "viseme": "sil"
+  }
+ ],
+ "notes": [
+  {
+   "start_s": 0.3,
+   "end_s": 0.55,
+   "f0_hz": 146.83
+  },
+  {
+   "start_s": 0.55,
+   "end_s": 0.8,
+   "f0_hz": 146.83
+  },
+  {
+   "start_s": 0.8,
+   "end_s": 1.3,
+   "f0_hz": 184.994
+  },
+  {
+   "start_s": 1.3,
+   "end_s": 1.8,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 2.05,
+   "end_s": 2.3,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 2.3,
+   "end_s": 2.55,
+   "f0_hz": 184.994
+  },
+  {
+   "start_s": 2.55,
+   "end_s": 2.8,
+   "f0_hz": 184.994
+  },
+  {
+   "start_s": 2.8,
+   "end_s": 3.3,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 3.3,
+   "end_s": 3.8,
+   "f0_hz": 246.938
+  },
+  {
+   "start_s": 4.05,
+   "end_s": 4.3,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 4.3,
+   "end_s": 4.8,
+   "f0_hz": 184.994
+  },
+  {
+   "start_s": 4.8,
+   "end_s": 5.05,
+   "f0_hz": 164.811
+  },
+  {
+   "start_s": 5.05,
+   "end_s": 5.3,
+   "f0_hz": 146.83
+  },
+  {
+   "start_s": 5.3,
+   "end_s": 5.8,
+   "f0_hz": 184.994
+  },
+  {
+   "start_s": 5.8,
+   "end_s": 6.8,
+   "f0_hz": 146.83
+  },
+  {
+   "start_s": 7.3,
+   "end_s": 7.55,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 7.55,
+   "end_s": 7.8,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 7.8,
+   "end_s": 8.3,
+   "f0_hz": 246.938
+  },
+  {
+   "start_s": 8.3,
+   "end_s": 8.55,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 8.55,
+   "end_s": 8.8,
+   "f0_hz": 184.994
+  },
+  {
+   "start_s": 8.8,
+   "end_s": 9.8,
+   "f0_hz": 146.83
+  }
+ ]
+}

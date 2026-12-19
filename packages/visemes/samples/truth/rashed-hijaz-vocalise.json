@@ -1,0 +1,185 @@
+{
+ "id": "rashed-hijaz-vocalise",
+ "persona_id": "rashed",
+ "duration_s": 13.5571,
+ "segments": [
+  {
+   "start_s": 0.0,
+   "end_s": 0.3,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 0.3,
+   "end_s": 0.36,
+   "phoneme": "y",
+   "viseme": "I"
+  },
+  {
+   "start_s": 0.36,
+   "end_s": 3.1571,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 3.1571,
+   "end_s": 3.2171,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 3.2171,
+   "end_s": 4.5857,
+   "phoneme": "e",
+   "viseme": "E"
+  },
+  {
+   "start_s": 4.5857,
+   "end_s": 4.6457,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 4.6457,
+   "end_s": 6.0143,
+   "phoneme": "i",
+   "viseme": "I"
+  },
+  {
+   "start_s": 6.0143,
+   "end_s": 6.7286,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 6.7286,
+   "end_s": 6.7886,
+   "phoneme": "y",
+   "viseme": "I"
+  },
+  {
+   "start_s": 6.7886,
+   "end_s": 8.1571,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 8.1571,
+   "end_s": 8.2171,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 8.2171,
+   "end_s": 9.5857,
+   "phoneme": "e",
+   "viseme": "E"
+  },
+  {
+   "start_s": 9.5857,
+   "end_s": 9.6457,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 9.6457,
+   "end_s": 11.0143,
+   "phoneme": "i",
+   "viseme": "I"
+  },
+  {
+   "start_s": 11.0143,
+   "end_s": 13.1571,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 13.1571,
+   "end_s": 13.5571,
+   "phoneme": "-",
+   "viseme": "sil"
+  }
+ ],
+ "notes": [
+  {
+   "start_s": 0.3,
+   "end_s": 1.7286,
+   "f0_hz": 164.814
+  },
+  {
+   "start_s": 1.7286,
+   "end_s": 2.0857,
+   "f0_hz": 174.614
+  },
+  {
+   "start_s": 2.0857,
+   "end_s": 2.4429,
+   "f0_hz": 164.814
+  },
+  {
+   "start_s": 2.4429,
+   "end_s": 3.1571,
+   "f0_hz": 146.832
+  },
+  {
+   "start_s": 3.1571,
+   "end_s": 4.2286,
+   "f0_hz": 138.591
+  },
+  {
+   "start_s": 4.2286,
+   "end_s": 4.5857,
+   "f0_hz": 116.541
+  },
+  {
+   "start_s": 4.5857,
+   "end_s": 6.0143,
+   "f0_hz": 110.0
+  },
+  {
+   "start_s": 6.7286,
+   "end_s": 7.4429,
+   "f0_hz": 138.591
+  },
+  {
+   "start_s": 7.4429,
+   "end_s": 7.8,
+   "f0_hz": 146.832
+  },
+  {
+   "start_s": 7.8,
+   "end_s": 8.1571,
+   "f0_hz": 164.814
+  },
+  {
+   "start_s": 8.1571,
+   "end_s": 8.8714,
+   "f0_hz": 174.614
+  },
+  {
+   "start_s": 8.8714,
+   "end_s": 9.5857,
+   "f0_hz": 164.814
+  },
+  {
+   "start_s": 9.5857,
+   "end_s": 9.9429,
+   "f0_hz": 146.832
+  },
+  {
+   "start_s": 9.9429,
+   "end_s": 10.3,
+   "f0_hz": 138.591
+  },
+  {
+   "start_s": 10.3,
+   "end_s": 11.0143,
+   "f0_hz": 116.541
+  },
+  {
+   "start_s": 11.0143,
+   "end_s": 13.1571,
+   "f0_hz": 110.0
+  }
+ ]
+}

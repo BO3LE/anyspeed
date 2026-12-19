@@ -1,0 +1,144 @@
+{
+ "id": "nova-rnb-swell",
+ "persona_id": "nova",
+ "duration_s": 10.075,
+ "segments": [
+  {
+   "start_s": 0.0,
+   "end_s": 0.3,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 0.3,
+   "end_s": 0.375,
+   "phoneme": "m",
+   "viseme": "PP"
+  },
+  {
+   "start_s": 0.375,
+   "end_s": 1.8,
+   "phoneme": "u",
+   "viseme": "U"
+  },
+  {
+   "start_s": 1.8,
+   "end_s": 1.86,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 1.86,
+   "end_s": 3.3,
+   "phoneme": "o",
+   "viseme": "O"
+  },
+  {
+   "start_s": 3.3,
+   "end_s": 3.675,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 3.675,
+   "end_s": 3.785,
+   "phoneme": "s",
+   "viseme": "SS"
+  },
+  {
+   "start_s": 3.785,
+   "end_s": 4.425,
+   "phoneme": "e",
+   "viseme": "E"
+  },
+  {
+   "start_s": 4.425,
+   "end_s": 4.485,
+   "phoneme": "y",
+   "viseme": "I"
+  },
+  {
+   "start_s": 4.485,
+   "end_s": 6.675,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 6.675,
+   "end_s": 6.775,
+   "phoneme": "f",
+   "viseme": "FF"
+  },
+  {
+   "start_s": 6.775,
+   "end_s": 7.425,
+   "phoneme": "o",
+   "viseme": "O"
+  },
+  {
+   "start_s": 7.425,
+   "end_s": 7.495,
+   "phoneme": "h",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 7.495,
+   "end_s": 9.675,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 9.675,
+   "end_s": 10.075,
+   "phoneme": "-",
+   "viseme": "sil"
+  }
+ ],
+ "notes": [
+  {
+   "start_s": 0.3,
+   "end_s": 1.05,
+   "f0_hz": 185.0
+  },
+  {
+   "start_s": 1.05,
+   "end_s": 1.8,
+   "f0_hz": 220.003
+  },
+  {
+   "start_s": 1.8,
+   "end_s": 3.3,
+   "f0_hz": 246.945
+  },
+  {
+   "start_s": 3.675,
+   "end_s": 4.425,
+   "f0_hz": 277.187
+  },
+  {
+   "start_s": 4.425,
+   "end_s": 5.925,
+   "f0_hz": 329.633
+  },
+  {
+   "start_s": 5.925,
+   "end_s": 6.3,
+   "f0_hz": 277.187
+  },
+  {
+   "start_s": 6.3,
+   "end_s": 6.675,
+   "f0_hz": 246.945
+  },
+  {
+   "start_s": 6.675,
+   "end_s": 7.425,
+   "f0_hz": 220.003
+  },
+  {
+   "start_s": 7.425,
+   "end_s": 9.675,
+   "f0_hz": 185.0
+  }
+ ]
+}
