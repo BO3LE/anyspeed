@@ -1,0 +1,36 @@
+{
+  "schema": "anyspeed.persona.avatar/1",
+  "persona_id": "zayn",
+  "model_url": "/models/personas/zayn.glb",
+  "poster_url": null,
+  "description": "Zayn, a stylised 3D character with swept-up dark hair, wearing a cobalt bomber jacket over a white tee and a silver chain.",
+  "colors": {
+    "accent": "#2B59C3",
+    "backdrop": "#16254A",
+    "glow": "#8FB0FF"
+  },
+  "expression": {
+    "preset": "bright",
+    "brow_pitch": 0.6,
+    "brow_energy": 0.3,
+    "brow_furrow": 0.15,
+    "eye_wide": 0.6,
+    "eye_squint": 0.15,
+    "lid_drop": 0.15,
+    "head_nod": 0.065,
+    "head_lift": 0.03,
+    "head_sway": 0.07,
+    "head_tilt": 0.05,
+    "sway_hz": 0.42,
+    "blink_every_s": [
+      2.4,
+      4.4
+    ],
+    "idle_smile": 0.4
+  },
+  "source": {
+    "generator": "assets/avatars/zayn.py",
+    "tool": "Blender (headless), procedural geometry",
+    "third_party_assets": []
+  }
+}

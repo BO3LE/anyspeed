@@ -1,0 +1,36 @@
+{
+  "schema": "anyspeed.persona.avatar/1",
+  "persona_id": "nova",
+  "model_url": "/models/personas/nova.glb",
+  "poster_url": null,
+  "description": "Nova, a stylised 3D character with a cloud of dark curls and gold hoop earrings, wearing a violet jacket over a black high-neck top and a gold chain.",
+  "colors": {
+    "accent": "#6D4AD6",
+    "backdrop": "#2A1D5C",
+    "glow": "#B9A2FF"
+  },
+  "expression": {
+    "preset": "smooth",
+    "brow_pitch": 0.65,
+    "brow_energy": 0.15,
+    "brow_furrow": 0.2,
+    "eye_wide": 0.25,
+    "eye_squint": 0.45,
+    "lid_drop": 0.45,
+    "head_nod": 0.035,
+    "head_lift": 0.04,
+    "head_sway": 0.06,
+    "head_tilt": 0.08,
+    "sway_hz": 0.28,
+    "blink_every_s": [
+      2.8,
+      5.2
+    ],
+    "idle_smile": 0.3
+  },
+  "source": {
+    "generator": "assets/avatars/nova.py",
+    "tool": "Blender (headless), procedural geometry",
+    "third_party_assets": []
+  }
+}

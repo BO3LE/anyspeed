@@ -1,0 +1,36 @@
+{
+  "schema": "anyspeed.persona.avatar/1",
+  "persona_id": "layan",
+  "model_url": "/models/personas/layan.glb",
+  "poster_url": null,
+  "description": "Layan, a stylised 3D character with dark centre-parted hair under a loosely draped cream shawl, wearing an emerald kaftan with gold embroidery and a gold necklace.",
+  "colors": {
+    "accent": "#12735A",
+    "backdrop": "#0E3B30",
+    "glow": "#7FD6B8"
+  },
+  "expression": {
+    "preset": "tender",
+    "brow_pitch": 0.9,
+    "brow_energy": 0.2,
+    "brow_furrow": 0.1,
+    "eye_wide": 0.2,
+    "eye_squint": 0.2,
+    "lid_drop": 0.75,
+    "head_nod": 0.025,
+    "head_lift": 0.05,
+    "head_sway": 0.04,
+    "head_tilt": 0.075,
+    "sway_hz": 0.2,
+    "blink_every_s": [
+      2.8,
+      5.0
+    ],
+    "idle_smile": 0.25
+  },
+  "source": {
+    "generator": "assets/avatars/layan.py",
+    "tool": "Blender (headless), procedural geometry",
+    "third_party_assets": []
+  }
+}
