@@ -1,9 +1,9 @@
 # Maqam engine: measured results
 
-Written by `scripts/evaluate.py --quick` on 2026-12-20 02:28 +03; do not edit by hand.
+Written by `scripts/evaluate.py --quick` on 2026-12-20 02:35 +03; do not edit by hand.
 
-- commit `38f4ef5`, Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1, pyworld 0.3.5
-- Darwin 25.5.0 arm64, 14 cores; 1 process(es), one thread each; 58 s in all
+- commit `d623587`, Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1, pyworld 0.3.5
+- Darwin 25.5.0 arm64, 14 cores; 1 process(es), one thread each; 44 s in all
 - every vocal is synthesised by `maqam.synth` (a glottal pulse through vowel formants, with vibrato, glides, drift and intonation error), so each note's time and pitch are known exactly; no recording of a person is used
 - 'within 15 c' is the share of sung notes whose centre, read from the retuned audio with YIN over the time the note was really held, lies within 15 cents of the target maqam's degree
 
@@ -88,13 +88,13 @@ Melisma by note length (short: under 0.15 s; medium: 0.15 to 0.30 s; long: 0.30 
 | lament | 1 | 1 | 1 | 1 | 0 |
 | call | 1 | 1 | 1 | 1 | 0 |
 | sway | 1 | 1 | 1 | 1 | 0 |
-| open | 1 | 0 | 0 | 1 | 0 |
+| open | 1 | 0 | 0 | 1 | 1 |
 
 Vocals whose tonic was put on the wrong note:
 
 | vocal | true tonic (Hz) | detected (Hz) | error (c) | true scale | detected scale | flagged uncertain |
 |---|---|---|---|---|---|---|
-| open-major-tenor-155.0Hz | 155.00 | 231.74 | -503.7 | major | major | no |
+| open-major-tenor-155.0Hz | 155.00 | 231.74 | -503.7 | major | major | yes |
 
 ## 9. Formants
 
@@ -123,7 +123,7 @@ One process, one thread, on the machine named above.
 
 | vocal | length (s) | extract_pitch (s) | analyse (s) | apply, one maqam (s) | retune with a pitch track passed in (s) | memory an Analysis holds (MB) |
 |---|---|---|---|---|---|---|
-| call-major-soprano-270.0Hz | 8.5 | 1.43 | 1.53 | 0.23 | 0.46 | 14 |
+| call-major-soprano-270.0Hz | 8.5 | 1.04 | 1.22 | 0.17 | 0.36 | 14 |
 
 ## 12. Length
 

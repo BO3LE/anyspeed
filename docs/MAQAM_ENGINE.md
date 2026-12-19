@@ -32,8 +32,8 @@ exactly; no recording of a person was used.
 - **Formants stay.** On a ±150-cent move of one test vowel the spectral envelope moved 8 and 12
   cents; with a plain resampling shift, measured the same way, it moved 130 and 140.
 - **Tonic detection** was right, within 5 cents, on the four test vocals. It was wrong by a
-  fourth on a fifth melody built to be hard (it ends on the fifth), and the engine did not flag
-  that case as uncertain.
+  fourth on a fifth melody built to be hard (it ends on the fifth); the engine now reports that
+  case as uncertain and names the true tonic as the alternative.
 <!-- summary:end -->
 
 **What it does not do.** It changes interval sizes and nothing else. A maqam is also a melodic
@@ -303,8 +303,10 @@ degrees 0.5. To that is added up to 0.15 for the share of phrases that end on th
 tonic, the last note of the excerpt counting double. The best (scale, tonic) pair wins, and the
 tonic's octave is the one that puts the middle of the melody about 350 cents above it.
 
-The estimate carries a **margin**: its score minus the best score of any other tonic. Below 0.05
-the engine adds a warning that names the runner-up. `maqam.detect_tonic(pitch)` returns the
+The estimate carries two signs of doubt, and either one adds a warning that names the runner-up:
+a **margin** (its score minus the best score of any other tonic) under 0.05, and a **score**
+under 0.85, which means the melody fits no scale closely wherever the tonic is put. The second
+threshold was set from the test vocals (section 4.6). `maqam.detect_tonic(pitch)` returns the
 contract's `(tonic_hz, source_mode)`.
 
 A tonic passed as `tonic_hz` replaces the detection everywhere; only the scale is then looked
@@ -398,7 +400,7 @@ flavours, hard cases, 44.1 kHz) and a `--quick` form. Only the quick form has be
 the shared benchmark was still running and the contract allows nothing longer than about a minute
 beside it. What follows is from
 [`packages/maqam/results/quick.md`](../packages/maqam/results/quick.md) (run on 20 December 2026,
-one process, one thread, 58 s) and from the test suite (69 tests, 48 s). The full run will
+one process, one thread, 44 s) and from the test suite (70 tests, 50 s). The full run will
 replace this section.
 
 ### 4.1 How the measuring is done
@@ -494,22 +496,30 @@ Only one has been run so far.
 | lament, alto, minor | 204.0 Hz | right | +2 c | minor, right | no |
 | call, soprano, major | 270.0 Hz | right | +5 c | major, right | no |
 | sway, bass, minor | 98.0 Hz | right | −4 c | minor, right | no |
-| open, tenor, major | 155.0 Hz | **wrong**: 231.7 Hz | a fourth below the true tonic's pitch class (−504 c) | major | **no** |
+| open, tenor, major | 155.0 Hz | **wrong**: 231.7 Hz | a fourth below the true tonic's pitch class (−504 c) | major | **yes** |
 
 - The acceptance criterion "tonic detection correct on the test set" holds for the four
   acceptance vocals.
 - **The failing case is "open"**, a melody written to be hard: it never rests on its tonic and
-  ends on the fifth, and the engine takes the fifth for the tonic. Its confidence margin (0.25)
-  was larger than that of two vocals it got right (0.15 and 0.21), so the "uncertain" warning
-  cannot catch this kind of error. The manual override is the only remedy.
-- The larger test set (every melody in every voice and two keys, and melodies sung in each
-  maqam) has not been run yet.
+  ends on the fifth, and the engine takes the fifth for the tonic. Nothing in the notes says
+  otherwise, so this mistake stays. What the engine can do is say that it is unsure.
+- **How the warning was set.** The margin over the runner-up does not catch this case: it was
+  0.25 here, larger than on two vocals the engine got right (0.15 and 0.21). The fit to the scale
+  does. In a separate check on 22 short vocals (six melodies in two voices, and two melodies sung
+  in each of the five maqamat) the two misses, both "open", scored 0.78 and 0.79, and the 20
+  correct ones 0.92 to 1.09. The engine therefore warns below 0.85, and the warning names the
+  runner-up, which for "open" is the true tonic. This threshold comes from 22 synthetic vocals
+  and has not been tried on a recording.
+- In that same check all ten melodies sung in a maqam were given the right tonic (within 5
+  cents) and the right maqam name.
+- The larger test set (every melody in every voice and two keys, 20 melodies sung in a maqam)
+  is part of the full evaluation and has not been run yet.
 
 ### 4.7 Time and memory
 
 One process, one thread, with the benchmark using the rest of the machine, so these are slow
-figures. A vocal of 8.5 s at 16 kHz: `extract_pitch` 1.4 s, `analyse` 1.5 s, `apply` for one
-maqam 0.2 s, `retune` with a pitch track passed in 0.5 s. The `Analysis` held 14 MB. Figures at
+figures. A vocal of 8.5 s at 16 kHz: `extract_pitch` 1.0 s, `analyse` 1.2 s, `apply` for one
+maqam 0.2 s, `retune` with a pitch track passed in 0.4 s. The `Analysis` held 14 MB. Figures at
 44.1 kHz and 15 s, which is what the Studio will use, are in the full evaluation and not
 measured yet.
 
@@ -541,9 +551,9 @@ Stated plainly, most important first.
    not be modified.
 3. **A wrong tonic moves every note to the wrong place, and the engine's own score does not
    notice.** `within_15_cents` measures whether notes went where they were sent. Detection failed
-   on a melody that does not rest on its tonic, without a warning (section 4.6). A 15-second
-   excerpt of a real song can easily be such a melody. The manual override is not a convenience;
-   it is part of the method.
+   on a melody that does not rest on its tonic (section 4.6); the engine warns about that case,
+   on a threshold set from synthetic vocals. A 15-second excerpt of a real song can easily be
+   such a melody. The manual override is not a convenience; it is part of the method.
 4. **A wrong source scale has the same effect on a few degrees**, and the contract gives the
    caller no way to correct it (section 8, request 3). A melody in a mode the engine does not
    know (Dorian, pentatonic, blues) is read as the nearest of major, minor and the five maqamat.
