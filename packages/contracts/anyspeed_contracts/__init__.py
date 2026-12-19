@@ -12,17 +12,24 @@ Conventions: times in seconds, pitch in Hz, intervals in cents (1200 per octave)
 from __future__ import annotations
 
 import math
+import re
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
 __all__ = [
-    "PERSONA_IDS", "MAQAM_IDS", "VISEME_IDS", "ORIGINS", "PROVIDERS", "BACKINGS", "SOURCE_KINDS",
-    "VOCAL_SAMPLE_RATE", "MAX_PREVIEW_SECONDS", "ELEVENLABS_ATTRIBUTION",
+    "CONTRACT_VERSION", "PERSONA_IDS", "PERSONA_ID_PATTERN", "MAQAM_IDS", "VISEME_IDS", "ORIGINS", "PROVIDERS", "BACKINGS",
+    "SOURCE_KINDS", "STUDIO_ERROR_CODES", "VOCAL_SAMPLE_RATE", "MAX_PREVIEW_SECONDS", "ELEVENLABS_ATTRIBUTION",
     "ContractError", "Persona", "PitchTrack", "Note", "MaqamSpec", "MaqamResult", "VisemeCue", "VisemeTrack",
-    "ExpressionTrack", "Conversion", "Source", "Performance", "VoiceProvider", "cents",
+    "ExpressionTrack", "Conversion", "Source", "Performance", "VoiceProvider", "cents", "is_persona_id",
 ]
 
+# 1.1 only adds to 1.0: everything written for 1.0 still reads, validates and serialises the same.
+CONTRACT_VERSION = "1.1"
+
+# The built-in personas. A persona id is a lower-case slug and the name of its folder under
+# personas/, so a new character is a new folder: PERSONA_ID_PATTERN says what an id may be.
 PERSONA_IDS = ("rashed", "layan", "zayn", "nova")
+PERSONA_ID_PATTERN = r"[a-z][a-z0-9-]{1,31}"
 MAQAM_IDS = ("nahawand", "hijaz", "rast", "bayati", "saba")
 # Oculus viseme set. A model's morph targets are named "viseme_" + id (viseme_sil, viseme_PP, ...).
 VISEME_IDS = ("sil", "PP", "FF", "TH", "DD", "kk", "CH", "SS", "nn", "RR", "aa", "E", "I", "O", "U")
@@ -31,6 +38,10 @@ ORIGINS = ("live", "cached", "local", "mock")
 PROVIDERS = ("elevenlabs", "local-dsp", "seed-vc", "mock")
 BACKINGS = ("full", "reduced")              # reduced: drums, bass and a drone; the harmony stem is muted
 SOURCE_KINDS = ("library", "recording", "sample")
+# The `code` of the Studio service's error body, {"error": {"code": ..., "message": ...}}.
+STUDIO_ERROR_CODES = ("bad_request", "not_found", "unknown_persona", "unknown_maqam", "too_long", "license_forbids_changes",
+                      "live_disabled", "budget_exceeded", "provider_unavailable", "copyrighted_material", "upload_too_large",
+                      "internal_error")
 
 VOCAL_SAMPLE_RATE = 44100                   # vocals between stages: mono float32 at this rate
 MAX_PREVIEW_SECONDS = 15.0                  # longer input is refused unless a request says otherwise
@@ -55,6 +66,11 @@ def _tag(data: dict, schema: str) -> None:
     _need(data.get("schema") == schema, f"expected schema {schema!r}, got {data.get('schema')!r}")
 
 
+def is_persona_id(value: Any) -> bool:
+    """True for a well-formed persona id (built in or not): 2 to 32 of a-z, 0-9 and "-", starting with a letter."""
+    return isinstance(value, str) and re.fullmatch(PERSONA_ID_PATTERN, value) is not None
+
+
 def cents(f_hz: float, reference_hz: float) -> float:
     """Interval from ``reference_hz`` up to ``f_hz``, in cents."""
     return 1200.0 * math.log2(f_hz / reference_hz)
@@ -74,7 +90,7 @@ class Persona:
     SCHEMA = "anyspeed.persona/1"
 
     def __post_init__(self) -> None:
-        _need(self.id in PERSONA_IDS, f"unknown persona id {self.id!r}")
+        _need(is_persona_id(self.id), f"not a persona id: {self.id!r} (a lower-case slug such as 'rashed')")
         _need(self.fictional is True, "personas are original fictional characters")
 
     def to_dict(self) -> dict:
@@ -333,7 +349,9 @@ class Performance:
     """One playable performance (performance.json): what the Stage page needs and nothing else.
 
     The ``*_url`` fields are relative to the manifest's own location unless they are absolute, so the
-    same manifest works from the Studio service, a public folder or a demo pack.
+    same manifest works from the Studio service, a public folder or a demo pack. ``warnings`` says in
+    plain words what could not be done (a step that was skipped, a fall-back that was taken); it is
+    left out of the JSON when empty.
     """
 
     id: str
@@ -352,11 +370,13 @@ class Performance:
     credits_estimated: int | None = None
     credits_charged: int | None = None
     attribution: str | None = None
+    warnings: tuple[str, ...] = ()
 
     SCHEMA = "anyspeed.performance/1"
 
     def __post_init__(self) -> None:
-        _need(self.persona_id in PERSONA_IDS, f"unknown persona id {self.persona_id!r}")
+        _need(is_persona_id(self.persona_id), f"not a persona id: {self.persona_id!r}")
+        _need(isinstance(self.warnings, tuple) and all(isinstance(w, str) and w for w in self.warnings), "warnings are non-empty strings")
         _need(self.maqam_id is None or self.maqam_id in MAQAM_IDS, f"unknown maqam id {self.maqam_id!r}")
         _need(self.origin in ORIGINS and self.provider in PROVIDERS, "unknown origin or provider")
         _need((self.origin in ("live", "cached")) == (self.provider == "elevenlabs"),
@@ -365,11 +385,14 @@ class Performance:
         _need(_finite(self.duration_s) and self.duration_s > 0, "duration_s must be positive")
 
     def to_dict(self) -> dict:
-        return {"schema": self.SCHEMA, "id": self.id, "persona_id": self.persona_id, "maqam_id": self.maqam_id, "source": self.source.to_dict(),
-                "audio_url": self.audio_url, "audio_mime": self.audio_mime, "duration_s": self.duration_s, "visemes_url": self.visemes_url,
-                "expression_url": self.expression_url, "pitch_url": self.pitch_url, "origin": self.origin, "provider": self.provider,
-                "credits_estimated": self.credits_estimated, "credits_charged": self.credits_charged, "attribution": self.attribution,
-                "created_at": self.created_at}
+        out = {"schema": self.SCHEMA, "id": self.id, "persona_id": self.persona_id, "maqam_id": self.maqam_id, "source": self.source.to_dict(),
+               "audio_url": self.audio_url, "audio_mime": self.audio_mime, "duration_s": self.duration_s, "visemes_url": self.visemes_url,
+               "expression_url": self.expression_url, "pitch_url": self.pitch_url, "origin": self.origin, "provider": self.provider,
+               "credits_estimated": self.credits_estimated, "credits_charged": self.credits_charged, "attribution": self.attribution,
+               "created_at": self.created_at}
+        if self.warnings:
+            out["warnings"] = list(self.warnings)
+        return out
 
     @classmethod
     def from_dict(cls, data: dict) -> "Performance":
@@ -378,7 +401,8 @@ class Performance:
                    duration_s=float(data["duration_s"]), visemes_url=data["visemes_url"], origin=data["origin"], provider=data["provider"],
                    created_at=data["created_at"], maqam_id=data.get("maqam_id"), audio_mime=data.get("audio_mime", "audio/mpeg"),
                    expression_url=data.get("expression_url"), pitch_url=data.get("pitch_url"), credits_estimated=data.get("credits_estimated"),
-                   credits_charged=data.get("credits_charged"), attribution=data.get("attribution"))
+                   credits_charged=data.get("credits_charged"), attribution=data.get("attribution"),
+                   warnings=tuple(data.get("warnings") or ()))
 
 
 @runtime_checkable

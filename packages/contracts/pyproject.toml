@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "anyspeed-contracts"
-version = "1.0.0"
+version = "1.1.0"
 description = "Shared data structures of the AnySpeed persona studio (docs/STUDIO_CONTRACT.md)"
 requires-python = ">=3.10"
 dependencies = []
