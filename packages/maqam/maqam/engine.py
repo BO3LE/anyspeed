@@ -108,8 +108,11 @@ def retonic(analysis: Analysis, *, tonic_hz: float | None = None, source_mode: s
 
 def _tonic_warnings(estimate: tonic_mod.TonicEstimate) -> list[str]:
     out = [f"Tonic detected as {estimate.tonic_hz:.1f} Hz in {estimate.mode}; pass tonic_hz if that is wrong."]
-    if not estimate.confident:
+    if estimate.close_call:
         out.append(f"The tonic is uncertain: {estimate.runner_up[0]:.1f} Hz in {estimate.runner_up[1]} fits almost as well.")
+    elif estimate.poor_fit:
+        out.append(f"The tonic is uncertain: the melody fits no scale closely, as when it does not come to rest on its tonic. "
+                   f"The next candidate is {estimate.runner_up[0]:.1f} Hz in {estimate.runner_up[1]}.")
     return out
 
 

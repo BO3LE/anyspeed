@@ -32,6 +32,9 @@ CADENCE_WEIGHT = 0.15        # how much "phrases end here" can add to a correlat
 PHRASE_GAP_S = 0.25          # a silence this long ends a phrase
 CADENCE_CENTS = 35.0
 MELODY_ABOVE_TONIC = 350.0   # the middle of a melody usually sits about this far above its tonic
+MIN_MARGIN = 0.05            # the best tonic must beat every other tonic by this much
+MIN_SCORE = 0.85             # and fit its scale this well. Set from the test vocals: melodies whose tonic was found
+                             # scored 0.92 and above, a melody that never rests on its tonic 0.78 (docs/MAQAM_ENGINE.md, 4.6)
 
 
 @dataclass(frozen=True)
@@ -43,8 +46,18 @@ class TonicEstimate:
     margin: float                        # score minus the runner-up's score; small means unsure
 
     @property
+    def close_call(self) -> bool:
+        """Another tonic fits almost as well."""
+        return self.margin < MIN_MARGIN
+
+    @property
+    def poor_fit(self) -> bool:
+        """The melody matches no scale closely at any tonic: typically it never rests on its tonic."""
+        return self.score < MIN_SCORE
+
+    @property
     def confident(self) -> bool:
-        return self.margin >= 0.05
+        return not (self.close_call or self.poor_fit)
 
 
 def _circular_gauss(sigma: float) -> np.ndarray:
