@@ -100,7 +100,7 @@ def _tonic_row(estimate: tonic.TonicEstimate, truth: synth.Truth) -> dict:
     err = 1200.0 * math.log2(estimate.tonic_hz / truth.tonic_hz)
     return {"true_tonic_hz": truth.tonic_hz, "tonic_hz": round(estimate.tonic_hz, 2), "tonic_error_cents": round(_fold(err), 1),
             "octave_error": int(round((err - _fold(err)) / 1200.0)), "true_mode": truth.mode, "mode": estimate.mode,
-            "margin": round(estimate.margin, 3), "confident": estimate.confident,
+            "score": round(estimate.score, 3), "margin": round(estimate.margin, 3), "confident": estimate.confident,
             "pitch_class_right": abs(_fold(err)) <= 25.0, "octave_right": abs(err) <= 25.0, "mode_right": estimate.mode == truth.mode}
 
 
@@ -196,8 +196,10 @@ def job_timing(case: dict) -> dict:
     t0 = time.perf_counter()
     maqam.retune(audio, rate, "rast", pitch=track)
     t_retune_with_track = time.perf_counter() - t0
+    held_mb = (analysis.frames.envelope.nbytes + analysis.frames.aperiodicity.nbytes + analysis.original.nbytes) / 1e6
     return {"vocal": truth.name, "rate": rate, "seconds": round(len(audio) / rate, 2), "extract_pitch_s": round(t_pitch, 2),
-            "analyse_s": round(t_analyse, 2), "apply_s": round(t_apply, 2), "retune_with_track_s": round(t_retune_with_track, 2)}
+            "analyse_s": round(t_analyse, 2), "apply_s": round(t_apply, 2), "retune_with_track_s": round(t_retune_with_track, 2),
+            "analysis_mb": round(held_mb, 1)}
 
 
 JOBS = {"tracker": job_tracker, "tonic": job_tonic, "retune": job_retune, "formants": job_formants, "timing": job_timing}
@@ -224,9 +226,12 @@ def plan(quick: bool) -> list[tuple[str, str, dict]]:
     if quick:
         small = {"rate": 16000, "tempo": 200.0}
         items.append(("tracker", "tracker", {**acceptance_case("lament"), **small}))
-        items.append(("tonic", "tonic", {**acceptance_case("sway"), **small}))
+        for name in ACCEPTANCE:
+            items.append(("tonic", "tonic", {**acceptance_case(name), **small}))
         items.append(("tonic", "tonic", {"melody": "open", "voice": "tenor", "tonic_hz": 155.0, **small}))
-        items.append(("acceptance", "retune", {**acceptance_case("arch"), **small, "targets": [("rast", "nominal"), ("saba", "nominal")], "vibrato": True}))
+        # the acceptance check itself, at a low rate and a quick tempo so that it fits beside another job
+        for name in ACCEPTANCE:
+            items.append(("acceptance", "retune", {**acceptance_case(name), **small, "targets": nominal, "vibrato": name == "arch"}))
         items.append(("flavours", "retune", {**acceptance_case("arch"), **small, "targets": [("rast", "egyptian")]}))
         items.append(("hard", "retune", {"name": "melisma at 140 bpm", "melody": "melisma", "voice": "alto", "tonic_hz": 220.0,
                                          "rate": 16000, "tempo": 140.0, "targets": [("hijaz", "nominal")]}))
@@ -360,7 +365,8 @@ def write_markdown(data: dict) -> str:
     if s.get("acceptance"):
         out += ["## 1. Acceptance: four vocals on each maqam", "",
                 f"Vocals at {RATE} Hz and {TEMPO:.0f} beats a minute, tonic detected, nominal tables. The bar is 80% of note centres within 15 cents."
-                if not meta["quick"] else "Quick subset.", ""]
+                if not meta["quick"] else "Quick subset: the same four vocals at 16000 Hz and 200 beats a minute (5 to 9 s each), tonic detected, "
+                "nominal tables. The bar is 80% of note centres within 15 cents.", ""]
         cells = {(r["case"], t["maqam"]): t for r, t in _all_targets(s["acceptance"])}
         names = [r["case"] for r in s["acceptance"]]
         head = ["maqam"] + [f"{n} ({next(r['vocal'] for r in s['acceptance'] if r['case'] == n)})" for n in names] + ["all four at 80% or more"]
@@ -477,9 +483,10 @@ def write_markdown(data: dict) -> str:
 
     if s.get("timing"):
         out += ["## 11. Time taken", "", "One process, one thread, on the machine named above.", ""]
-        out += _table(["vocal", "length (s)", "extract_pitch (s)", "analyse (s)", "apply, one maqam (s)", "retune with a pitch track passed in (s)"],
+        out += _table(["vocal", "length (s)", "extract_pitch (s)", "analyse (s)", "apply, one maqam (s)", "retune with a pitch track passed in (s)",
+                       "memory an Analysis holds (MB)"],
                       [[r["vocal"], _num(r["seconds"], 1), _num(r["extract_pitch_s"], 2), _num(r["analyse_s"], 2), _num(r["apply_s"], 2),
-                        _num(r["retune_with_track_s"], 2)] for r in s["timing"]])
+                        _num(r["retune_with_track_s"], 2), _num(r.get("analysis_mb"), 0)] for r in s["timing"]])
 
     lengths = [t["length_exact"] for key in s for r in s[key] if isinstance(r, dict) and "targets" in r for t in r["targets"]]
     if lengths:

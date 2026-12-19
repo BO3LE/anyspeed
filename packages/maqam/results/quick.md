@@ -1,36 +1,60 @@
 # Maqam engine: measured results
 
-Written by `scripts/evaluate.py --quick` on 2026-12-19 23:46 +03; do not edit by hand.
+Written by `scripts/evaluate.py --quick` on 2026-12-20 02:28 +03; do not edit by hand.
 
-- commit `fbdc48f`, Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1, pyworld 0.3.5
-- Darwin 25.5.0 arm64, 14 cores; 1 process(es), one thread each; 26 s in all
+- commit `38f4ef5`, Python 3.11.18, NumPy 2.4.6, SciPy 1.17.1, pyworld 0.3.5
+- Darwin 25.5.0 arm64, 14 cores; 1 process(es), one thread each; 58 s in all
 - every vocal is synthesised by `maqam.synth` (a glottal pulse through vowel formants, with vibrato, glides, drift and intonation error), so each note's time and pitch are known exactly; no recording of a person is used
 - 'within 15 c' is the share of sung notes whose centre, read from the retuned audio with YIN over the time the note was really held, lies within 15 cents of the target maqam's degree
 
 ## 1. Acceptance: four vocals on each maqam
 
-Quick subset.
+Quick subset: the same four vocals at 16000 Hz and 200 beats a minute (5 to 9 s each), tonic detected, nominal tables. The bar is 80% of note centres within 15 cents.
 
-| maqam | arch (arch-major-tenor-146.8Hz) | all four at 80% or more |
-|---|---|---|
-| rast | 100% (23/23 notes) | yes |
-| saba | 100% (23/23 notes) | yes |
+| maqam | arch (arch-major-tenor-146.8Hz) | lament (lament-minor-alto-204.0Hz) | call (call-major-soprano-270.0Hz) | sway (sway-minor-bass-98.0Hz) | all four at 80% or more |
+|---|---|---|---|---|---|
+| nahawand | 100% (23/23 notes) | 100% (20/20 notes) | 100% (22/22 notes) | 100% (19/19 notes) | yes |
+| hijaz | 100% (23/23 notes) | 100% (20/20 notes) | 100% (22/22 notes) | 100% (19/19 notes) | yes |
+| rast | 100% (23/23 notes) | 100% (20/20 notes) | 100% (22/22 notes) | 100% (19/19 notes) | yes |
+| bayati | 100% (23/23 notes) | 100% (20/20 notes) | 100% (22/22 notes) | 100% (19/19 notes) | yes |
+| saba | 100% (23/23 notes) | 100% (20/20 notes) | 100% (22/22 notes) | 100% (19/19 notes) | yes |
 
 Each row of the same run in full:
 
 | case | vocal | tonic (error, mode) | target | notes measured | within 15 c (measured from outside) | within 15 c (engine's own report) | median error (c) | notes off by more than 15 c |
 |---|---|---|---|---|---|---|---|---|
+| arch | arch-major-tenor-146.8Hz | +1 c, major | nahawand (nominal) | 23/23 | 100% | 100% | 1.3 | none |
+| arch | arch-major-tenor-146.8Hz | +1 c, major | hijaz (nominal) | 23/23 | 100% | 100% | 1.3 | none |
 | arch | arch-major-tenor-146.8Hz | +1 c, major | rast (nominal) | 23/23 | 100% | 100% | 1.4 | none |
+| arch | arch-major-tenor-146.8Hz | +1 c, major | bayati (nominal) | 23/23 | 100% | 100% | 1.3 | none |
 | arch | arch-major-tenor-146.8Hz | +1 c, major | saba (nominal) | 23/23 | 100% | 100% | 1.3 | none |
+| lament | lament-minor-alto-204.0Hz | +2 c, minor | nahawand (nominal) | 20/20 | 100% | 100% | 2.1 | none |
+| lament | lament-minor-alto-204.0Hz | +2 c, minor | hijaz (nominal) | 20/20 | 100% | 100% | 2.1 | none |
+| lament | lament-minor-alto-204.0Hz | +2 c, minor | rast (nominal) | 20/20 | 100% | 100% | 2.1 | none |
+| lament | lament-minor-alto-204.0Hz | +2 c, minor | bayati (nominal) | 20/20 | 100% | 100% | 2.1 | none |
+| lament | lament-minor-alto-204.0Hz | +2 c, minor | saba (nominal) | 20/20 | 100% | 100% | 2.2 | none |
+| call | call-major-soprano-270.0Hz | +5 c, major | nahawand (nominal) | 22/22 | 100% | 100% | 5.8 | none |
+| call | call-major-soprano-270.0Hz | +5 c, major | hijaz (nominal) | 22/22 | 100% | 100% | 5.8 | none |
+| call | call-major-soprano-270.0Hz | +5 c, major | rast (nominal) | 22/22 | 100% | 100% | 5.9 | none |
+| call | call-major-soprano-270.0Hz | +5 c, major | bayati (nominal) | 22/22 | 100% | 100% | 5.8 | none |
+| call | call-major-soprano-270.0Hz | +5 c, major | saba (nominal) | 22/22 | 100% | 100% | 5.7 | none |
+| sway | sway-minor-bass-98.0Hz | -4 c, minor | nahawand (nominal) | 19/19 | 100% | 100% | 4.2 | none |
+| sway | sway-minor-bass-98.0Hz | -4 c, minor | hijaz (nominal) | 19/19 | 100% | 100% | 4.1 | none |
+| sway | sway-minor-bass-98.0Hz | -4 c, minor | rast (nominal) | 19/19 | 100% | 100% | 4.2 | none |
+| sway | sway-minor-bass-98.0Hz | -4 c, minor | bayati (nominal) | 19/19 | 100% | 100% | 4.1 | none |
+| sway | sway-minor-bass-98.0Hz | -4 c, minor | saba (nominal) | 19/19 | 100% | 100% | 4.0 | none |
 
 Vibrato and ornament kept (movement inside each note, before against after, both read with the WORLD tracker):
 
 | vocal | target | correlation | extent after / before | rms difference (c) |
 |---|---|---|---|---|
+| arch-major-tenor-146.8Hz | nahawand | 0.914 | 1.009 | 7.0 |
+| arch-major-tenor-146.8Hz | hijaz | 0.912 | 1.040 | 7.2 |
 | arch-major-tenor-146.8Hz | rast | 0.917 | 1.000 | 6.8 |
+| arch-major-tenor-146.8Hz | bayati | 0.899 | 0.999 | 7.5 |
 | arch-major-tenor-146.8Hz | saba | 0.910 | 0.987 | 7.1 |
 
-How exact the measuring is: the untouched vocals scored against the centres that were really sung give 100% within 15 c (median 1.5 c).
+How exact the measuring is: the untouched vocals scored against the centres that were really sung give 100% within 15 c (median 1.5 c), 100% within 15 c (median 3.2 c), 100% within 15 c (median 2.6 c), 100% within 15 c (median 1.9 c).
 
 ## 4. Regional flavours
 
@@ -56,10 +80,13 @@ Melisma by note length (short: under 0.15 s; medium: 0.15 to 0.30 s; long: 0.30 
 
 ## 7. Tonic detection: major and minor melodies
 
-2 vocals. Tonic on the right note (within 25 cents, any octave): **1/2**. Right octave as well: 1/2. Source scale named correctly: 2/2. Median size of the tonic error where the note is right: 4.3 cents.
+5 vocals. Tonic on the right note (within 25 cents, any octave): **4/5**. Right octave as well: 4/5. Source scale named correctly: 5/5. Median size of the tonic error where the note is right: 3.1 cents.
 
 | melody | vocals | tonic right | octave right | scale named right | flagged uncertain |
 |---|---|---|---|---|---|
+| arch | 1 | 1 | 1 | 1 | 0 |
+| lament | 1 | 1 | 1 | 1 | 0 |
+| call | 1 | 1 | 1 | 1 | 0 |
 | sway | 1 | 1 | 1 | 1 | 0 |
 | open | 1 | 0 | 0 | 1 | 0 |
 
@@ -94,11 +121,11 @@ Against the pitch the test voice really had, frame by frame.
 
 One process, one thread, on the machine named above.
 
-| vocal | length (s) | extract_pitch (s) | analyse (s) | apply, one maqam (s) | retune with a pitch track passed in (s) |
-|---|---|---|---|---|---|
-| call-major-soprano-270.0Hz | 8.5 | 1.23 | 1.50 | 0.22 | 0.41 |
+| vocal | length (s) | extract_pitch (s) | analyse (s) | apply, one maqam (s) | retune with a pitch track passed in (s) | memory an Analysis holds (MB) |
+|---|---|---|---|---|---|---|
+| call-major-soprano-270.0Hz | 8.5 | 1.43 | 1.53 | 0.23 | 0.46 | 14 |
 
 ## 12. Length
 
-Output length equal to input length, sample for sample: 4 of 4 retuned vocals.
+Output length equal to input length, sample for sample: 22 of 22 retuned vocals.
 

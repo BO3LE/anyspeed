@@ -17,7 +17,7 @@ downloaded.
 
 ```bash
 cd packages/maqam
-/Applications/anaconda3/envs/anyspeed/bin/python -m venv .venv     # only to create the virtualenv; nothing is installed into that environment
+python3.11 -m venv .venv          # on the project machine: the anyspeed environment's python, used only to create the virtualenv
 .venv/bin/pip install numpy scipy pyworld soundfile pytest
 echo "$(cd ../contracts && pwd)" > "$(.venv/bin/python -c 'import site; print(site.getsitepackages()[0])')/anyspeed_contracts_checkout.pth"
 ```
