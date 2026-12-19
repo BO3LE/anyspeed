@@ -1,0 +1,9 @@
+# AnySpeed Studio service: small, free packages only. No PyTorch, no Demucs, no SciPy.
+# Install into services/studio/.venv (never into the anyspeed conda environment):
+#   python -m venv .venv && .venv/bin/pip install -r requirements.txt -e ../../packages/contracts
+fastapi>=0.115,<1            # MIT
+uvicorn>=0.30,<1             # BSD-3-Clause
+numpy>=1.26,<3               # BSD-3-Clause
+soundfile>=0.12,<1           # BSD-3-Clause; bundles libsndfile (LGPL-2.1), which reads and writes WAV and MP3
+python-multipart>=0.0.9,<1   # Apache-2.0; multipart parsing for POST /v1/uploads
+httpx>=0.27,<1               # BSD-3-Clause; HTTP client of the ElevenLabs provider
