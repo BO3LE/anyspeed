@@ -15,6 +15,22 @@ phases run in parallel. If your part needs a change, do not edit them: write the
 "Contract change requests" in your own document and say so in your report. The coordinator
 changes the document and both mirrors together.
 
+**Version 1.1** (20 December 2026) only adds to 1.0: everything written for 1.0 still reads,
+validates and type-checks the same. The six changes were requested by Phase 3 (`docs/STUDIO.md`,
+"Contract change requests"):
+
+1. a persona id is a lower-case slug and the name of its folder, so a new character is a new
+   folder (section 3); the four built-in ids are unchanged;
+2. optional `warnings` on `Performance` and `StudioJob` (sections 3 and 5);
+3. optional `source`, `start_s`, `seed`, `allow_live` and `allow_long` on an estimate request
+   (section 5);
+4. the error code `internal_error` (section 5);
+5. a signature for the maqam drone (section 4);
+6. presentation mode is a server-side switch, reported read-only in the credits (section 6).
+
+Both mirrors carry `CONTRACT_VERSION`. A phase picks a new version up by merging the local
+branch `persona/shared-contracts` into its own branch; nothing in 1.1 forces it to do so early.
+
 ## 1. How the phases depend on each other
 
 | Phase | Needs | From | Until then |
@@ -72,6 +88,11 @@ Field-by-field definitions are in the two mirrors; this section says what each o
 
 Rules that the mirrors enforce:
 
+- A persona id is a lower-case slug, `[a-z][a-z0-9-]{1,31}` (2 to 32 characters, starting with a
+  letter), and is the name of its folder under `personas/`. Adding a character is adding a
+  folder, with no change to the contract or to code. `PERSONA_IDS` lists the four built-in
+  characters only; list personas from the data (`GET /v1/personas`, a pack's manifests), not
+  from that constant.
 - `PitchTrack.f0_hz[i]` is the pitch at `i * hop_s`; `0` means unvoiced.
 - `Note.cents` is the note's centre relative to the tonic, not folded into one octave.
 - `MaqamSpec.degrees_cents` starts at 0, rises, and stays below 1200. Interval tables are data
@@ -85,6 +106,9 @@ Rules that the mirrors enforce:
 - `Performance.*_url` are relative to the manifest's own location unless absolute, so the same
   manifest works from the Studio, a public folder or a demo pack. A folder of performances is
   `index.json` plus one folder per performance holding `performance.json` and its files.
+- `Performance.warnings` (optional) says in plain words what could not be done as asked: a step
+  that was skipped, a fall-back that was taken. It is left out of the JSON when there is nothing
+  to say, so a 1.0 manifest and a quiet 1.1 manifest are identical.
 - A performance whose provider is `elevenlabs` carries the attribution
   `Voice conversion: elevenlabs.io`. A `Source` always states its licence; a library track with a
   No-Derivatives licence is never a source.
@@ -109,6 +133,8 @@ maqam.detect_tonic(pitch: PitchTrack) -> tuple[float, str]            # tonic in
 maqam.segment_notes(pitch: PitchTrack, *, tonic_hz: float | None = None) -> list[Note]
 maqam.retune(vocal, sample_rate: int, maqam_id: str, *, tonic_hz: float | None = None,
              flavour: str = "nominal", pitch: PitchTrack | None = None) -> MaqamResult
+maqam.drone(tonic_hz: float, duration_s: float, sample_rate: int, *, maqam: MaqamSpec | None = None,
+            level: float = 0.2) -> ndarray                            # float32 mono, peaking at `level`
 
 # packages/visemes — Phase 4
 visemes.analyse(vocal, sample_rate: int, *, pitch: PitchTrack | None = None) -> tuple[VisemeTrack, ExpressionTrack]
@@ -126,6 +152,11 @@ studio.separate.Separator.separate(mix, sample_rate: int) -> dict[str, ndarray] 
 `retune` must return audio of the input's length (within one frame) at the input's rate, keep
 vibrato and ornaments as deviations around the new note centre, preserve formants, and report
 `within_15_cents`. A wrong or missing tonic is the caller's to override with `tonic_hz`.
+
+`drone` returns a tonic-and-fifth drone of `duration_s` at `sample_rate`, on its own; with
+`maqam` given the fifth follows that maqam's own fifth degree. The Studio's mix stage takes it as
+an optional array and uses it for a maqam whose `backing` is `reduced`. An implementation may
+accept further keyword options; a caller that wants to stay portable passes only these.
 
 Until Phase 6 installs the real packages next to each other, the Studio ships stand-ins behind
 the same signatures and `GET /health` says which implementation each stage is using.
@@ -150,9 +181,22 @@ CORS allows the local web app's origins. Request and response shapes are in `con
 | `GET /v1/performances/{id}` | job state, and the performance once done | → `StudioJob` |
 | `GET /v1/performances/{id}/files/{name}` | `performance.json`, the audio, `visemes.json`, `expression.json`, `pitch.json` | → the file |
 
-Error codes: `bad_request`, `not_found`, `unknown_persona`, `unknown_maqam`, `too_long`,
-`license_forbids_changes`, `live_disabled`, `budget_exceeded`, `provider_unavailable`,
-`copyrighted_material`, `upload_too_large`.
+Error codes (`STUDIO_ERROR_CODES` in both mirrors): `bad_request`, `not_found`,
+`unknown_persona`, `unknown_maqam`, `too_long`, `license_forbids_changes`, `live_disabled`,
+`budget_exceeded`, `provider_unavailable`, `copyrighted_material`, `upload_too_large`, and since
+1.1 `internal_error` (status 500, an unexpected failure, as in the recognition API). On the wire
+`code` stays a plain string, so a newer service does not break an older page.
+
+Optional since 1.1, and absent from anything written for 1.0:
+
+- `StudioEstimateRequest` may carry `source`, `start_s`, `seed`, `allow_live` and `allow_long`.
+  With a source the estimate looks at the real excerpt, so `cached` is exact; without one it is
+  always false. `allow_live` defaults to true here: an estimate answers "what would this cost if
+  I agreed?" and spends nothing either way.
+- `StudioJob.warnings` and `Performance.warnings`: what the job could not do as asked, for
+  example why it fell back to a local voice or that the maqam step was a stand-in.
+- `StudioCredits.ledger.presentation`: true when the server was started in presentation mode
+  (section 6). It is read-only.
 
 Pipeline order (roadmap 5.3): cut the excerpt → separate → convert the voice → extract pitch →
 apply the maqam → mix → visemes. Converting before the maqam step means one paid conversion per
@@ -170,6 +214,7 @@ apply the maqam → mix → visemes. Converting before the maqam step means one 
 | No paid billing | The service refuses live mode if the account's tier is not `free` or a credit-limit extension is set |
 | Fallback | On quota, copyright or network errors the request falls through to `local-dsp`, labelled `local` |
 | Honest labels | Every result carries its origin; `mock` and `local` are never shown as a voice conversion |
+| Presentation mode | The live reserve is opened only by starting the server with `STUDIO_PRESENTATION=1`. It is a server-side switch: no request field can set it, and `GET /v1/credits` only reports it (`ledger.presentation`) |
 
 **During development no code, test or script contacts an ElevenLabs host**, not even its free
 endpoints: there is no account yet, and none is created here. The live provider is tested against
@@ -183,10 +228,10 @@ One owner per path. Nobody edits a path they do not own, on any branch.
 
 | Owner | Paths |
 |---|---|
-| Coordinator (frozen) | `docs/STUDIO_CONTRACT.md`, `docs/PERSONA_ROADMAP.md`, `packages/contracts/**`, `apps/web/src/lib/stage/contract.ts`, `personas/*/persona.json` |
+| Coordinator (frozen) | `docs/STUDIO_CONTRACT.md`, `docs/PERSONA_ROADMAP.md`, `packages/contracts/**`, `apps/web/src/lib/stage/contract.ts`, `apps/web/src/lib/stage/contract.test.ts`, `personas/*/persona.json` |
 | Phase 2 — recognition | `services/api/**`, `pipeline/**`, `apps/web/src/components/eval/**`, `apps/web/src/components/result/**`, `apps/web/src/lib/eval2d/**`, `apps/web/src/lib/api/**`, `apps/web/src/app/evaluation/**`, `apps/web/src/app/about/**`, `apps/web/public/data/**`, `docs/API_CONTRACT.md`, `docs/RESULTS.md`, `docs/STATUS.md`, `docs/SYSTEM_DESIGN.md`, `docs/PRESENTATION.md`, `README.md`, `CLAUDE.md` |
 | Phase 3 — Studio | `services/studio/**`, `personas/*/voice.json`, `docs/STUDIO.md` |
-| Phase 4 — avatars | `apps/web/src/app/stage/**`, `apps/web/src/components/stage/**`, `apps/web/src/lib/stage/**` except `contract.ts`, `apps/web/src/components/speed/SingingAvatarCard.tsx`, `apps/web/src/lib/audio/lipsync.ts`, `apps/web/public/models/**`, `apps/web/public/stage/**`, `apps/web/package.json`, `apps/web/package-lock.json`, `assets/avatars/**`, `packages/visemes/**`, `personas/*/avatar.json`, `docs/AVATARS.md` |
+| Phase 4 — avatars | `apps/web/src/app/stage/**`, `apps/web/src/components/stage/**`, `apps/web/src/lib/stage/**` except `contract.ts` and `contract.test.ts`, `apps/web/src/components/speed/SingingAvatarCard.tsx`, `apps/web/src/lib/audio/lipsync.ts`, `apps/web/public/models/**`, `apps/web/public/stage/**`, `apps/web/package.json`, `apps/web/package-lock.json`, `assets/avatars/**`, `packages/visemes/**`, `personas/*/avatar.json`, `docs/AVATARS.md` |
 | Phase 5 — maqam | `packages/maqam/**`, `docs/MAQAM_ENGINE.md` |
 | Phase 6 — nobody until then | everything else, in particular `NOTICE.md`, the root `.gitignore`, `apps/web/src/app/layout.tsx`, `apps/web/src/components/site/**` (navigation), the home and Speed Lab pages, `apps/web/next.config.ts`, `apps/web/.env.example`, `.claude/**` |
 

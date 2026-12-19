@@ -7,8 +7,23 @@
  * Conventions: times in seconds, pitch in Hz, intervals in cents (1200 per octave), levels 0..1.
  */
 
+/** 1.1 only adds to 1.0: everything written for 1.0 still type-checks and reads the same. */
+export const CONTRACT_VERSION = "1.1";
+
+/** The built-in personas. */
 export const PERSONA_IDS = ["rashed", "layan", "zayn", "nova"] as const;
-export type PersonaId = (typeof PERSONA_IDS)[number];
+export type BuiltInPersonaId = (typeof PERSONA_IDS)[number];
+/**
+ * A persona id is a lower-case slug and the name of its folder under personas/, so a new character
+ * is a new folder. The built-in ids stay in the type for completion; any other id is a string.
+ * List personas from the data (`GET /v1/personas`, a pack's manifests), not from PERSONA_IDS.
+ */
+export type PersonaId = BuiltInPersonaId | (string & {});
+/** The same pattern as PERSONA_ID_PATTERN in the Python mirror. */
+export const PERSONA_ID_PATTERN = /^[a-z][a-z0-9-]{1,31}$/;
+export function isPersonaId(value: unknown): value is PersonaId {
+  return typeof value === "string" && PERSONA_ID_PATTERN.test(value);
+}
 
 export const MAQAM_IDS = ["nahawand", "hijaz", "rast", "bayati", "saba"] as const;
 export type MaqamId = (typeof MAQAM_IDS)[number];
@@ -134,6 +149,8 @@ export interface Performance {
   /** ELEVENLABS_ATTRIBUTION whenever the provider is "elevenlabs". */
   attribution: string | null;
   created_at: string;
+  /** In plain words, what could not be done (a skipped step, a fall-back). Absent when there is nothing to say. */
+  warnings?: string[];
 }
 
 /** A folder of performances the site can play without the Studio service (index.json). */
@@ -145,7 +162,15 @@ export interface PerformanceIndex {
 
 /* ---- Studio service (local only), see the HTTP section of the contract ---- */
 
+export const STUDIO_ERROR_CODES = [
+  "bad_request", "not_found", "unknown_persona", "unknown_maqam", "too_long", "license_forbids_changes",
+  "live_disabled", "budget_exceeded", "provider_unavailable", "copyrighted_material", "upload_too_large",
+  "internal_error",
+] as const;
+export type StudioErrorCode = (typeof STUDIO_ERROR_CODES)[number];
+
 export interface StudioError {
+  /** `code` is one of STUDIO_ERROR_CODES; it stays a string so that a newer service does not break an older page. */
   error: { code: string; message: string };
 }
 
@@ -169,13 +194,24 @@ export interface StudioCredits {
   used: number | null;
   remaining: number | null;
   resets_at: string | null;
-  ledger: { month_cap: number; month_spent: number; live_reserve: number };
+  /**
+   * `presentation` is true when the server was started in presentation mode (STUDIO_PRESENTATION=1),
+   * which lets live calls use the reserve. It is a server-side switch: no request can set it.
+   */
+  ledger: { month_cap: number; month_spent: number; live_reserve: number; presentation?: boolean };
 }
 
 export interface StudioEstimateRequest {
   persona_id: PersonaId;
   duration_s: number;
   provider?: ProviderName | "auto";
+  /** With a source the estimate looks at the real excerpt, so `cached` is exact; without one it is always false. */
+  source?: StudioPerformanceRequest["source"];
+  start_s?: number;
+  seed?: number;
+  /** Default true: an estimate answers "what would this cost if I agreed?". */
+  allow_live?: boolean;
+  allow_long?: boolean;
 }
 
 export interface StudioEstimate {
@@ -209,4 +245,6 @@ export interface StudioJob {
   stage: string | null;
   performance: Performance | null;
   error: StudioError["error"] | null;
+  /** What the job could not do as asked, e.g. why it fell back to a local voice. Absent when there is nothing to say. */
+  warnings?: string[];
 }
