@@ -142,6 +142,10 @@ The reference profiles are precomputed by `pipeline/build_pitch_profiles.py` int
 `pitch_st` is `null`. Classic never reports a pitch (its `(f1, f2, Δt)` hashes carry no tuning
 information to read it from). `GET /health` → `engines.peaknet.pitch` says whether the profiles are loaded.
 
+`speed`, `pitch_st` and `offset_s` describe the best candidate (`track`), whether or not it cleared
+the threshold. When `matched` is `false` that candidate is usually the wrong song, so the numbers
+measure nothing: a client must not present them as findings. The web app shows them only for a match.
+
 ### `GET /v1/history`
 Query: `client_id` (optional — filter to one browser), `limit` (default 50, max 200).
 ```json

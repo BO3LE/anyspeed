@@ -153,7 +153,12 @@ export function EngineCard({
         {isPeak ? (
           <div className="rounded-2xl border border-ink bg-peaknet-wash p-4">
             <p className="eyebrow text-ink-soft">Detected speed</p>
-            {result.speed !== null ? (
+            {!result.matched ? (
+              // The API's estimate describes the closest candidate; without a match it describes nothing.
+              <p className="mt-1 text-lg text-ink-soft" data-testid="speed-unmatched">
+                No estimate — no song was matched, so there is nothing to measure it against.
+              </p>
+            ) : result.speed !== null ? (
               <>
                 <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
                   <span className="text-5xl font-semibold tracking-tight md:text-6xl" data-testid="detected-speed">
@@ -190,7 +195,11 @@ export function EngineCard({
         {isPeak ? (
           <div className="rounded-2xl border border-ink bg-peaknet-wash p-4">
             <p className="eyebrow text-ink-soft">Detected pitch offset</p>
-            {result.pitch_st != null ? (
+            {!result.matched ? (
+              <p className="mt-1 text-lg text-ink-soft" data-testid="pitch-unmatched">
+                No estimate — no song was matched, so there is nothing to measure it against.
+              </p>
+            ) : result.pitch_st != null ? (
               <>
                 <p className="mt-1 flex flex-wrap items-baseline gap-x-3">
                   <span className="text-4xl font-semibold tracking-tight md:text-5xl" data-testid="detected-pitch">
