@@ -44,7 +44,7 @@ def make(client, **body) -> dict:
     response = client.post("/v1/performances", json=body)
     assert response.status_code == 202, response.text
     job = response.json()
-    assert set(job) == {"id", "status", "stage", "performance", "error"}
+    assert set(job) - {"warnings"} == {"id", "status", "stage", "performance", "error"}       # warnings only when there are some
     return job
 
 
@@ -114,7 +114,13 @@ def test_credits_from_the_ledger_when_live_is_off(settings):
     with serve(settings) as client:
         credits = client.get("/v1/credits").json()
     assert credits == {"provider": "elevenlabs", "live": False, "source": "ledger", "tier": None, "limit": None, "used": None,
-                       "remaining": None, "resets_at": None, "ledger": {"month_cap": 8500, "month_spent": 0, "live_reserve": 1800}}
+                       "remaining": None, "resets_at": None,
+                       "ledger": {"month_cap": 8500, "month_spent": 0, "live_reserve": 1800, "presentation": False}}
+    with serve(dataclasses.replace(settings, presentation=True)) as client:      # a server switch; no request can set it
+        assert client.get("/v1/credits").json()["ledger"]["presentation"] is True
+        body = {"persona_id": "rashed", "source": SAMPLE, "provider": "mock", "duration_s": 1.0, "presentation": False}
+        assert client.post("/v1/performances", json=body).status_code == 202
+        assert client.get("/v1/credits").json()["ledger"]["presentation"] is True
 
 
 def test_credits_from_the_account_when_live_is_on(settings, fake):
@@ -313,6 +319,8 @@ def test_an_allowed_track_is_sung_and_carries_its_licence(settings, sample):
     with serve(settings) as client:
         job = make(client, provider="mock", source={"kind": "library", "track_id": row["id"]}, start_s=1.0, duration_s=3.0)
     source = job["performance"]["source"]
+    not_separated = "The song was not separated into stems: the whole mix was treated as the vocal."
+    assert job["warnings"] == job["performance"]["warnings"] == [not_separated]
     assert (source["kind"], source["track_id"], source["title"], source["artist"]) == ("library", row["id"], row["title"], row["artist"])
     assert (source["license"], source["license_url"]) == (row["license"]["name"], row["license"]["url"])
     assert (source["start_s"], source["duration_s"]) == (1.0, 3.0)
@@ -394,3 +402,44 @@ def test_a_broken_persona_folder_is_left_out_and_said_at_start(settings, caplog)
         listed = [p["persona"]["id"] for p in client.get("/v1/personas").json()["personas"]]
     assert listed == list(PERSONA_IDS)
     assert any("ghost" in record.getMessage() and "no persona.json" in record.getMessage() for record in caplog.records)
+
+
+# ---------------------------------------------------------------- contract 1.1
+
+def test_a_job_without_warnings_has_the_same_shape_as_before(settings):
+    with serve(settings) as client:
+        quiet = make(client, provider="mock")
+        assert set(quiet) == {"id", "status", "stage", "performance", "error"} and "warnings" not in quiet["performance"]
+        noted = make(client, provider="mock", maqam_id="rast")                  # the stand-in cannot retune
+        assert noted["performance"]["maqam_id"] is None
+        assert noted["warnings"] == noted["performance"]["warnings"] and "not retuned" in noted["warnings"][0].lower()
+        assert client.get(f"/v1/performances/{noted['id']}").json() == noted
+        asked = make(client, allow_live=True)                                   # asked for live while live is off
+        assert asked["performance"]["origin"] == "local" and "live_disabled" in asked["warnings"][0]
+
+
+def test_a_fifth_persona_sings_without_a_code_change(settings):
+    from studio.personas import create_persona
+    with serve(settings) as client:                                             # the service is already running
+        assert error_of(client.post("/v1/performances", json={"persona_id": "mariam", "source": SAMPLE})) == (404, "unknown_persona")
+        create_persona(settings.personas_dir, "mariam", name="Mariam", style="indie folk", voice_brief="soft, breathy female",
+                       formant_ratio=1.08)
+        listed = client.get("/v1/personas").json()["personas"]
+        assert [p["persona"]["id"] for p in listed] == [*PERSONA_IDS, "mariam"]
+        voices = listed[-1]["voices"]
+        assert voices["local-dsp"]["ready"] and voices["mock"]["ready"] and "voice_id is null" in voices["elevenlabs"]["reason"]
+        local = make(client, persona_id="mariam")
+        assert (local["performance"]["persona_id"], local["performance"]["origin"], local["performance"]["provider"]) == ("mariam", "local", "local-dsp")
+        assert Performance.from_dict(local["performance"]).persona_id == "mariam"
+        estimate = client.post("/v1/estimate", json={"persona_id": "mariam", "duration_s": 5, "source": SAMPLE}).json()
+        assert (estimate["provider"], estimate["credits"], estimate["allowed"]) == ("local-dsp", 0, True)
+        assert error_of(client.post("/v1/performances", json={"persona_id": "../rashed", "source": SAMPLE})) == (404, "unknown_persona")
+
+
+def test_every_error_code_of_the_contract_has_a_status():
+    from anyspeed_contracts import STUDIO_ERROR_CODES
+    from studio.errors import HTTP_STATUS, StudioError
+    assert set(HTTP_STATUS) == set(STUDIO_ERROR_CODES)
+    assert all(400 <= HTTP_STATUS[code] <= 599 for code in STUDIO_ERROR_CODES)
+    with pytest.raises(ValueError):
+        StudioError("made_up_code", "x")

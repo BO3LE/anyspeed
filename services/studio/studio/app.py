@@ -243,7 +243,7 @@ def create_app(settings: Settings | None = None, *, provider_factory: ProviderFa
         body = {"provider": "elevenlabs", "live": eleven.available(), "source": "ledger", "tier": None, "limit": None,
                 "used": None, "remaining": None, "resets_at": None,
                 "ledger": {"month_cap": ledger.month_cap, "month_spent": ledger.month_spent(eleven.account),
-                           "live_reserve": ledger.live_reserve}}
+                           "live_reserve": ledger.live_reserve, "presentation": ledger.presentation}}
         if eleven.can_read_account():
             try:
                 subscription = eleven.subscription(max_age_s=15.0)       # a read of the balance: costs no credits
@@ -287,8 +287,7 @@ def create_app(settings: Settings | None = None, *, provider_factory: ProviderFa
                 raise
             return {"provider": label, "credits": providers[provider].estimate_credits(duration_s) if provider != AUTO else eleven.estimate_credits(duration_s),
                     "cached": False, "allowed": False, "reason": exc.message}
-        # The contract's estimate request has no source. When one is sent (an extension, see
-        # docs/STUDIO.md), the excerpt is cut here so that `cached` is exact.
+        # With a source (contract 1.1) the excerpt is cut here so that `cached` is exact.
         source = body.get("source")
         if source is None or studio.separator.heavy:
             plan = studio.voice.plan(persona, provider=provider, seconds=duration_s, seed=seed, allow_live=allow_live)

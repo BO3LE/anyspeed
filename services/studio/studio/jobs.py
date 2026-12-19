@@ -33,9 +33,16 @@ class Job:
     performance: Performance | None = None
     error: dict | None = None
 
+    @property
+    def warnings(self) -> tuple[str, ...]:
+        return self.performance.warnings if self.performance is not None else ()
+
     def to_dict(self) -> dict:
-        return {"id": self.id, "status": self.status, "stage": self.stage,
-                "performance": self.performance.to_dict() if self.performance is not None else None, "error": self.error}
+        out = {"id": self.id, "status": self.status, "stage": self.stage,
+               "performance": self.performance.to_dict() if self.performance is not None else None, "error": self.error}
+        if self.warnings:                                      # contract 1.1: left out when there is nothing to say
+            out["warnings"] = list(self.warnings)
+        return out
 
 
 class JobManager:

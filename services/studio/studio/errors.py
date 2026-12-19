@@ -1,8 +1,9 @@
 """Error codes of the Studio's HTTP API (docs/STUDIO_CONTRACT.md, section 5)."""
 from __future__ import annotations
 
-# code -> HTTP status. `internal_error` is not in the contract's list; it is what the recognition
-# API uses for an unexpected failure, and it is listed under "Contract change requests" in docs/STUDIO.md.
+from anyspeed_contracts import STUDIO_ERROR_CODES
+
+# code -> HTTP status, for every code in the contract's STUDIO_ERROR_CODES.
 HTTP_STATUS = {
     "bad_request": 400,
     "not_found": 404,
@@ -17,6 +18,7 @@ HTTP_STATUS = {
     "upload_too_large": 413,
     "internal_error": 500,
 }
+assert set(HTTP_STATUS) == set(STUDIO_ERROR_CODES), "errors.py and the contract's error codes have drifted apart"
 
 
 class StudioError(Exception):

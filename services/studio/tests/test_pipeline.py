@@ -111,6 +111,8 @@ def test_with_the_stand_in_no_maqam_is_claimed(settings):
     studio, personas, _ = build_studio(settings)
     performance, _ = perform(studio, personas, provider="mock", maqam_id="rast")
     assert performance.maqam_id is None                                   # nothing was retuned, so nothing says it was
+    assert performance.warnings == (maqam_standin.NOT_RETUNED,)           # and the manifest says why, in words
+    assert json.loads((settings.performances_dir / ID / "performance.json").read_text())["warnings"] == [maqam_standin.NOT_RETUNED]
     result = maqam_standin.retune(np.zeros(4410, dtype=np.float32), audio.SR, "rast", tonic_hz=220.0)
     assert isinstance(result, MaqamResult) and result.warnings == [maqam_standin.NOT_RETUNED]
     assert result.tonic_detected is False and result.within_15_cents is None and len(result.audio) == 4410
@@ -148,6 +150,87 @@ def _fake_maqam_package() -> types.ModuleType:
 
     module.list_maqamat, module.retune, module.extract_pitch = list_maqamat, retune, maqam_standin.extract_pitch
     return module
+
+
+DRONE_HZ = 98.0
+
+
+def _with_drone(module: types.ModuleType, calls: list, *, fail: bool = False) -> types.ModuleType:
+    """Add the contract's optional ``maqam.drone`` (section 4) to the fake package."""
+    def drone(tonic_hz, duration_s, sample_rate, *, maqam=None, level=0.2):
+        calls.append((tonic_hz, duration_s, sample_rate, maqam.id if maqam is not None else None))
+        if fail:
+            raise RuntimeError("no drone today")
+        t = np.arange(int(round(duration_s * sample_rate))) / sample_rate
+        return (level * np.sin(2 * np.pi * DRONE_HZ * t)).astype(np.float32)
+
+    module.drone = drone
+    return module
+
+
+def _level_of(folder, hz: float) -> float:
+    x = audio.load_vocal(folder / "audio.wav").astype(np.float64)
+    t = np.arange(len(x)) / audio.SR
+    return float(abs(np.sum(x * np.exp(-2j * np.pi * hz * t))) / len(x))
+
+
+def test_a_reduced_backing_gets_the_engines_drone(settings, monkeypatch):
+    calls: list = []
+    monkeypatch.setitem(sys.modules, "maqam", _with_drone(_fake_maqam_package(), calls))
+    studio, personas, _ = build_studio(settings)
+    rast, _ = perform(studio, personas, "1" * 32, provider="mock", maqam_id="rast", tonic_hz=196.0)        # backing: reduced
+    assert calls == [(196.0, 3.0, audio.SR, "rast")]                      # the contract's arguments, nothing more
+    assert rast.warnings == ()
+    nahawand, _ = perform(studio, personas, "2" * 32, provider="mock", maqam_id="nahawand", tonic_hz=196.0)   # backing: full
+    assert len(calls) == 1 and nahawand.warnings == ()                    # no drone under a full backing
+    with_drone = _level_of(settings.performances_dir / ("1" * 32), DRONE_HZ)
+    without = _level_of(settings.performances_dir / ("2" * 32), DRONE_HZ)
+    assert with_drone > 20 * max(without, 1e-9)                           # the drone is in the first mix and not in the second
+
+
+def test_a_missing_or_failing_drone_costs_a_warning_not_the_performance(settings, monkeypatch):
+    monkeypatch.setitem(sys.modules, "maqam", _fake_maqam_package())      # an engine without the optional drone
+    studio, personas, _ = build_studio(settings)
+    plain, _ = perform(studio, personas, "3" * 32, provider="mock", maqam_id="rast")
+    assert plain.maqam_id == "rast" and plain.warnings == ("The maqam engine offers no drone, so the mix has none.",)
+    calls: list = []
+    monkeypatch.setitem(sys.modules, "maqam", _with_drone(_fake_maqam_package(), calls, fail=True))
+    studio, personas, _ = build_studio(settings)
+    failed, _ = perform(studio, personas, "4" * 32, provider="mock", maqam_id="rast")
+    assert len(calls) == 1 and failed.maqam_id == "rast"
+    assert failed.warnings == ("The drone could not be made, so the mix has none.",)
+
+
+def test_the_engines_own_warnings_reach_the_manifest(settings, monkeypatch):
+    module = _fake_maqam_package()
+    real_retune = module.retune
+
+    def retune(vocal, sample_rate, maqam_id, **kwargs):
+        result = real_retune(vocal, sample_rate, maqam_id, **kwargs)
+        result.warnings.extend(["The tonic was hard to find.", "The tonic was hard to find.", "  "])
+        return result
+
+    module.retune = retune
+    monkeypatch.setitem(sys.modules, "maqam", module)
+    studio, personas, _ = build_studio(settings)
+    performance, _ = perform(studio, personas, provider="mock", maqam_id="hijaz")
+    assert performance.warnings == ("The tonic was hard to find.",)       # once, and no empty lines
+
+
+def test_asking_for_live_and_not_getting_it_is_said_in_words(settings, fake):
+    studio, personas, _ = build_studio(settings)                          # live conversion is off
+    quiet, _ = perform(studio, personas, "5" * 32)                        # did not ask for live: local is what was asked for
+    assert quiet.origin == "local" and quiet.warnings == ()
+    asked, _ = perform(studio, personas, "6" * 32, allow_live=True)
+    assert asked.origin == "local" and len(asked.warnings) == 1
+    assert asked.warnings[0].startswith("ElevenLabs was not used (live_disabled):") and "local-dsp" in asked.warnings[0]
+    fake.fail = "copyright"
+    studio, personas, _ = build_studio(live(settings, fake), as_real)
+    refused, _ = perform(studio, personas, "7" * 32, allow_live=True)
+    assert refused.origin == "local" and refused.warnings[0].startswith("ElevenLabs was not used (copyrighted_material):")
+    fake.fail = None
+    fine, _ = perform(studio, personas, "8" * 32, allow_live=True)
+    assert fine.origin == "live" and fine.warnings == ()
 
 
 def test_the_real_maqam_package_replaces_the_stand_in_by_being_importable(settings, monkeypatch):
