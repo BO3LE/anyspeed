@@ -4,15 +4,23 @@ time-stretched AND pitch-shifted. Writes the 2-D matrix the /evaluation page dra
 
 Protocol (extends pipeline/evaluate.py, which is the paper's speed-only test):
   * database  - the library tracks (30 s each), both engines, exactly as the API runs them
-  * queries   - every library track, time-stretched by ``speed`` (SoX ``tempo``, the paper's tool),
-                THEN pitch-shifted by ``pitch_st`` semitones (``librosa.effects.pitch_shift``, or
-                SoX ``pitch`` if librosa is not installed), then cut into excerpts of each clip length
+  * queries   - every library track, taken from its full-quality preview (44.1 kHz, the file the
+                website plays), time-stretched by ``speed`` (SoX ``tempo``, the paper's tool), THEN
+                pitch-shifted by ``pitch_st`` semitones (``librosa.effects.pitch_shift``, or SoX
+                ``pitch`` if librosa is not installed), THEN brought down to the engines' 8 kHz and cut
+                into excerpts of each clip length
   * grid      - speeds x pitches x clip lengths; the defaults are the spec's grid
   * metrics   - per engine: top-1 hit rate (right track ranked first, whatever its score: the paper's
                 metric); PeakNetFP only: speed MAE, pitch MAE, mean estimated speed / pitch (over the
                 correct answers), mean latency
   * resampled - a cell is flagged ``is_resampled`` when pitch_st == round(12 * log2(speed)): what a
                 record or tape does ("Nightcore / Slowed+Reverb")
+
+Why the shift happens before the 8 kHz step: that is the order in the browser and for any real
+shifted recording. Shifting audio that is already 8 kHz gives a different signal - shifted down, its
+top band is empty (there was nothing above 4 kHz to move into it); shifted up, it is the same. So a
+benchmark run on the 8 kHz library files would not measure what a visitor's upload looks like, and
+--audio refuses a source below 16 kHz.
 
 A cell needs a stretched track at least as long as the excerpt. The library clips are 30 s, so a 20 s
 excerpt does not exist at 2x (15 s); such cells have no queries and are left out of the file (the page
@@ -21,11 +29,11 @@ shows "-"). Nothing here is estimated or filled in: every number in the output i
 Needs ``pitch_profiles.npz`` in --data (pipeline/build_pitch_profiles.py) for the pitch estimate; pass
 --no-pitch to evaluate hit rates and speed only.
 
-    python pipeline/eval_speed_pitch.py --data services/api/data --audio data/library/wav \
+    python pipeline/eval_speed_pitch.py --data services/api/data --audio data/library/previews \
         --out apps/web/public/data/evaluation_matrix.json --workers 10
 
 Quick look (a few tracks, a few cells):
-    python pipeline/eval_speed_pitch.py --data services/api/data --audio data/library/wav \
+    python pipeline/eval_speed_pitch.py --data services/api/data --audio data/library/previews \
         --out /tmp/matrix.json --limit-tracks 20 --speeds 1,1.4 --pitches 0,2 --lengths 5,10 --starts 1
 """
 
@@ -46,9 +54,9 @@ os.environ.setdefault("OMP_NUM_THREADS", "1")
 
 import numpy as np
 
-from evaluate import load_wav, sox_tempo
-
-FS = 8000
+FS = 8000                      # what the engines take
+MIN_SOURCE_FS = 16000          # below this a downward shift has nothing to move into the top band
+SOURCE_EXTS = (".mp3", ".flac", ".ogg", ".wav")
 SPEEDS = [0.5, 0.7, 0.9, 1.0, 1.1, 1.4, 2.0]
 PITCHES = [-6, -4, -3, -2, -1, 0, 1, 2, 3, 4, 6]
 LENGTHS = [3, 5, 10, 15, 20]
@@ -67,31 +75,60 @@ def is_resampled(speed: float, pitch_st: int) -> bool:
 
 
 # ---- query rendering -------------------------------------------------------------------------
+# Everything up to `to_engine_rate` runs at the source's own sample rate.
 
-def stretch(path: str, speed: float, tool: str, sox: str) -> np.ndarray:
-    if speed == 1.0:
-        return load_wav(path)
-    if tool == "sox":
-        return sox_tempo(path, speed, sox)
-    import librosa
-
-    return librosa.effects.time_stretch(load_wav(path), rate=speed).astype(np.float32)
+_RAW = ["-t", "raw", "-e", "floating-point", "-b", "32", "-c", "1"]
 
 
-def pitch_shift(x: np.ndarray, st: int, tool: str, sox: str) -> np.ndarray:
+def source_path(folder: str, track_id: str) -> str:
+    for ext in SOURCE_EXTS:
+        p = os.path.join(folder, track_id + ext)
+        if os.path.exists(p):
+            return p
+    raise RuntimeError(f"no audio for track {track_id} in {folder} (looked for {', '.join(SOURCE_EXTS)})")
+
+
+def source_rate(path: str, sox: str) -> int:
+    out = subprocess.run([sox, "--i", "-r", path], check=True, capture_output=True, text=True).stdout
+    return int(out.strip())
+
+
+def load_source(path: str, speed: float, tool: str, sox: str) -> np.ndarray:
+    """Decode to mono at the file's own rate, time-stretched by ``speed`` (pitch unchanged)."""
+    cmd = [sox, "-V1", path, *_RAW, "-", "remix", "-"]
+    if speed != 1.0 and tool == "sox":
+        cmd += ["tempo", f"{speed:g}"]                              # WSOLA, as in the paper
+    x = np.frombuffer(subprocess.run(cmd, check=True, capture_output=True).stdout, dtype=np.float32)
+    if speed != 1.0 and tool != "sox":
+        import librosa
+
+        x = librosa.effects.time_stretch(x, rate=speed).astype(np.float32)
+    return x
+
+
+def pitch_shift(x: np.ndarray, st: int, fs: int, tool: str, sox: str) -> np.ndarray:
+    """Shift by ``st`` semitones at sample rate ``fs``; the length stays the same."""
     if st == 0:
         return x
     if tool == "librosa":
         import librosa
 
-        return librosa.effects.pitch_shift(x, sr=FS, n_steps=float(st)).astype(np.float32)
-    raw = (np.clip(x, -1, 1) * 32767).astype(np.int16).tobytes()
+        return librosa.effects.pitch_shift(x, sr=fs, n_steps=float(st)).astype(np.float32)
     out = subprocess.run(
-        [sox, "-V1", "-t", "raw", "-e", "signed-integer", "-b", "16", "-c", "1", "-r", str(FS), "-",
-         "-t", "raw", "-e", "signed-integer", "-b", "16", "-c", "1", "-r", str(FS), "-", "pitch", str(st * 100)],
-        input=raw, check=True, capture_output=True,
+        [sox, "-V1", *_RAW, "-r", str(fs), "-", *_RAW, "-r", str(fs), "-", "pitch", str(st * 100)],
+        input=x.astype(np.float32).tobytes(), check=True, capture_output=True,
     ).stdout
-    return np.frombuffer(out, dtype=np.int16).astype(np.float32) / 32768.0
+    return np.frombuffer(out, dtype=np.float32)
+
+
+def to_engine_rate(x: np.ndarray, fs: int) -> np.ndarray:
+    """Low-pass and resample to 8 kHz - the last step, as in the browser."""
+    if fs == FS:
+        return x.astype(np.float32)
+    from scipy.signal import resample_poly
+
+    g = math.gcd(FS, fs)
+    return resample_poly(x, FS // g, fs // g).astype(np.float32)
 
 
 # ---- one track -> one row per query ------------------------------------------------------------
@@ -105,29 +142,31 @@ def _init(args: dict) -> None:
     from anyspeed.service import Recognizer
 
     _ARGS = args
-    _REC = Recognizer(args["data"])
-    if _REC.pitch is None and not args["no_pitch"]:
-        raise SystemExit("pitch_profiles.npz is missing in --data: run pipeline/build_pitch_profiles.py (or pass --no-pitch)")
+    _REC = Recognizer(args["data"])                 # preflight() already checked that this works
 
 
 def _one_track(track_idx: int) -> np.ndarray:
     a = _ARGS
     track = _REC.tracks[track_idx]
-    path = os.path.join(a["audio"], f"{track['id']}.wav")
+    path = source_path(a["audio"], track["id"])
+    fs = source_rate(path, a["sox"])
+    if fs < MIN_SOURCE_FS:
+        raise RuntimeError(f"{path} is {fs} Hz: the queries must be made from full-rate audio, see the module docstring")
     rng = np.random.default_rng(a["seed"] * 100003 + track_idx)     # same queries on every run
     rows = []
     for si, speed in enumerate(a["speeds"]):
-        stretched = stretch(path, speed, a["stretch_tool"], a["sox"])
+        stretched = load_source(path, speed, a["stretch_tool"], a["sox"])
+        n_out = len(stretched) * FS // fs                           # its length once it is 8 kHz
         # excerpt starts are drawn once per (track, speed, length) and reused for every pitch, so cells of one
         # column differ only by the pitch shift
         starts = {}
         for li, length in enumerate(a["lengths"]):
             n = int(length * FS)
-            starts[li] = rng.integers(0, len(stretched) - n + 1, size=a["starts"]) if len(stretched) >= n else None
+            starts[li] = rng.integers(0, n_out - n + 1, size=a["starts"]) if n_out >= n else None
         for pi, pitch in enumerate(a["pitches"]):
             if all(v is None for v in starts.values()):
                 continue
-            shifted = pitch_shift(stretched, pitch, a["pitch_tool"], a["sox"])
+            shifted = to_engine_rate(pitch_shift(stretched, pitch, fs, a["pitch_tool"], a["sox"]), fs)
             for li, length in enumerate(a["lengths"]):
                 if starts[li] is None:
                     continue
@@ -178,7 +217,7 @@ def aggregate(rows: np.ndarray, args: dict, n_tracks: int) -> dict:
     return {
         "generated_at": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "dataset": {
-            "name": f"AnySpeed library, {n_tracks} tracks, time-stretched then pitch-shifted",
+            "name": f"AnySpeed library, {n_tracks} tracks, time-stretched then pitch-shifted at full sample rate, then reduced to 8 kHz",
             "tracks": n_tracks,
             "queries_per_cell": args["starts"] * n_tracks,
             "stretch_tool": "SoX tempo" if args["stretch_tool"] == "sox" else "librosa time_stretch",
@@ -192,6 +231,30 @@ def aggregate(rows: np.ndarray, args: dict, n_tracks: int) -> dict:
     }
 
 
+def preflight(args: dict) -> None:
+    """Fail here, with a message, for anything that would otherwise fail inside every worker.
+
+    A worker that dies while starting is silently replaced by the pool, so the run would hang.
+    """
+    from anyspeed.service import Recognizer
+
+    rec = Recognizer(args["data"])
+    if not hasattr(rec, "pitch"):
+        raise SystemExit("the installed anyspeed package has no pitch support: run with PYTHONPATH=services/api from this checkout")
+    if rec.pitch is None and not args["no_pitch"]:
+        raise SystemExit("pitch_profiles.npz is missing in --data: run pipeline/build_pitch_profiles.py (or pass --no-pitch)")
+    try:
+        path = source_path(args["audio"], rec.tracks[0]["id"])
+    except RuntimeError as exc:
+        raise SystemExit(str(exc)) from None
+    fs = source_rate(path, args["sox"])
+    if fs < MIN_SOURCE_FS:
+        raise SystemExit(
+            f"{path} is {fs} Hz. The queries must be made from full-rate audio (data/library/previews): "
+            "a pitch shift applied to 8 kHz audio is not what a visitor uploads. See the module docstring."
+        )
+
+
 def _floats(text: str) -> list[float]:
     return [float(v) for v in text.split(",") if v.strip()]
 
@@ -199,7 +262,7 @@ def _floats(text: str) -> list[float]:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True, help="API data dir (indexes, tracks.json, pitch_profiles.npz)")
-    ap.add_argument("--audio", required=True, help="library wav folder (8 kHz mono 16-bit)")
+    ap.add_argument("--audio", required=True, help="full-rate source audio, <track id>.mp3/.flac/.ogg/.wav (data/library/previews)")
     ap.add_argument("--out", required=True, help="evaluation_matrix.json (apps/web/public/data/)")
     ap.add_argument("--speeds", default=",".join(f"{s:g}" for s in SPEEDS))
     ap.add_argument("--pitches", default=",".join(str(p) for p in PITCHES))
@@ -232,6 +295,7 @@ def main() -> int:
         n_total = len(json.load(fh))
     n_tracks = min(n_total, cli.limit_tracks) if cli.limit_tracks else n_total
     n_cells = len(args["speeds"]) * len(args["pitches"]) * len(args["lengths"])
+    preflight(args)
     print(f"{n_tracks} tracks x {n_cells} cells x {cli.starts} excerpts, stretch={args['stretch_tool']}, pitch={pitch_tool}, workers={cli.workers}", flush=True)
 
     t0 = time.time()
