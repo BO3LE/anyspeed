@@ -27,8 +27,9 @@ them side by side.
 
 | In scope | Out of scope |
 |---|---|
-| Identify a song from a short clip (microphone or file) | Robust recognition of pitch-shifted songs (the paper's future work; what exists today is in §16) |
+| Identify a song from a short clip (microphone or file) | Pitch shifts beyond ±7 semitones; a pitch-robust Classic engine (it stays the baseline as published) |
 | Playback speeds from 0.5× to 2× | Songs outside our library |
+| Pitch shifts from −6 to +6 semitones, by a search around the unchanged network (§6.3, our own addition) | Retraining the network for pitch |
 | Two engines side by side: Classic vs. PeakNetFP | Live performances and covers |
 | A library of Free Music Archive songs | Training a new model |
 | Evaluation done the paper's way | App-store release |
@@ -220,6 +221,38 @@ between different FFT/BLAS libraries. Report: `docs/parity_report.json`.
    microphone audio: a room and a small loudspeaker lower every similarity, but
    the right track still stands clear of the others.
 
+### 6.3 Pitch search — our addition around PeakNetFP
+
+`services/api/anyspeed/pitch_search.py`, `service.py` (`Recognizer.peaknet_search`)
+
+The published network was trained on time-stretched audio only, and the paper
+leaves pitch as future work: a clip shifted by more than about a semitone is
+usually not found. We did not retrain anything. The search only decides which
+versions of the clip the unchanged network sees.
+
+| Step | What happens |
+|---|---|
+| Idea | A pitch shift of `k` semitones at the same tempo equals resampling by `2^(k/12)` plus a time-stretch. Resampling the clip the other way restores the pitch and leaves a tempo change of `2^(k/12)` (0.71×–1.41× for ±6 semitones), which is what the network was trained for |
+| Plain pass | Always first. If it finds a song clearly (score at least 0.05 above its threshold) that is the answer: an ordinary clip costs nothing extra and gets the same result as before |
+| Hypotheses | Otherwise, for clips of 3 s and more: undo −2, +2, −4, +4, −6, +6 semitones and run each version through the same network and search. Any shift within ±7 semitones is at most one semitone from one of them |
+| Refined pass | The pitch estimate (`pitch.py`) reads what is left of the shift against the best candidate so far; the clip is resampled once more to undo exactly that |
+| Decision | The pass furthest above its own threshold is kept. A pass other than the plain one must also clear a search margin, calibrated per clip length on songs that are not in the library (§11) |
+| Read-outs | Speed = fitted slope × resampling factor. Pitch = the shift that was undone + the residual from the pitch estimate. The debug plots are mapped back to the uploaded clip's axes |
+
+Why a narrow plain result is searched too: a song found only just above its
+threshold is the typical wrong answer for a pitch-shifted clip, and it is rare
+for an ordinary one, so the extra passes are spent where they matter.
+
+The response says how a result was reached (`pitch_search.tried_st`,
+`chosen_st`, and what the plain pass alone gave), and the result card states
+when a song was found by the search. The Classic engine has no such step: it
+is the baseline, kept as published.
+
+Limits: the tempo left after undoing the shift must stay in the network's
+range, so extreme speed with the opposite extreme pitch (2× with −6 st, 0.5×
+with +6 st) is the weak corner; shifts beyond ±7 semitones are not covered;
+a searched clip costs up to eight passes instead of one (§13).
+
 ## 7. Data
 
 | Item | Content | Size | Where |
@@ -323,7 +356,23 @@ engine scores a song that is *not* in the library — and the threshold is set
 where only about 1 % of those unknown songs would be reported as found. This is
 done separately for each clip length, with all speeds pooled.
 
-`pipeline/robustness_check.py` goes beyond the paper, which tests
+The pitch search (§6.3) is calibrated in the same run. For part of the queries
+(2 of the 4 excerpts per track and speed) the search is also run with the
+query's own track removed; the margin a searched result must clear is set, per
+clip length, where the search reports a further 0.2 % of those unknown songs as
+found. The dashboard's "identified", "false accepts" and unknown-song figures
+describe the app with the search; the top-1 hit rate stays the plain network's.
+
+`pipeline/eval_speed_pitch.py` goes beyond the paper: every speed × every pitch
+shift, both engines on the same queries. Each query is time-stretched (SoX
+`tempo`) and pitch-shifted (librosa) at the preview's full sample rate and only
+then reduced to 8 kHz, as the browser does. It reports, per cell, the top-1 and
+found rates, wrong songs reported as found, the same for the plain network
+without the search, and the speed and pitch errors. Its output,
+`apps/web/public/data/evaluation_matrix.json`, feeds the "Speed × pitch" section
+of the Evaluation page.
+
+`pipeline/robustness_check.py` also goes beyond the paper, which tests
 time-stretching only: it repeats the test through a simulated
 loudspeaker-room-microphone path (band-limiting, echo, noise), because the
 app's Identify page listens through a microphone.
@@ -367,6 +416,10 @@ PeakNetFP ≈ 80–140 ms (19 segments × ~4 ms of network, plus search); on the
 deployed function, ≈ 30 ms and ≈ 400 ms. The PointNet++ forward pass is ~89 M
 multiply-adds per segment and dominates. BLAS threading is pinned to one thread
 because it slows these small matrix products down.
+
+A clip the pitch search runs for costs up to eight PeakNetFP passes instead of
+one; the measured times are in [`RESULTS.md`](RESULTS.md) §7. Ordinary clips are
+answered by the plain pass alone.
 
 **Cold start:** the API loads 13 MB of index data on its first request; later
 requests on the same instance reuse it.
@@ -415,15 +468,14 @@ written.
 
 ## 16. Limits and next steps
 
-- Pitch-shifted or pitch-and-speed-changed audio (e.g. vinyl-style speed-up)
-  can be made in the Speed Lab, and for a matched song the API estimates the
-  pitch offset (`anyspeed/pitch.py`: the query's log-frequency profile slid
-  against the stored one in `pitch_profiles.npz`). Recognition itself is not
-  robust to it — the paper leaves it as future work and the published weights
-  saw time-stretch only. `pipeline/eval_speed_pitch.py` measures it (queries are
-  shifted at full sample rate, then reduced to 8 kHz, as in the browser); until
-  its full run exists no pitch figures are published and the Evaluation page
-  omits the speed × pitch section.
+- Pitch-shifted audio is found through the pitch search (§6.3), which is our
+  own step around the unchanged network, not a pitch-robust model. Its results
+  on the full library are in [`RESULTS.md`](RESULTS.md) §7. It covers −7 to +7
+  semitones, is weakest where extreme speed meets the opposite extreme pitch,
+  and was measured on software-shifted copies of the library's own recordings,
+  not through a microphone. The Classic engine is not robust to pitch at all.
+  Retraining the network with pitch augmentation is the real fix and is not
+  done.
 - The published weights were trained with time-stretch augmentation only (no
   noise or room simulation). In our simulated microphone test PeakNetFP still
   ranks the right song first most of the time, but with lower scores, so it

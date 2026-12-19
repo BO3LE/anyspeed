@@ -58,12 +58,18 @@ python pipeline/build_index.py --tracks services/api/data/tracks.json --audio da
 # prove the NumPy port matches the authors' TensorFlow code
 python pipeline/parity_test.py --upstream data/upstream/peaknetfp --ckpt data/raw/peaknetfp_checkpoints/peaknetfp_checkpoints/peaknetfp/ckpt-100 --weights services/api/data/peaknet_weights.npz --audio-dir data/library/wav --n-files 60 --report docs/parity_report.json
 
-# evaluation on the paper's own stretched files: 15 speeds x 5 clip lengths x 2,000 queries, both engines
+# evaluation on the paper's own stretched files: 15 speeds x 5 clip lengths x 2,000 queries, both engines.
+# It also calibrates the decision thresholds and the pitch-search margin (index_meta.json); about an hour on 12 cores.
 python pipeline/fetch_ranges.py https://zenodo.org/api/records/15646861/files/query_stretch.zip/content data/raw/peaknetfp_testset/query_stretch.zip --all --threads 4
 python pipeline/extract_testset.py data/raw/peaknetfp_testset/query_stretch.zip data/raw/peaknetfp_testset/query_stretch
 python pipeline/evaluate.py --data services/api/data --audio data/library/wav --stretch-dir data/raw/peaknetfp_testset/query_stretch --require-stretch-dir --out services/api/data/eval.json --rows data/eval/rows.npz
 python pipeline/robustness_check.py --data services/api/data --audio data/library/wav --tracks 150 --out docs/robustness.json
-python pipeline/make_results_md.py --eval services/api/data/eval.json --parity docs/parity_report.json --robustness docs/robustness.json --out docs/RESULTS.md --presentation docs/PRESENTATION.md
+
+# beyond the paper: every speed x every pitch shift, all 500 tracks, queries made from the full-rate previews.
+# Run it after evaluate.py: it measures the API as calibrated. Needs PYTHONPATH=services/api when this is not the checkout the env installed.
+python pipeline/eval_speed_pitch.py --data services/api/data --audio data/library/previews --out apps/web/public/data/evaluation_matrix.json --lengths 3,5,10 --starts 1
+
+python pipeline/make_results_md.py --eval services/api/data/eval.json --parity docs/parity_report.json --robustness docs/robustness.json --matrix apps/web/public/data/evaluation_matrix.json --out docs/RESULTS.md --presentation docs/PRESENTATION.md
 ```
 
 ## Documentation
