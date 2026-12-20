@@ -13,6 +13,13 @@ best *wrong* track; those scores are what the decision thresholds are
 calibrated on (Wang 2003, Sec. 2.3.1: pick the threshold from the score
 distribution of incorrectly-matching tracks for a target false-positive rate).
 
+AnySpeed's pitch search (``anyspeed/pitch_search.py``, not part of the paper) is
+calibrated here too. For every PeakNetFP query the search is also run with the
+query's own track removed from the database; the lead its best pass reaches
+there sets the margin a searched result must clear. ``hit_rate`` stays the plain
+network's top-1 rate, the paper's metric; ``found_rate``, ``false_accept_rate``
+and ``unknown_song_accept_rate`` describe what the app reports, search included.
+
 Differences from the paper, stated plainly:
   * no 100k-track "dummy" database - our index holds only the 500 library
     tracks, so absolute numbers are easier than the paper's;
@@ -80,14 +87,25 @@ def stretched(track_id: str, factor: float) -> np.ndarray:
 
 def _init(args: dict) -> None:
     global _REC, _ARGS
+    from anyspeed.pitch_search import PitchSearchConfig
     from anyspeed.service import Recognizer
 
     _ARGS = args
     _REC = Recognizer(args["data"])
+    if _REC.search is None:                    # not calibrated yet: that is what this run is for
+        _REC.search = PitchSearchConfig()
 
 
 # "unknown_*": the same query with its own track removed from the database = a song that is not in the library
-COLUMNS = ["track", "speed_i", "length_i", "engine(0=classic,1=peaknet)", "hit", "score", "unknown_best", "speed_est", "second", "unknown_second"]
+COLUMNS = ["track", "speed_i", "length_i", "engine(0=classic,1=peaknet)", "hit", "score", "unknown_best", "speed_est", "second", "unknown_second",
+           # pitch search, PeakNetFP rows only (NaN where it was not run): its best pass other than the plain one -
+           # did it rank the right track first, its lead over its own threshold, and that lead for an unknown song
+           "search_hit", "search_lead", "unknown_search_lead"]
+S_HIT, S_LEAD, US_LEAD = 10, 11, 12
+# For the song's own track the search only runs when the plain pass does not clearly find it
+# (pitch_search.CLEAR_LEAD), which is rare. Those passes are skipped unless the plain score is within
+# this distance of that point: room for the thresholds to move when they are recalibrated below.
+KNOWN_SLACK = 0.05
 
 
 def _scores(cands, track_idx):
@@ -101,7 +119,8 @@ def _scores(cands, track_idx):
 
 def _one_track(track_idx: int) -> np.ndarray:
     """All queries for one track; one row per (query, engine) with the columns in COLUMNS."""
-    from anyspeed.peaknet.frontend import peaks_from_audio
+    from anyspeed.peaknet.frontend import SEGMENT, SEGMENT_HOP, peaks_from_audio
+    from anyspeed.pitch_search import hypothesis_length, undo_shift
 
     rec, a = _REC, _ARGS
     track_id = rec.tracks[track_idx]["id"]
@@ -110,52 +129,118 @@ def _one_track(track_idx: int) -> np.ndarray:
     for si, factor in enumerate(a["speeds"]):
         y = stretched(track_id, factor)
         rng = np.random.default_rng([a["seed"], track_idx, int(round(factor * 1000))])
-        for _ in range(a["starts"]):
+        for excerpt in range(a["starts"]):
             span = min(longest, len(y))
             start = int(rng.integers(0, len(y) - span + 1))
             clip = y[start : start + span]
             emb = rec.model.embed(peaks_from_audio(clip))               # fingerprint the excerpt once
+            hyp_emb = {}                                                 # ... and once per pitch hypothesis, when one is needed
+
+            def hypothesis(st: float, n: int) -> np.ndarray:
+                """Fingerprints of the first ``n`` samples of the excerpt after undoing a shift of ``st`` semitones."""
+                if st not in hyp_emb:
+                    hyp_emb[st] = rec.model.embed(peaks_from_audio(undo_shift(clip, st)))
+                return hyp_emb[st][: max(1, (hypothesis_length(n, st) - SEGMENT) // SEGMENT_HOP + 1)]
+
             for li, seconds in enumerate(a["lengths"]):
                 n = seconds * FS
                 if n > len(clip):
                     continue
+                x = clip[:n]
                 # --- PeakNetFP: first (2 * seconds - 1) segments = the first `seconds` of the excerpt
                 q = emb[: 2 * seconds - 1]
-                r = rec.peaknet.match(q, query_hop_s=0.5, top_k=5)
+                plain = rec.peaknet_pass(x, emb=q)
+                r = plain.r
                 top, score, second, _, _ = _scores(r["candidates"], track_idx)
                 est = r["speed"] if r["speed"] is not None else np.nan
-                u = rec.peaknet.match(q, query_hop_s=0.5, top_k=5, exclude=track_idx)["candidates"]
+                plain_unknown = rec.peaknet_pass(x, emb=q, exclude=track_idx)
+                u = plain_unknown.r["candidates"]
                 unknown = float(u[0][1]) if u else 0.0
                 unknown2 = float(u[1][1]) if len(u) > 1 else 0.0
-                rows.append([track_idx, si, li, 1, float(top == track_idx), score, unknown, est, second, unknown2])
+                # --- pitch search: the app's own routine, fed the hypothesis fingerprints cut from this excerpt
+                search_hit = search_lead = unknown_search_lead = np.nan
+                if a["search"] and seconds >= rec.search.min_seconds:
+                    def best_pass(first, exclude):
+                        make = lambda st: rec.peaknet_pass(x, st, emb=hypothesis(st, n), exclude=exclude)
+                        return rec.peaknet_search(x, first, make_pass=make, exclude=exclude)[0]
+
+                    if a["search_all"] or plain.lead < rec.search.clear_lead + KNOWN_SLACK:
+                        b = best_pass(plain, None)
+                        search_hit, search_lead = float(b.top == track_idx), max(b.lead, -9.0)
+                    if excerpt < a["search_starts"]:           # the costly side: always runs, so only for some excerpts
+                        unknown_search_lead = max(best_pass(plain_unknown, track_idx).lead, -9.0)
+                rows.append([track_idx, si, li, 1, float(top == track_idx), score, unknown, est, second, unknown2, search_hit, search_lead, unknown_search_lead])
                 # --- Classic
-                c = rec.classic.match(clip[:n], top_k=5)
+                c = rec.classic.match(x, top_k=5)
                 top, score, second, wrong, wrong2 = _scores(c["candidates"], track_idx)
-                rows.append([track_idx, si, li, 0, float(top == track_idx), score, wrong, np.nan, second, wrong2])
+                rows.append([track_idx, si, li, 0, float(top == track_idx), score, wrong, np.nan, second, wrong2, np.nan, np.nan, np.nan])
     return np.asarray(rows, dtype=np.float64)
 
 
-def decide(engine: int, length_i: np.ndarray, score: np.ndarray, runner_up: np.ndarray, th: dict) -> np.ndarray:
-    """The app's found / not-found rule, vectorised (same logic as anyspeed.service.DecisionTable)."""
+def lead_over_threshold(engine: int, length_i: np.ndarray, score: np.ndarray, runner_up: np.ndarray, th: dict) -> np.ndarray:
+    """Score minus the score needed to be reported as found (same logic as anyspeed.service.DecisionTable)."""
     table = th["by_length"]
     li = length_i.astype(int)
     col = lambda key: np.array([row[key] for row in table], dtype=np.float64)[li]
     if engine == 0:
-        return score >= col("classic")
-    needed = np.minimum(col("peaknet"), np.maximum(col("peaknet_floor"), runner_up + col("peaknet_margin")))
-    return score >= needed
+        return score - col("classic")
+    return score - np.minimum(col("peaknet"), np.maximum(col("peaknet_floor"), runner_up + col("peaknet_margin")))
+
+
+def decide(engine: int, length_i: np.ndarray, score: np.ndarray, runner_up: np.ndarray, th: dict) -> np.ndarray:
+    """The app's found / not-found rule, vectorised."""
+    return lead_over_threshold(engine, length_i, score, runner_up, th) >= 0
+
+
+def has_search(rows: np.ndarray) -> bool:
+    return rows.shape[1] > US_LEAD and bool(np.isfinite(rows[:, US_LEAD]).any())
+
+
+def with_search(p: np.ndarray, lengths, th: dict) -> dict:
+    """Per PeakNetFP row: what the app reports once the pitch search is on (same rule as Recognizer._run_peaknet)."""
+    ps = th["pitch_search"]
+    li = p[:, 2].astype(int)
+    margin = np.array([row["search_margin"] for row in th["by_length"]], dtype=np.float64)[li]
+    eligible = np.asarray(lengths, dtype=np.float64)[li] >= ps["min_seconds"]
+
+    plain_lead = lead_over_threshold(1, p[:, 2], p[:, 5], p[:, 8], th)
+    plain, plain_right = plain_lead >= 0, p[:, 4] == 1
+    plain_unknown = decide(1, p[:, 2], p[:, 6], p[:, 9], th)
+    runs = eligible & (plain_lead < ps["clear_lead"])            # the search runs unless the plain pass clearly found a song
+    if np.isnan(p[runs, S_LEAD]).any():
+        raise SystemExit(f"{int(np.isnan(p[runs, S_LEAD]).sum())} queries need pitch-search results that were skipped: rerun with --search-all")
+    search_lead = np.nan_to_num(p[:, S_LEAD], nan=-np.inf) - margin  # anything but the plain pass must clear the margin as well
+    switched = runs & (search_lead > plain_lead)                 # ... and replaces the plain result only when it is further ahead
+    accepted = np.where(switched, search_lead >= 0, plain)
+    right = np.where(switched, p[:, S_HIT] == 1, plain_right)
+    # An unknown song the plain pass accepted is already counted; the search can only add to those it turned
+    # down. That side is measured on part of the queries (--search-starts): NaN where it was not.
+    measured = np.isfinite(p[:, US_LEAD]) | ~eligible
+    extra_unknown = np.where(measured, eligible & ~plain_unknown & (np.nan_to_num(p[:, US_LEAD], nan=-np.inf) >= margin), np.nan)
+    return {
+        "found": accepted & right, "false_accept": accepted & ~right,
+        "searched": runs, "extra_unknown": extra_unknown, "unknown_measured": measured & eligible,
+        "plain_found": plain & plain_right, "plain_false_accept": plain & ~plain_right, "plain_unknown": plain_unknown,
+    }
 
 
 def summarise(rows: np.ndarray, speeds, lengths, th: dict) -> dict:
     out = {}
+    searching = "pitch_search" in th and has_search(rows)
     for engine, name in ((0, "classic"), (1, "peaknet")):
         e = rows[rows[:, 3] == engine]
         shape = (len(lengths), len(speeds))
-        hit, found, false_accept, unknown_accept = (np.full(shape, np.nan) for _ in range(4))
+        accepted = decide(engine, e[:, 2], e[:, 5], e[:, 8], th)        # what the app would report
+        per_row = {
+            "found": (e[:, 4] == 1) & accepted,
+            "false_accept": (e[:, 4] == 0) & accepted,
+            "unknown": decide(engine, e[:, 2], e[:, 6], e[:, 9], th),   # ... if the song were not in the library
+        }
+        if engine == 1 and searching:
+            per_row = with_search(e, lengths, th)
+        cells = {k: np.full(shape, np.nan) for k in ("hit", "unknown", *per_row)}
         mae, within5 = np.full(shape, np.nan), np.full(shape, np.nan)
         counts = np.zeros(shape, dtype=int)
-        accepted = decide(engine, e[:, 2], e[:, 5], e[:, 8], th)        # what the app would report
-        unknown = decide(engine, e[:, 2], e[:, 6], e[:, 9], th)         # ... if the song were not in the library
         for li in range(len(lengths)):
             for si in range(len(speeds)):
                 m = (e[:, 1] == si) & (e[:, 2] == li)
@@ -163,10 +248,11 @@ def summarise(rows: np.ndarray, speeds, lengths, th: dict) -> dict:
                     continue
                 cell = e[m]
                 counts[li, si] = len(cell)
-                hit[li, si] = cell[:, 4].mean()
-                found[li, si] = np.mean((cell[:, 4] == 1) & accepted[m])
-                false_accept[li, si] = np.mean((cell[:, 4] == 0) & accepted[m])
-                unknown_accept[li, si] = np.mean(unknown[m])
+                cells["hit"][li, si] = cell[:, 4].mean()
+                for k, v in per_row.items():
+                    cells[k][li, si] = np.nanmean(v[m]) if np.isfinite(v[m].astype(np.float64)).any() else np.nan
+                if "plain_unknown" in per_row:                 # with the search: what the plain pass accepts + what only the search adds
+                    cells["unknown"][li, si] = cells["plain_unknown"][li, si] + np.nan_to_num(cells["extra_unknown"][li, si])
                 if engine == 1:
                     ok = (cell[:, 4] == 1) & np.isfinite(cell[:, 7])
                     if ok.any():
@@ -179,10 +265,10 @@ def summarise(rows: np.ndarray, speeds, lengths, th: dict) -> dict:
 
         longest = th["by_length"][-1]
         out[name] = {
-            "hit_rate": tolist(hit),
-            "found_rate": tolist(found),
-            "false_accept_rate": tolist(false_accept),
-            "unknown_song_accept_rate": tolist(unknown_accept),
+            "hit_rate": tolist(cells["hit"]),
+            "found_rate": tolist(cells["found"]),
+            "false_accept_rate": tolist(cells["false_accept"]),
+            "unknown_song_accept_rate": tolist(cells["unknown"]),
             "threshold": longest[name],                                   # at the longest clip length
             "threshold_by_length": [row[name] for row in th["by_length"]],
             "queries": counts.tolist(),
@@ -192,6 +278,23 @@ def summarise(rows: np.ndarray, speeds, lengths, th: dict) -> dict:
             out[name]["speed_within_5pct"] = tolist(within5)
             out[name]["margin_by_length"] = [row["peaknet_margin"] for row in th["by_length"]]
             out[name]["floor_by_length"] = [row["peaknet_floor"] for row in th["by_length"]]
+            if searching:
+                ps = th["pitch_search"]
+                out[name]["pitch_search"] = {
+                    "hypotheses_st": ps["hypotheses_st"], "min_seconds": ps["min_seconds"],
+                    "target_false_positive_rate": ps["target_false_positive_rate"],
+                    "margin_by_length": [row["search_margin"] if lengths[i] >= ps["min_seconds"] else None for i, row in enumerate(th["by_length"])],
+                    "clear_lead": ps["clear_lead"],
+                    "searched_rate": tolist(cells["searched"]),                     # share of queries the search ran for
+                    # the three rates above without the search (the plain network and its decision rule) ...
+                    "plain_found_rate": tolist(cells["plain_found"]),
+                    "plain_false_accept_rate": tolist(cells["plain_false_accept"]),
+                    "plain_unknown_song_accept_rate": tolist(cells["plain_unknown"]),
+                    # ... and the unknown songs that only the search reports as found
+                    "extra_unknown_song_accept_rate": tolist(cells["extra_unknown"]),
+                    "unknown_queries": [[int(per_row["unknown_measured"][(e[:, 1] == si) & (e[:, 2] == li)].sum()) for si in range(len(speeds))]
+                                        for li in range(len(lengths))],     # how many queries that last rate is measured on
+                }
     return out
 
 
@@ -228,6 +331,26 @@ def calibrate(rows: np.ndarray, lengths, target_fpr: float) -> dict:
     return {"by_length": table}
 
 
+def calibrate_search(rows: np.ndarray, lengths, th: dict, min_seconds: float, target_fpr: float) -> list[float]:
+    """The extra score a searched result must have over its own threshold, per clip length.
+
+    More passes are more chances for a song that is not in the library to score well by accident.
+    The margin is set so that, among unknown songs the plain pass has already turned down, only
+    ``target_fpr`` are reported as found by the search. Lengths below ``min_seconds`` are never
+    searched; they carry the nearest calibrated value so the table stays a plain interpolation.
+    """
+    p = rows[rows[:, 3] == 1]
+    p = p[np.isfinite(p[:, US_LEAD])]                              # the queries this side of the search was run for
+    plain_unknown = decide(1, p[:, 2], p[:, 6], p[:, 9], th)
+    best = np.where(plain_unknown, -np.inf, p[:, US_LEAD])        # already accepted: the search adds nothing there
+    margins = []
+    for li, seconds in enumerate(lengths):
+        m = p[:, 2] == li
+        margins.append(round(max(0.0, float(np.quantile(best[m], 1.0 - target_fpr))) + 0.005, 3) if seconds >= min_seconds else None)
+    first = next(v for v in margins if v is not None)
+    return [first if v is None else v for v in margins]
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--data", required=True, help="API data dir (indexes, tracks.json)")
@@ -245,7 +368,14 @@ def main() -> int:
     ap.add_argument("--no-calibrate", action="store_true", help="keep the thresholds already in index_meta.json")
     ap.add_argument("--sox", default=os.path.join(os.path.dirname(sys.executable), "sox"))
     ap.add_argument("--from-rows", default=None, help="skip the queries: recompute thresholds and summary from a saved rows file")
+    ap.add_argument("--no-pitch-search", action="store_true", help="skip the pitch-search passes (the search is then left uncalibrated, i.e. off)")
+    ap.add_argument("--search-target-fpr", type=float, default=0.002, help="further share of unknown songs the pitch search may report as found")
+    ap.add_argument("--search-all", action="store_true", help="run the pitch search for every query, not only where the plain pass is not clearly found")
+    ap.add_argument("--search-starts", type=int, default=2,
+                    help="of the excerpts per track and speed, how many also get the unknown-song side of the pitch search (it always runs, so it is the costly part)")
     args = ap.parse_args()
+
+    from anyspeed import pitch_search
 
     speeds = [float(s) for s in args.speeds.split(",")] if args.speeds else SPEEDS
     with open(os.path.join(args.data, "tracks.json"), encoding="utf-8") as fh:
@@ -255,7 +385,8 @@ def main() -> int:
         todo = [int(i) for i in np.linspace(0, n_tracks - 1, args.limit_tracks).astype(int)]
 
     cfg = {"data": args.data, "audio": args.audio, "stretch_dir": args.stretch_dir, "require_stretch_dir": args.require_stretch_dir,
-           "speeds": speeds, "lengths": LENGTHS, "starts": args.starts, "seed": args.seed, "sox": args.sox}
+           "speeds": speeds, "lengths": LENGTHS, "starts": args.starts, "seed": args.seed, "sox": args.sox,
+           "search": not args.no_pitch_search, "search_all": args.search_all, "search_starts": args.search_starts}
     t0 = time.time()
     if args.from_rows:
         with np.load(args.from_rows) as z:
@@ -285,9 +416,23 @@ def main() -> int:
     with open(meta_path) as fh:
         meta = json.load(fh)
     if args.no_calibrate:
-        thresholds = {"by_length": meta["thresholds"]["by_length"]}
+        thresholds = {k: meta["thresholds"][k] for k in ("by_length", "pitch_search") if k in meta["thresholds"]}
     else:
         thresholds = calibrate(rows, LENGTHS, args.target_fpr)
+        if has_search(rows):
+            plain_keys = ("classic", "peaknet", "peaknet_margin", "peaknet_floor")
+            before = [[row.get(k) for k in plain_keys] for row in meta.get("thresholds", {}).get("by_length", [])]
+            if before != [[row[k] for k in plain_keys] for row in thresholds["by_length"]]:
+                print("NOTE: the plain thresholds changed in this run. The pitch-search leads were measured against the old ones:\n"
+                      "      run the evaluation once more so the search margin is calibrated against the new table.", flush=True)
+            for row, margin in zip(thresholds["by_length"], calibrate_search(rows, LENGTHS, thresholds, pitch_search.MIN_SECONDS, args.search_target_fpr)):
+                row["search_margin"] = margin
+            thresholds["pitch_search"] = {
+                "hypotheses_st": list(pitch_search.HYPOTHESES_ST), "min_seconds": pitch_search.MIN_SECONDS, "clear_lead": pitch_search.CLEAR_LEAD,
+                "margin": thresholds["by_length"][-1]["search_margin"], "target_false_positive_rate": args.search_target_fpr,
+                "method": "per clip length: the lead over its own threshold that the search's best pass reaches for unknown songs "
+                          "the plain pass turned down, at the target rate",
+            }
         last = thresholds["by_length"][-1]
         meta["thresholds"] = {
             **thresholds,

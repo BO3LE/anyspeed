@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { wavBlob } from "@/lib/audio/wav";
 import { formatClock } from "@/lib/format";
 import { PauseIcon, PlayIcon } from "../ui/Icons";
+import { claimPlaybackSession } from "@/lib/stage/playback";
 
 /**
  * Plays a rendered PCM buffer through a plain <audio> element (as a WAV blob),
@@ -15,12 +16,15 @@ export function BufferPlayer({
   label,
   disabled = false,
   onPlayingChange,
+  onElement,
 }: {
   samples: Float32Array | null;
   sampleRate: number;
   label: string;
   disabled?: boolean;
   onPlayingChange?: (playing: boolean) => void;
+  /** Hands the <audio> element to the parent (e.g. for the lip-sync analyser). */
+  onElement?: (el: HTMLAudioElement | null) => void;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -30,6 +34,11 @@ export function BufferPlayer({
   useEffect(() => {
     notify.current = onPlayingChange;
   }, [onPlayingChange]);
+
+  useEffect(() => {
+    onElement?.(audioRef.current);
+    return () => onElement?.(null);
+  }, [onElement]);
 
   // (Re)load the element whenever the buffer changes; free the blob afterwards.
   useEffect(() => {
@@ -52,8 +61,11 @@ export function BufferPlayer({
   const toggle = () => {
     const el = audioRef.current;
     if (!el || !samples) return;
-    if (el.paused) void el.play().catch(() => setPlaying(false));
-    else el.pause();
+    if (el.paused) {
+      // Inside the click: on an iPhone this keeps the ring/silent switch from muting the song.
+      claimPlaybackSession();
+      void el.play().catch(() => setPlaying(false));
+    } else el.pause();
   };
 
   return (

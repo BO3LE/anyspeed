@@ -1,0 +1,12 @@
+# the Studio's own virtualenv, secrets and local data (cache, ledger, uploads, performances)
+.venv/
+.env
+.env.*
+!.env.example
+var/
+__pycache__/
+.pytest_cache/
+*.egg-info/
+# real vocal separation: its own environment (PyTorch, Demucs) and the model weights
+.venv-separation/
+models/

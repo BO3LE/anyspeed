@@ -1,0 +1,220 @@
+{
+ "id": "zayn-pop-syllables",
+ "persona_id": "zayn",
+ "duration_s": 7.1286,
+ "segments": [
+  {
+   "start_s": 0.0,
+   "end_s": 0.3,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 0.3,
+   "end_s": 0.41,
+   "phoneme": "S",
+   "viseme": "CH"
+  },
+  {
+   "start_s": 0.41,
+   "end_s": 0.8357,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 0.8357,
+   "end_s": 0.8957,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 0.8957,
+   "end_s": 1.3714,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 1.3714,
+   "end_s": 1.4314,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 1.4314,
+   "end_s": 1.9071,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 1.9071,
+   "end_s": 2.175,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 2.175,
+   "end_s": 2.285,
+   "phoneme": "s",
+   "viseme": "SS"
+  },
+  {
+   "start_s": 2.285,
+   "end_s": 2.4429,
+   "phoneme": "o",
+   "viseme": "O"
+  },
+  {
+   "start_s": 2.4429,
+   "end_s": 2.5429,
+   "phoneme": "f",
+   "viseme": "FF"
+  },
+  {
+   "start_s": 2.5429,
+   "end_s": 2.9786,
+   "phoneme": "i",
+   "viseme": "I"
+  },
+  {
+   "start_s": 2.9786,
+   "end_s": 3.0386,
+   "phoneme": "y",
+   "viseme": "I"
+  },
+  {
+   "start_s": 3.0386,
+   "end_s": 3.5143,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 3.5143,
+   "end_s": 4.05,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 4.05,
+   "end_s": 4.129,
+   "phoneme": "t",
+   "viseme": "DD"
+  },
+  {
+   "start_s": 4.129,
+   "end_s": 4.3179,
+   "phoneme": "i",
+   "viseme": "I"
+  },
+  {
+   "start_s": 4.3179,
+   "end_s": 4.3969,
+   "phoneme": "k",
+   "viseme": "kk"
+  },
+  {
+   "start_s": 4.3969,
+   "end_s": 4.5857,
+   "phoneme": "i",
+   "viseme": "I"
+  },
+  {
+   "start_s": 4.5857,
+   "end_s": 4.6647,
+   "phoneme": "t",
+   "viseme": "DD"
+  },
+  {
+   "start_s": 4.6647,
+   "end_s": 5.1214,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 5.1214,
+   "end_s": 5.2314,
+   "phoneme": "s",
+   "viseme": "SS"
+  },
+  {
+   "start_s": 5.2314,
+   "end_s": 5.6571,
+   "phoneme": "o",
+   "viseme": "O"
+  },
+  {
+   "start_s": 5.6571,
+   "end_s": 5.7671,
+   "phoneme": "S",
+   "viseme": "CH"
+  },
+  {
+   "start_s": 5.7671,
+   "end_s": 6.7286,
+   "phoneme": "u",
+   "viseme": "U"
+  },
+  {
+   "start_s": 6.7286,
+   "end_s": 7.1286,
+   "phoneme": "-",
+   "viseme": "sil"
+  }
+ ],
+ "notes": [
+  {
+   "start_s": 0.3,
+   "end_s": 0.8357,
+   "f0_hz": 146.83
+  },
+  {
+   "start_s": 0.8357,
+   "end_s": 1.3714,
+   "f0_hz": 184.994
+  },
+  {
+   "start_s": 1.3714,
+   "end_s": 1.9071,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 2.175,
+   "end_s": 2.4429,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 2.4429,
+   "end_s": 2.9786,
+   "f0_hz": 246.938
+  },
+  {
+   "start_s": 2.9786,
+   "end_s": 3.5143,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 4.05,
+   "end_s": 4.3179,
+   "f0_hz": 184.994
+  },
+  {
+   "start_s": 4.3179,
+   "end_s": 4.5857,
+   "f0_hz": 184.994
+  },
+  {
+   "start_s": 4.5857,
+   "end_s": 5.1214,
+   "f0_hz": 219.996
+  },
+  {
+   "start_s": 5.1214,
+   "end_s": 5.6571,
+   "f0_hz": 184.994
+  },
+  {
+   "start_s": 5.6571,
+   "end_s": 6.7286,
+   "f0_hz": 146.83
+  }
+ ]
+}

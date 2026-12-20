@@ -57,7 +57,7 @@ function pct(v: number | null): string {
   return v === null ? "n/a" : `${formatRateCell(v)}%`;
 }
 
-function Segmented<T extends string | number>({
+export function Segmented<T extends string | number>({
   label,
   options,
   value,
@@ -265,6 +265,13 @@ function Dashboard({ data }: { data: EvalResponse }) {
             )}
             {metric === "false_accept_rate" && (
               <p>The share of queries where an engine confidently reported a song that was not the right one. Lower is better.</p>
+            )}
+            {metric !== "hit_rate" && data.engines.peaknet.pitch_search && (
+              <p className="mt-2" data-testid="pitch-search-caption">
+                PeakNetFP&rsquo;s numbers here include the pitch search, AnySpeed&rsquo;s own addition around the network (it is not
+                part of the paper). None of these clips is pitch-shifted, so it has little to do here; what it does for
+                pitch-shifted clips is measured separately, in the speed × pitch benchmark.
+              </p>
             )}
           </div>
         </div>

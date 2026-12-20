@@ -1,0 +1,5952 @@
+{
+ "generated_at": "2026-12-19T23:37:13Z",
+ "dataset": {
+  "name": "AnySpeed library, 500 tracks, time-stretched then pitch-shifted at full sample rate, then reduced to 8 kHz",
+  "tracks": 500,
+  "queries_per_cell": 500,
+  "stretch_tool": "SoX tempo",
+  "pitch_tool": "librosa pitch_shift",
+  "pitch_search": {
+   "hypotheses_st": [
+    -2,
+    2,
+    -4,
+    4,
+    -6,
+    6
+   ],
+   "min_seconds": 3.0,
+   "clear_lead": 0.05,
+   "margin": 0.092,
+   "target_false_positive_rate": 0.002,
+   "method": "per clip length: the lead over its own threshold that the search's best pass reaches for unknown songs the plain pass turned down, at the target rate"
+  },
+  "note": "The queries are the library's own tracks (the paper's speed test uses a separate copy of them). Excerpts longer than the stretched 30 s track are left out. No distractor tracks."
+ },
+ "clip_lengths": [
+  3,
+  5,
+  10
+ ],
+ "speeds": [
+  0.5,
+  0.7,
+  0.9,
+  1.0,
+  1.1,
+  1.4,
+  2.0
+ ],
+ "pitch_semitones": [
+  -6,
+  -4,
+  -3,
+  -2,
+  -1,
+  0,
+  1,
+  2,
+  3,
+  4,
+  6
+ ],
+ "cells": [
+  {
+   "speed": 0.5,
+   "pitch_st": -6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.75,
+    "found_rate": 0.206,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.016,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.04,
+    "mean_latency_ms": 566.7
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 8.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.96,
+    "found_rate": 0.714,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.024,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 892.6
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.988,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.032,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 1785.6,
+    "speed_mae": 0.0126,
+    "speed_est_mean": 0.501,
+    "pitch_mae_st": 0.062,
+    "pitch_est_mean_st": -6.0
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.644,
+    "found_rate": 0.144,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.04,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.04,
+    "mean_latency_ms": 559.0
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.938,
+    "found_rate": 0.572,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.048,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 888.0,
+    "speed_mae": 0.037,
+    "speed_est_mean": 0.463,
+    "pitch_mae_st": 12.0,
+    "pitch_est_mean_st": 8.0
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.978,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.094,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.016,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1779.9,
+    "speed_mae": 0.0132,
+    "speed_est_mean": 0.501,
+    "pitch_mae_st": 0.075,
+    "pitch_est_mean_st": -4.02
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.46,
+    "found_rate": 0.126,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.07,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.58,
+    "mean_latency_ms": 601.0
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.768,
+    "found_rate": 0.486,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.076,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.81,
+    "mean_latency_ms": 978.6,
+    "speed_mae": 0.064,
+    "speed_est_mean": 0.54,
+    "pitch_mae_st": 2.505,
+    "pitch_est_mean_st": -5.5
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.98,
+    "found_rate": 0.936,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.146,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.96,
+    "mean_latency_ms": 1973.0,
+    "speed_mae": 0.0165,
+    "speed_est_mean": 0.502,
+    "pitch_mae_st": 0.053,
+    "pitch_est_mean_st": -3.03
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 5.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.638,
+    "found_rate": 0.148,
+    "false_accept_rate": 0.01,
+    "plain_top1_hit_rate": 0.132,
+    "plain_found_rate": 0.018,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 553.9
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.92,
+    "found_rate": 0.496,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.198,
+    "plain_found_rate": 0.018,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.97,
+    "mean_latency_ms": 883.5,
+    "speed_mae": 0.0844,
+    "speed_est_mean": 0.517,
+    "pitch_mae_st": 1.163,
+    "pitch_est_mean_st": -2.43
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.02,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.996,
+    "found_rate": 0.936,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.39,
+    "plain_found_rate": 0.032,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 6.95,
+    "mean_latency_ms": 1769.0,
+    "speed_mae": 0.0135,
+    "speed_est_mean": 0.501,
+    "pitch_mae_st": 0.09,
+    "pitch_est_mean_st": -1.97
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.688,
+    "found_rate": 0.154,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.666,
+    "plain_found_rate": 0.12,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.31,
+    "mean_latency_ms": 585.7
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.878,
+    "found_rate": 0.512,
+    "false_accept_rate": 0.01,
+    "plain_top1_hit_rate": 0.832,
+    "plain_found_rate": 0.388,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 888.2,
+    "speed_mae": 0.0697,
+    "speed_est_mean": 0.524,
+    "pitch_mae_st": 0.169,
+    "pitch_est_mean_st": -0.89
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": -1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.994,
+    "found_rate": 0.914,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.97,
+    "plain_found_rate": 0.714,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 5.36,
+    "mean_latency_ms": 1290.2,
+    "speed_mae": 0.0176,
+    "speed_est_mean": 0.501,
+    "pitch_mae_st": 0.105,
+    "pitch_est_mean_st": -0.98
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 0,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.262,
+    "found_rate": 0.02,
+    "false_accept_rate": 0.01,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.99,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 0.99,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.5,
+    "mean_latency_ms": 114.7
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 0,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.332,
+    "found_rate": 0.024,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.994,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 0.994,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.05,
+    "mean_latency_ms": 119.9,
+    "speed_mae": 0.034,
+    "speed_est_mean": 0.504,
+    "pitch_mae_st": 0.074,
+    "pitch_est_mean_st": 0.03
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 0,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.406,
+    "found_rate": 0.046,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 216.9,
+    "speed_mae": 0.0097,
+    "speed_est_mean": 0.501,
+    "pitch_mae_st": 0.053,
+    "pitch_est_mean_st": 0.02
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.658,
+    "found_rate": 0.156,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.628,
+    "plain_found_rate": 0.134,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.21,
+    "mean_latency_ms": 570.8
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.902,
+    "found_rate": 0.5,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.87,
+    "plain_found_rate": 0.412,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.81,
+    "mean_latency_ms": 878.1,
+    "speed_mae": 0.0532,
+    "speed_est_mean": 0.516,
+    "pitch_mae_st": 0.221,
+    "pitch_est_mean_st": 0.95
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 14.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.982,
+    "found_rate": 0.9,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.964,
+    "plain_found_rate": 0.76,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 5.02,
+    "mean_latency_ms": 1281.2,
+    "speed_mae": 0.0256,
+    "speed_est_mean": 0.509,
+    "pitch_mae_st": 0.081,
+    "pitch_est_mean_st": 0.97
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.512,
+    "found_rate": 0.072,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.13,
+    "plain_found_rate": 0.012,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.04,
+    "mean_latency_ms": 559.7
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.894,
+    "found_rate": 0.314,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.218,
+    "plain_found_rate": 0.018,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 893.5,
+    "speed_mae": 0.0473,
+    "speed_est_mean": 0.513,
+    "pitch_mae_st": 0.075,
+    "pitch_est_mean_st": 1.95
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.776,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.4,
+    "plain_found_rate": 0.052,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.96,
+    "mean_latency_ms": 1770.5,
+    "speed_mae": 0.0153,
+    "speed_est_mean": 0.502,
+    "pitch_mae_st": 0.058,
+    "pitch_est_mean_st": 1.98
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.306,
+    "found_rate": 0.08,
+    "false_accept_rate": 0.01,
+    "plain_top1_hit_rate": 0.048,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.5,
+    "mean_latency_ms": 603.4
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.678,
+    "found_rate": 0.244,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.092,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.79,
+    "mean_latency_ms": 1026.1,
+    "speed_mae": 0.047,
+    "speed_est_mean": 0.527,
+    "pitch_mae_st": 0.143,
+    "pitch_est_mean_st": 2.89
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.018,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.94,
+    "found_rate": 0.724,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.12,
+    "plain_found_rate": 0.008,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.92,
+    "mean_latency_ms": 2044.5,
+    "speed_mae": 0.0191,
+    "speed_est_mean": 0.507,
+    "pitch_mae_st": 0.077,
+    "pitch_est_mean_st": 2.99
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.472,
+    "found_rate": 0.076,
+    "false_accept_rate": 0.016,
+    "plain_top1_hit_rate": 0.036,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 7.08,
+    "mean_latency_ms": 565.7
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.778,
+    "found_rate": 0.264,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.05,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 899.9,
+    "speed_mae": 0.0312,
+    "speed_est_mean": 0.528,
+    "pitch_mae_st": 0.066,
+    "pitch_est_mean_st": 3.96
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.97,
+    "found_rate": 0.69,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.072,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 1793.2,
+    "speed_mae": 0.0118,
+    "speed_est_mean": 0.511,
+    "pitch_mae_st": 0.09,
+    "pitch_est_mean_st": 3.99
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.42,
+    "found_rate": 0.066,
+    "false_accept_rate": 0.014,
+    "plain_top1_hit_rate": 0.02,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.09,
+    "mean_latency_ms": 567.7
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.698,
+    "found_rate": 0.228,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.02,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 906.6,
+    "speed_mae": 0.0853,
+    "speed_est_mean": 0.584,
+    "pitch_mae_st": 0.188,
+    "pitch_est_mean_st": 5.92
+   }
+  },
+  {
+   "speed": 0.5,
+   "pitch_st": 6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 13.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.924,
+    "found_rate": 0.542,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.038,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.016,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 1810.1,
+    "speed_mae": 0.0776,
+    "speed_est_mean": 0.578,
+    "pitch_mae_st": 0.037,
+    "pitch_est_mean_st": 6.01
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -6,
+   "clip_len_s": 3,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 5.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.832,
+    "found_rate": 0.38,
+    "false_accept_rate": 0.01,
+    "plain_top1_hit_rate": 0.02,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.016,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 576.0
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -6,
+   "clip_len_s": 5,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.986,
+    "found_rate": 0.82,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.02,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 911.4,
+    "speed_mae": 0.2435,
+    "speed_est_mean": 0.457,
+    "pitch_mae_st": 2.255,
+    "pitch_est_mean_st": -5.75
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -6,
+   "clip_len_s": 10,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.986,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.044,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 1820.9,
+    "speed_mae": 0.012,
+    "speed_est_mean": 0.701,
+    "pitch_mae_st": 0.02,
+    "pitch_est_mean_st": -6.0
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 5.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.788,
+    "found_rate": 0.272,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.044,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 568.6
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 8.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.976,
+    "found_rate": 0.782,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.058,
+    "plain_found_rate": 0.008,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 6.97,
+    "mean_latency_ms": 912.3,
+    "speed_mae": 0.2683,
+    "speed_est_mean": 0.432,
+    "pitch_mae_st": 2.59,
+    "pitch_est_mean_st": -3.3
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.994,
+    "found_rate": 0.99,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.082,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 6.95,
+    "mean_latency_ms": 1796.3,
+    "speed_mae": 0.0116,
+    "speed_est_mean": 0.701,
+    "pitch_mae_st": 0.019,
+    "pitch_est_mean_st": -4.0
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.634,
+    "found_rate": 0.292,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.07,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.72,
+    "mean_latency_ms": 619.9
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 8.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.878,
+    "found_rate": 0.736,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.092,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.88,
+    "mean_latency_ms": 1002.6,
+    "speed_mae": 0.193,
+    "speed_est_mean": 0.507,
+    "pitch_mae_st": 4.15,
+    "pitch_est_mean_st": 1.15
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.5
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.996,
+    "found_rate": 0.982,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.16,
+    "plain_found_rate": 0.008,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.98,
+    "mean_latency_ms": 2005.7,
+    "speed_mae": 0.0121,
+    "speed_est_mean": 0.701,
+    "pitch_mae_st": 0.037,
+    "pitch_est_mean_st": -2.99
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.84,
+    "found_rate": 0.346,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.188,
+    "plain_found_rate": 0.012,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 557.6
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 8.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.964,
+    "found_rate": 0.73,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.256,
+    "plain_found_rate": 0.022,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 6.94,
+    "mean_latency_ms": 888.4,
+    "speed_mae": 0.1823,
+    "speed_est_mean": 0.611,
+    "pitch_mae_st": 1.319,
+    "pitch_est_mean_st": -1.4
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.994,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.482,
+    "plain_found_rate": 0.064,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.93,
+    "mean_latency_ms": 1777.8,
+    "speed_mae": 0.0114,
+    "speed_est_mean": 0.7,
+    "pitch_mae_st": 0.041,
+    "pitch_est_mean_st": -1.98
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.816,
+    "found_rate": 0.35,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.752,
+    "plain_found_rate": 0.26,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.23,
+    "mean_latency_ms": 574.2
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.94,
+    "found_rate": 0.756,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.914,
+    "plain_found_rate": 0.59,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 5.9,
+    "mean_latency_ms": 722.1,
+    "speed_mae": 0.0671,
+    "speed_est_mean": 0.718,
+    "pitch_mae_st": 0.16,
+    "pitch_est_mean_st": -1.01
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": -1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.978,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.992,
+    "plain_found_rate": 0.89,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 3.71,
+    "mean_latency_ms": 869.5,
+    "speed_mae": 0.0137,
+    "speed_est_mean": 0.702,
+    "pitch_mae_st": 0.024,
+    "pitch_est_mean_st": -1.0
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 0,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.48,
+    "found_rate": 0.048,
+    "false_accept_rate": 0.012,
+    "mean_latency_ms": 5.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 73.7
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 0,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.56,
+    "found_rate": 0.058,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 8.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 114.1,
+    "speed_mae": 0.0197,
+    "speed_est_mean": 0.702,
+    "pitch_mae_st": 0.058,
+    "pitch_est_mean_st": 0.01
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 0,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.692,
+    "found_rate": 0.106,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 215.6,
+    "speed_mae": 0.006,
+    "speed_est_mean": 0.7,
+    "pitch_mae_st": 0.03,
+    "pitch_est_mean_st": 0.01
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.8,
+    "found_rate": 0.352,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.768,
+    "plain_found_rate": 0.268,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.19,
+    "mean_latency_ms": 574.8
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.938,
+    "found_rate": 0.748,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.91,
+    "plain_found_rate": 0.564,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 5.99,
+    "mean_latency_ms": 763.1,
+    "speed_mae": 0.0434,
+    "speed_est_mean": 0.695,
+    "pitch_mae_st": 0.094,
+    "pitch_est_mean_st": 0.99
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.996,
+    "found_rate": 0.976,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.978,
+    "plain_found_rate": 0.856,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 3.73,
+    "mean_latency_ms": 938.0,
+    "speed_mae": 0.014,
+    "speed_est_mean": 0.699,
+    "pitch_mae_st": 0.05,
+    "pitch_est_mean_st": 1.0
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.012,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.732,
+    "found_rate": 0.198,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.184,
+    "plain_found_rate": 0.012,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 7.03,
+    "mean_latency_ms": 556.4
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.97,
+    "found_rate": 0.654,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.246,
+    "plain_found_rate": 0.03,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 6.95,
+    "mean_latency_ms": 876.2,
+    "speed_mae": 0.0399,
+    "speed_est_mean": 0.706,
+    "pitch_mae_st": 0.089,
+    "pitch_est_mean_st": 1.99
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.996,
+    "found_rate": 0.962,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.47,
+    "plain_found_rate": 0.064,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.9,
+    "mean_latency_ms": 1740.7,
+    "speed_mae": 0.0131,
+    "speed_est_mean": 0.701,
+    "pitch_mae_st": 0.027,
+    "pitch_est_mean_st": 2.01
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.528,
+    "found_rate": 0.146,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.072,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.63,
+    "mean_latency_ms": 608.9
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.848,
+    "found_rate": 0.516,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.098,
+    "plain_found_rate": 0.01,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.85,
+    "mean_latency_ms": 1005.6,
+    "speed_mae": 0.0395,
+    "speed_est_mean": 0.703,
+    "pitch_mae_st": 0.072,
+    "pitch_est_mean_st": 3.04
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.982,
+    "found_rate": 0.924,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.152,
+    "plain_found_rate": 0.008,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 7.94,
+    "mean_latency_ms": 2030.4,
+    "speed_mae": 0.0141,
+    "speed_est_mean": 0.702,
+    "pitch_mae_st": 0.026,
+    "pitch_est_mean_st": 3.0
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 4.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.67,
+    "found_rate": 0.164,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.036,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.018,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 555.3
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.902,
+    "found_rate": 0.532,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.056,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 882.7,
+    "speed_mae": 0.0366,
+    "speed_est_mean": 0.697,
+    "pitch_mae_st": 0.108,
+    "pitch_est_mean_st": 3.94
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.906,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.082,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1761.1,
+    "speed_mae": 0.0115,
+    "speed_est_mean": 0.701,
+    "pitch_mae_st": 0.021,
+    "pitch_est_mean_st": 4.0
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 4.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.598,
+    "found_rate": 0.11,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.022,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.05,
+    "mean_latency_ms": 553.4
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.84,
+    "found_rate": 0.412,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.026,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 879.2,
+    "speed_mae": 0.0352,
+    "speed_est_mean": 0.702,
+    "pitch_mae_st": 0.055,
+    "pitch_est_mean_st": 5.99
+   }
+  },
+  {
+   "speed": 0.7,
+   "pitch_st": 6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 13.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.974,
+    "found_rate": 0.788,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.034,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.026,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 1756.0,
+    "speed_mae": 0.0118,
+    "speed_est_mean": 0.701,
+    "pitch_mae_st": 0.034,
+    "pitch_est_mean_st": 5.98
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.5
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.872,
+    "found_rate": 0.372,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.018,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.04,
+    "mean_latency_ms": 558.5
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 8.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.976,
+    "found_rate": 0.838,
+    "false_accept_rate": 0.01,
+    "plain_top1_hit_rate": 0.02,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.018,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 892.4
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.014,
+    "mean_latency_ms": 14.5
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.994,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.05,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1770.9,
+    "speed_mae": 0.0127,
+    "speed_est_mean": 0.899,
+    "pitch_mae_st": 0.023,
+    "pitch_est_mean_st": -6.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.87,
+    "found_rate": 0.372,
+    "false_accept_rate": 0.01,
+    "plain_top1_hit_rate": 0.07,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.016,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 557.1
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.842,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.07,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.016,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 887.1
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.996,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.114,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 6.97,
+    "mean_latency_ms": 1751.2,
+    "speed_mae": 0.0126,
+    "speed_est_mean": 0.9,
+    "pitch_mae_st": 0.021,
+    "pitch_est_mean_st": -4.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.004,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.708,
+    "found_rate": 0.458,
+    "false_accept_rate": 0.012,
+    "plain_top1_hit_rate": 0.068,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.77,
+    "mean_latency_ms": 603.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.01,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.93,
+    "found_rate": 0.84,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.13,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.93,
+    "mean_latency_ms": 977.8
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.984,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.16,
+    "plain_found_rate": 0.014,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.95,
+    "mean_latency_ms": 1930.2,
+    "speed_mae": 0.0142,
+    "speed_est_mean": 0.901,
+    "pitch_mae_st": 0.026,
+    "pitch_est_mean_st": -3.01
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -2,
+   "clip_len_s": 3,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.906,
+    "found_rate": 0.508,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.212,
+    "plain_found_rate": 0.02,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 545.4
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -2,
+   "clip_len_s": 5,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.982,
+    "found_rate": 0.848,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.334,
+    "plain_found_rate": 0.04,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 6.94,
+    "mean_latency_ms": 862.0,
+    "speed_mae": 0.2882,
+    "speed_est_mean": 1.16,
+    "pitch_mae_st": 0.03,
+    "pitch_est_mean_st": -2.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -2,
+   "clip_len_s": 10,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.022,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.998,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.524,
+    "plain_found_rate": 0.072,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.84,
+    "mean_latency_ms": 1701.0,
+    "speed_mae": 0.0137,
+    "speed_est_mean": 0.899,
+    "pitch_mae_st": 0.021,
+    "pitch_est_mean_st": -2.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.89,
+    "found_rate": 0.536,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.842,
+    "plain_found_rate": 0.394,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.64,
+    "mean_latency_ms": 504.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.974,
+    "found_rate": 0.856,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.954,
+    "plain_found_rate": 0.696,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 4.9,
+    "mean_latency_ms": 595.5,
+    "speed_mae": 0.0456,
+    "speed_est_mean": 0.898,
+    "pitch_mae_st": 0.039,
+    "pitch_est_mean_st": -0.99
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": -1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.02,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.994,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.996,
+    "plain_found_rate": 0.94,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 2.67,
+    "mean_latency_ms": 626.3,
+    "speed_mae": 0.015,
+    "speed_est_mean": 0.899,
+    "pitch_mae_st": 0.021,
+    "pitch_est_mean_st": -1.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 0,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.996,
+    "found_rate": 0.958,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 5.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 71.5
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 0,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.982,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 111.7,
+    "speed_mae": 0.0204,
+    "speed_est_mean": 0.9,
+    "pitch_mae_st": 0.023,
+    "pitch_est_mean_st": 0.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 0,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.996,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.5
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 209.9,
+    "speed_mae": 0.0057,
+    "speed_est_mean": 0.9,
+    "pitch_mae_st": 0.016,
+    "pitch_est_mean_st": -0.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 4.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.87,
+    "found_rate": 0.49,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.824,
+    "plain_found_rate": 0.376,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 6.56,
+    "mean_latency_ms": 505.4
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.978,
+    "found_rate": 0.886,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.954,
+    "plain_found_rate": 0.69,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 4.87,
+    "mean_latency_ms": 596.6,
+    "speed_mae": 0.0455,
+    "speed_est_mean": 0.896,
+    "pitch_mae_st": 0.041,
+    "pitch_est_mean_st": 1.01
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 14.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.994,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.992,
+    "plain_found_rate": 0.934,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 2.84,
+    "mean_latency_ms": 665.9,
+    "speed_mae": 0.0166,
+    "speed_est_mean": 0.902,
+    "pitch_mae_st": 0.021,
+    "pitch_est_mean_st": 0.99
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 4.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.85,
+    "found_rate": 0.372,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.214,
+    "plain_found_rate": 0.018,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 542.6
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.984,
+    "found_rate": 0.836,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.316,
+    "plain_found_rate": 0.054,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.97,
+    "mean_latency_ms": 864.8,
+    "speed_mae": 0.0295,
+    "speed_est_mean": 0.901,
+    "pitch_mae_st": 0.035,
+    "pitch_est_mean_st": 1.99
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.022,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 13.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.996,
+    "found_rate": 0.996,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.518,
+    "plain_found_rate": 0.102,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 6.88,
+    "mean_latency_ms": 1709.4,
+    "speed_mae": 0.0104,
+    "speed_est_mean": 0.899,
+    "pitch_mae_st": 0.033,
+    "pitch_est_mean_st": 1.98
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.662,
+    "found_rate": 0.354,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.09,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.74,
+    "mean_latency_ms": 612.9
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.898,
+    "found_rate": 0.75,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.096,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 7.92,
+    "mean_latency_ms": 995.6,
+    "speed_mae": 0.0321,
+    "speed_est_mean": 0.898,
+    "pitch_mae_st": 0.088,
+    "pitch_est_mean_st": 2.99
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.994,
+    "found_rate": 0.98,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.146,
+    "plain_found_rate": 0.01,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.95,
+    "mean_latency_ms": 2010.2,
+    "speed_mae": 0.0126,
+    "speed_est_mean": 0.897,
+    "pitch_mae_st": 0.038,
+    "pitch_est_mean_st": 2.99
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 4.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.83,
+    "found_rate": 0.38,
+    "false_accept_rate": 0.012,
+    "plain_top1_hit_rate": 0.052,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 541.8
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.962,
+    "found_rate": 0.776,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.074,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 878.7,
+    "speed_mae": 0.0316,
+    "speed_est_mean": 0.9,
+    "pitch_mae_st": 0.036,
+    "pitch_est_mean_st": 4.01
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.994,
+    "found_rate": 0.962,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.072,
+    "plain_found_rate": 0.008,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 6.97,
+    "mean_latency_ms": 1731.7,
+    "speed_mae": 0.0114,
+    "speed_est_mean": 0.9,
+    "pitch_mae_st": 0.032,
+    "pitch_est_mean_st": 3.98
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 4.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.79,
+    "found_rate": 0.306,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.03,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 7.03,
+    "mean_latency_ms": 547.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.938,
+    "found_rate": 0.662,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.04,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 871.9,
+    "speed_mae": 0.0328,
+    "speed_est_mean": 0.896,
+    "pitch_mae_st": 0.104,
+    "pitch_est_mean_st": 6.0
+   }
+  },
+  {
+   "speed": 0.9,
+   "pitch_st": 6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 13.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.99,
+    "found_rate": 0.932,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.054,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 1730.9,
+    "speed_mae": 0.0096,
+    "speed_est_mean": 0.9,
+    "pitch_mae_st": 0.023,
+    "pitch_est_mean_st": 5.99
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 5.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.838,
+    "found_rate": 0.32,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.02,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 568.7
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 8.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.97,
+    "found_rate": 0.798,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.024,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.02,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 891.3,
+    "speed_mae": 0.718,
+    "speed_est_mean": 1.718,
+    "pitch_mae_st": 1.17,
+    "pitch_est_mean_st": -7.17
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.996,
+    "found_rate": 0.992,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.046,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.02,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1751.4,
+    "speed_mae": 0.013,
+    "speed_est_mean": 0.998,
+    "pitch_mae_st": 0.019,
+    "pitch_est_mean_st": -6.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.878,
+    "found_rate": 0.38,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.05,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 554.6
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.01,
+    "mean_latency_ms": 8.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.986,
+    "found_rate": 0.86,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.056,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 881.2,
+    "speed_mae": 0.095,
+    "speed_est_mean": 1.095,
+    "pitch_mae_st": 0.01,
+    "pitch_est_mean_st": -3.99
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.5
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.996,
+    "found_rate": 0.99,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.1,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1800.7,
+    "speed_mae": 0.0117,
+    "speed_est_mean": 1.0,
+    "pitch_mae_st": 0.017,
+    "pitch_est_mean_st": -4.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.724,
+    "found_rate": 0.442,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.084,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.78,
+    "mean_latency_ms": 609.8
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 8.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.914,
+    "found_rate": 0.828,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.116,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.91,
+    "mean_latency_ms": 969.4,
+    "speed_mae": 0.321,
+    "speed_est_mean": 1.321,
+    "pitch_mae_st": 0.03,
+    "pitch_est_mean_st": -3.03
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.024,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.992,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.194,
+    "plain_found_rate": 0.01,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.97,
+    "mean_latency_ms": 1949.2,
+    "speed_mae": 0.013,
+    "speed_est_mean": 1.0,
+    "pitch_mae_st": 0.035,
+    "pitch_est_mean_st": -2.98
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.024,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.946,
+    "found_rate": 0.548,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.212,
+    "plain_found_rate": 0.016,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 544.7
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.04,
+    "found_rate": 0.004,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 8.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.994,
+    "found_rate": 0.876,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.302,
+    "plain_found_rate": 0.028,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.95,
+    "mean_latency_ms": 867.8,
+    "speed_mae": 0.2105,
+    "speed_est_mean": 0.824,
+    "pitch_mae_st": 0.041,
+    "pitch_est_mean_st": -1.98
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.036,
+    "found_rate": 0.008,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.996,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.554,
+    "plain_found_rate": 0.088,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 6.8,
+    "mean_latency_ms": 1699.8,
+    "speed_mae": 0.0143,
+    "speed_est_mean": 1.0,
+    "pitch_mae_st": 0.015,
+    "pitch_est_mean_st": -2.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.02,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.01,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.906,
+    "found_rate": 0.594,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.86,
+    "plain_found_rate": 0.416,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.56,
+    "mean_latency_ms": 506.3
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.022,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.966,
+    "found_rate": 0.878,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.95,
+    "plain_found_rate": 0.714,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 4.75,
+    "mean_latency_ms": 586.3,
+    "speed_mae": 0.0499,
+    "speed_est_mean": 0.989,
+    "pitch_mae_st": 0.043,
+    "pitch_est_mean_st": -0.98
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": -1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.03,
+    "found_rate": 0.004,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.994,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.998,
+    "plain_found_rate": 0.93,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 2.62,
+    "mean_latency_ms": 637.0,
+    "speed_mae": 0.0132,
+    "speed_est_mean": 0.998,
+    "pitch_mae_st": 0.015,
+    "pitch_est_mean_st": -1.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 0,
+   "clip_len_s": 3,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 5.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 71.9
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 0,
+   "clip_len_s": 5,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 8.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 111.7,
+    "speed_mae": 0.0135,
+    "speed_est_mean": 1.0,
+    "pitch_mae_st": 0.024,
+    "pitch_est_mean_st": 0.01
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 0,
+   "clip_len_s": 10,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 211.8,
+    "speed_mae": 0.0039,
+    "speed_est_mean": 1.0,
+    "pitch_mae_st": 0.013,
+    "pitch_est_mean_st": -0.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.018,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.88,
+    "found_rate": 0.568,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.852,
+    "plain_found_rate": 0.394,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.47,
+    "mean_latency_ms": 502.2
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.02,
+    "found_rate": 0.004,
+    "false_accept_rate": 0.01,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.972,
+    "found_rate": 0.858,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.96,
+    "plain_found_rate": 0.678,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 4.96,
+    "mean_latency_ms": 605.0,
+    "speed_mae": 0.042,
+    "speed_est_mean": 0.995,
+    "pitch_mae_st": 0.031,
+    "pitch_est_mean_st": 1.01
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.028,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.996,
+    "found_rate": 0.986,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.996,
+    "plain_found_rate": 0.932,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 2.73,
+    "mean_latency_ms": 654.4,
+    "speed_mae": 0.0132,
+    "speed_est_mean": 1.0,
+    "pitch_mae_st": 0.029,
+    "pitch_est_mean_st": 1.01
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.024,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 5.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.916,
+    "found_rate": 0.516,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.22,
+    "plain_found_rate": 0.02,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 545.7
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.028,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.988,
+    "found_rate": 0.912,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.3,
+    "plain_found_rate": 0.026,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 874.4,
+    "speed_mae": 0.03,
+    "speed_est_mean": 1.0,
+    "pitch_mae_st": 0.028,
+    "pitch_est_mean_st": 2.01
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.044,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.5
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.99,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.55,
+    "plain_found_rate": 0.104,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.86,
+    "mean_latency_ms": 1721.2,
+    "speed_mae": 0.0108,
+    "speed_est_mean": 0.998,
+    "pitch_mae_st": 0.016,
+    "pitch_est_mean_st": 2.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 4.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.752,
+    "found_rate": 0.506,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.084,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 7.82,
+    "mean_latency_ms": 616.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.018,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.92,
+    "found_rate": 0.834,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.084,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.93,
+    "mean_latency_ms": 993.3,
+    "speed_mae": 0.0305,
+    "speed_est_mean": 0.995,
+    "pitch_mae_st": 0.042,
+    "pitch_est_mean_st": 3.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.02,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.986,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.144,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.99,
+    "mean_latency_ms": 2012.5,
+    "speed_mae": 0.0096,
+    "speed_est_mean": 0.998,
+    "pitch_mae_st": 0.022,
+    "pitch_est_mean_st": 3.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 5.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.882,
+    "found_rate": 0.53,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.042,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 568.6
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 7.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.974,
+    "found_rate": 0.838,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.046,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 872.6,
+    "speed_mae": 0.0273,
+    "speed_est_mean": 0.999,
+    "pitch_mae_st": 0.022,
+    "pitch_est_mean_st": 4.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 13.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.996,
+    "found_rate": 0.978,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.082,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.018,
+    "mean_passes": 6.96,
+    "mean_latency_ms": 1705.7,
+    "speed_mae": 0.0092,
+    "speed_est_mean": 0.999,
+    "pitch_mae_st": 0.014,
+    "pitch_est_mean_st": 4.0
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 4.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.854,
+    "found_rate": 0.392,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.016,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 7.03,
+    "mean_latency_ms": 537.4
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 7.5
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.962,
+    "found_rate": 0.754,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.034,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 860.6,
+    "speed_mae": 0.0294,
+    "speed_est_mean": 1.0,
+    "pitch_mae_st": 0.036,
+    "pitch_est_mean_st": 6.01
+   }
+  },
+  {
+   "speed": 1.0,
+   "pitch_st": 6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 13.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.946,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.038,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1725.1,
+    "speed_mae": 0.0085,
+    "speed_est_mean": 1.0,
+    "pitch_mae_st": 0.038,
+    "pitch_est_mean_st": 5.97
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.012,
+    "mean_latency_ms": 5.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.82,
+    "found_rate": 0.256,
+    "false_accept_rate": 0.01,
+    "plain_top1_hit_rate": 0.026,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 543.3
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.012,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.968,
+    "found_rate": 0.724,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.03,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.016,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 864.2
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.982,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.056,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1735.8,
+    "speed_mae": 0.018,
+    "speed_est_mean": 1.102,
+    "pitch_mae_st": 0.028,
+    "pitch_est_mean_st": -6.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.83,
+    "found_rate": 0.348,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.058,
+    "plain_found_rate": 0.012,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 535.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.98,
+    "found_rate": 0.824,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.058,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 862.9
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.99,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.094,
+    "plain_found_rate": 0.01,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1705.4,
+    "speed_mae": 0.0142,
+    "speed_est_mean": 1.098,
+    "pitch_mae_st": 0.019,
+    "pitch_est_mean_st": -4.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.716,
+    "found_rate": 0.42,
+    "false_accept_rate": 0.016,
+    "plain_top1_hit_rate": 0.08,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.016,
+    "mean_passes": 7.76,
+    "mean_latency_ms": 588.1
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.908,
+    "found_rate": 0.816,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.106,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.91,
+    "mean_latency_ms": 953.2
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.992,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.17,
+    "plain_found_rate": 0.02,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.95,
+    "mean_latency_ms": 1928.0,
+    "speed_mae": 0.0151,
+    "speed_est_mean": 1.096,
+    "pitch_mae_st": 0.023,
+    "pitch_est_mean_st": -3.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.018,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.01,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.926,
+    "found_rate": 0.504,
+    "false_accept_rate": 0.012,
+    "plain_top1_hit_rate": 0.24,
+    "plain_found_rate": 0.016,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 6.93,
+    "mean_latency_ms": 534.7
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.882,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.326,
+    "plain_found_rate": 0.038,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 6.94,
+    "mean_latency_ms": 852.0,
+    "speed_mae": 0.1445,
+    "speed_est_mean": 1.031,
+    "pitch_mae_st": 0.042,
+    "pitch_est_mean_st": -2.01
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.998,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.544,
+    "plain_found_rate": 0.072,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.84,
+    "mean_latency_ms": 1677.5,
+    "speed_mae": 0.0142,
+    "speed_est_mean": 1.1,
+    "pitch_mae_st": 0.017,
+    "pitch_est_mean_st": -2.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.012,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.906,
+    "found_rate": 0.586,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.864,
+    "plain_found_rate": 0.412,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.53,
+    "mean_latency_ms": 492.1
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.978,
+    "found_rate": 0.896,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.968,
+    "plain_found_rate": 0.766,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 4.83,
+    "mean_latency_ms": 589.4,
+    "speed_mae": 0.0532,
+    "speed_est_mean": 1.091,
+    "pitch_mae_st": 0.077,
+    "pitch_est_mean_st": -0.95
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": -1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.996,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.998,
+    "plain_found_rate": 0.946,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 2.48,
+    "mean_latency_ms": 594.0,
+    "speed_mae": 0.0129,
+    "speed_est_mean": 1.1,
+    "pitch_mae_st": 0.024,
+    "pitch_est_mean_st": -1.01
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 0,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.99,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 5.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 70.8
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 0,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.992,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 8.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 110.2,
+    "speed_mae": 0.0207,
+    "speed_est_mean": 1.1,
+    "pitch_mae_st": 0.036,
+    "pitch_est_mean_st": 0.02
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 0,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.996,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 219.6,
+    "speed_mae": 0.0053,
+    "speed_est_mean": 1.1,
+    "pitch_mae_st": 0.014,
+    "pitch_est_mean_st": 0.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 4.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.91,
+    "found_rate": 0.574,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.872,
+    "plain_found_rate": 0.436,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.37,
+    "mean_latency_ms": 495.6
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.964,
+    "found_rate": 0.886,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.948,
+    "plain_found_rate": 0.722,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 4.83,
+    "mean_latency_ms": 598.8,
+    "speed_mae": 0.0397,
+    "speed_est_mean": 1.098,
+    "pitch_mae_st": 0.047,
+    "pitch_est_mean_st": 1.01
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 14.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.996,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.994,
+    "plain_found_rate": 0.936,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 2.66,
+    "mean_latency_ms": 638.6,
+    "speed_mae": 0.0148,
+    "speed_est_mean": 1.099,
+    "pitch_mae_st": 0.025,
+    "pitch_est_mean_st": 0.99
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 2,
+   "clip_len_s": 3,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.018,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.912,
+    "found_rate": 0.542,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.208,
+    "plain_found_rate": 0.02,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 535.2
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 2,
+   "clip_len_s": 5,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.018,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.91,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.36,
+    "plain_found_rate": 0.044,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 6.93,
+    "mean_latency_ms": 850.0,
+    "speed_mae": 0.0305,
+    "speed_est_mean": 1.097,
+    "pitch_mae_st": 0.031,
+    "pitch_est_mean_st": 2.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 2,
+   "clip_len_s": 10,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.024,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.988,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.544,
+    "plain_found_rate": 0.092,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.85,
+    "mean_latency_ms": 1676.6,
+    "speed_mae": 0.0123,
+    "speed_est_mean": 1.099,
+    "pitch_mae_st": 0.017,
+    "pitch_est_mean_st": 2.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.02,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 5.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.798,
+    "found_rate": 0.528,
+    "false_accept_rate": 0.01,
+    "plain_top1_hit_rate": 0.076,
+    "plain_found_rate": 0.012,
+    "plain_false_accept_rate": 0.016,
+    "mean_passes": 7.8,
+    "mean_latency_ms": 636.9
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.942,
+    "found_rate": 0.862,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.106,
+    "plain_found_rate": 0.008,
+    "plain_false_accept_rate": 0.016,
+    "mean_passes": 7.93,
+    "mean_latency_ms": 993.9,
+    "speed_mae": 0.0364,
+    "speed_est_mean": 1.095,
+    "pitch_mae_st": 0.054,
+    "pitch_est_mean_st": 2.99
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 14.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.98,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.142,
+    "plain_found_rate": 0.014,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.98,
+    "mean_latency_ms": 2007.4,
+    "speed_mae": 0.0098,
+    "speed_est_mean": 1.098,
+    "pitch_mae_st": 0.023,
+    "pitch_est_mean_st": 3.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.902,
+    "found_rate": 0.59,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.056,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 547.3
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.98,
+    "found_rate": 0.892,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.06,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 876.0,
+    "speed_mae": 0.0295,
+    "speed_est_mean": 1.097,
+    "pitch_mae_st": 0.044,
+    "pitch_est_mean_st": 3.98
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.018,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.996,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.074,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 1754.4,
+    "speed_mae": 0.0089,
+    "speed_est_mean": 1.098,
+    "pitch_mae_st": 0.016,
+    "pitch_est_mean_st": 4.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.854,
+    "found_rate": 0.508,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.026,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 547.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.968,
+    "found_rate": 0.82,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.03,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 871.0,
+    "speed_mae": 0.029,
+    "speed_est_mean": 1.102,
+    "pitch_mae_st": 0.031,
+    "pitch_est_mean_st": 6.0
+   }
+  },
+  {
+   "speed": 1.1,
+   "pitch_st": 6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.954,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.052,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 1750.0,
+    "speed_mae": 0.0077,
+    "speed_est_mean": 1.1,
+    "pitch_mae_st": 0.018,
+    "pitch_est_mean_st": 5.99
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.01,
+    "mean_latency_ms": 5.5
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.596,
+    "found_rate": 0.118,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.036,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 566.2
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.002,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 8.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.864,
+    "found_rate": 0.436,
+    "false_accept_rate": 0.01,
+    "plain_top1_hit_rate": 0.036,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 880.0,
+    "speed_mae": 0.9825,
+    "speed_est_mean": 0.417,
+    "pitch_mae_st": 12.98,
+    "pitch_est_mean_st": 6.98
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.984,
+    "found_rate": 0.868,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.042,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.018,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1754.2,
+    "speed_mae": 0.0342,
+    "speed_est_mean": 1.399,
+    "pitch_mae_st": 0.023,
+    "pitch_est_mean_st": -6.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.014,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.704,
+    "found_rate": 0.182,
+    "false_accept_rate": 0.012,
+    "plain_top1_hit_rate": 0.054,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.02,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 548.3
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.922,
+    "found_rate": 0.538,
+    "false_accept_rate": 0.01,
+    "plain_top1_hit_rate": 0.056,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.02,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 876.9,
+    "speed_mae": 0.283,
+    "speed_est_mean": 1.683,
+    "pitch_mae_st": 0.01,
+    "pitch_est_mean_st": -3.99
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.956,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.1,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.014,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 1792.3,
+    "speed_mae": 0.0229,
+    "speed_est_mean": 1.4,
+    "pitch_mae_st": 0.019,
+    "pitch_est_mean_st": -4.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 5.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.596,
+    "found_rate": 0.232,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.076,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.72,
+    "mean_latency_ms": 613.8
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 8.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.852,
+    "found_rate": 0.606,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.1,
+    "plain_found_rate": 0.01,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.86,
+    "mean_latency_ms": 973.2,
+    "speed_mae": 1.0,
+    "speed_est_mean": 0.4,
+    "pitch_mae_st": 4.4,
+    "pitch_est_mean_st": 1.4
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.976,
+    "found_rate": 0.95,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.154,
+    "plain_found_rate": 0.012,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.94,
+    "mean_latency_ms": 1936.1,
+    "speed_mae": 0.0211,
+    "speed_est_mean": 1.399,
+    "pitch_mae_st": 0.025,
+    "pitch_est_mean_st": -2.99
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.864,
+    "found_rate": 0.354,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.204,
+    "plain_found_rate": 0.02,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 546.9
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.99,
+    "found_rate": 0.704,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.306,
+    "plain_found_rate": 0.03,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 875.0,
+    "speed_mae": 0.369,
+    "speed_est_mean": 1.121,
+    "pitch_mae_st": 0.087,
+    "pitch_est_mean_st": -1.94
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.982,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.532,
+    "plain_found_rate": 0.066,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.91,
+    "mean_latency_ms": 1719.0,
+    "speed_mae": 0.0196,
+    "speed_est_mean": 1.399,
+    "pitch_mae_st": 0.02,
+    "pitch_est_mean_st": -2.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.874,
+    "found_rate": 0.416,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.852,
+    "plain_found_rate": 0.324,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 6.97,
+    "mean_latency_ms": 536.1
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.984,
+    "found_rate": 0.826,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.968,
+    "plain_found_rate": 0.666,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 5.47,
+    "mean_latency_ms": 672.8,
+    "speed_mae": 0.0711,
+    "speed_est_mean": 1.383,
+    "pitch_mae_st": 0.096,
+    "pitch_est_mean_st": -0.93
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": -1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 14.5
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.988,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 0.926,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 2.83,
+    "mean_latency_ms": 667.3,
+    "speed_mae": 0.0204,
+    "speed_est_mean": 1.398,
+    "pitch_mae_st": 0.019,
+    "pitch_est_mean_st": -1.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 0,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.536,
+    "found_rate": 0.072,
+    "false_accept_rate": 0.01,
+    "mean_latency_ms": 5.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 72.3
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 0,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.648,
+    "found_rate": 0.07,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 8.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 112.3,
+    "speed_mae": 0.0247,
+    "speed_est_mean": 1.401,
+    "pitch_mae_st": 0.026,
+    "pitch_est_mean_st": 0.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 0,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.744,
+    "found_rate": 0.114,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 14.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.0,
+    "mean_latency_ms": 209.5,
+    "speed_mae": 0.0079,
+    "speed_est_mean": 1.401,
+    "pitch_mae_st": 0.018,
+    "pitch_est_mean_st": 0.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.898,
+    "found_rate": 0.506,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.848,
+    "plain_found_rate": 0.33,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 550.7
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.97,
+    "found_rate": 0.864,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.942,
+    "plain_found_rate": 0.648,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 5.52,
+    "mean_latency_ms": 680.2,
+    "speed_mae": 0.0573,
+    "speed_est_mean": 1.393,
+    "pitch_mae_st": 0.035,
+    "pitch_est_mean_st": 1.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.99,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.994,
+    "plain_found_rate": 0.896,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 3.34,
+    "mean_latency_ms": 836.9,
+    "speed_mae": 0.0164,
+    "speed_est_mean": 1.401,
+    "pitch_mae_st": 0.024,
+    "pitch_est_mean_st": 0.99
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.884,
+    "found_rate": 0.42,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.216,
+    "plain_found_rate": 0.012,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 545.3
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.016,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.882,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.294,
+    "plain_found_rate": 0.026,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 883.9,
+    "speed_mae": 0.0363,
+    "speed_est_mean": 1.394,
+    "pitch_mae_st": 0.049,
+    "pitch_est_mean_st": 1.99
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.996,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.528,
+    "plain_found_rate": 0.076,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 6.97,
+    "mean_latency_ms": 1722.8,
+    "speed_mae": 0.0129,
+    "speed_est_mean": 1.398,
+    "pitch_mae_st": 0.019,
+    "pitch_est_mean_st": 2.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 4.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.746,
+    "found_rate": 0.47,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.082,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.8,
+    "mean_latency_ms": 616.7
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.938,
+    "found_rate": 0.852,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.082,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.94,
+    "mean_latency_ms": 999.5,
+    "speed_mae": 0.0361,
+    "speed_est_mean": 1.397,
+    "pitch_mae_st": 0.054,
+    "pitch_est_mean_st": 3.02
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.978,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.156,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.97,
+    "mean_latency_ms": 2070.9,
+    "speed_mae": 0.0141,
+    "speed_est_mean": 1.397,
+    "pitch_mae_st": 0.029,
+    "pitch_est_mean_st": 2.99
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.908,
+    "found_rate": 0.514,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.056,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 554.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.8
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.984,
+    "found_rate": 0.898,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.058,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 870.6,
+    "speed_mae": 0.0297,
+    "speed_est_mean": 1.4,
+    "pitch_mae_st": 0.054,
+    "pitch_est_mean_st": 4.01
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.986,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.082,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 1729.2,
+    "speed_mae": 0.0104,
+    "speed_est_mean": 1.398,
+    "pitch_mae_st": 0.018,
+    "pitch_est_mean_st": 4.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 6,
+   "clip_len_s": 3,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.892,
+    "found_rate": 0.508,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.02,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 542.9
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 6,
+   "clip_len_s": 5,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 7.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.972,
+    "found_rate": 0.822,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.03,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 870.4,
+    "speed_mae": 0.0251,
+    "speed_est_mean": 1.399,
+    "pitch_mae_st": 0.047,
+    "pitch_est_mean_st": 6.0
+   }
+  },
+  {
+   "speed": 1.4,
+   "pitch_st": 6,
+   "clip_len_s": 10,
+   "is_resampled": true,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.994,
+    "found_rate": 0.96,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.04,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 1737.0,
+    "speed_mae": 0.008,
+    "speed_est_mean": 1.4,
+    "pitch_mae_st": 0.018,
+    "pitch_est_mean_st": 6.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 5.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.27,
+    "found_rate": 0.042,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.022,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 7.07,
+    "mean_latency_ms": 557.5
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.518,
+    "found_rate": 0.106,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.032,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 7.06,
+    "mean_latency_ms": 889.7
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 14.5
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.648,
+    "found_rate": 0.168,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.034,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.02,
+    "mean_latency_ms": 1760.4,
+    "speed_mae": 0.3545,
+    "speed_est_mean": 1.646,
+    "pitch_mae_st": 0.021,
+    "pitch_est_mean_st": -6.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.394,
+    "found_rate": 0.054,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.048,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.06,
+    "mean_latency_ms": 548.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.632,
+    "found_rate": 0.188,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.062,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.04,
+    "mean_latency_ms": 874.4,
+    "speed_mae": 1.311,
+    "speed_est_mean": 0.689,
+    "pitch_mae_st": 0.49,
+    "pitch_est_mean_st": -4.49
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 14.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.928,
+    "found_rate": 0.532,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.08,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 1738.2,
+    "speed_mae": 0.1364,
+    "speed_est_mean": 1.864,
+    "pitch_mae_st": 0.019,
+    "pitch_est_mean_st": -4.01
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 5.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.348,
+    "found_rate": 0.06,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.08,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.6,
+    "mean_latency_ms": 594.8
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.006,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 8.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.586,
+    "found_rate": 0.206,
+    "false_accept_rate": 0.012,
+    "plain_top1_hit_rate": 0.112,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.77,
+    "mean_latency_ms": 952.9,
+    "speed_mae": 1.585,
+    "speed_est_mean": 0.415,
+    "pitch_mae_st": 5.0,
+    "pitch_est_mean_st": -8.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.7
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.946,
+    "found_rate": 0.656,
+    "false_accept_rate": 0.006,
+    "plain_top1_hit_rate": 0.154,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.95,
+    "mean_latency_ms": 1934.0,
+    "speed_mae": 0.07,
+    "speed_est_mean": 1.937,
+    "pitch_mae_st": 0.017,
+    "pitch_est_mean_st": -3.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 5.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.608,
+    "found_rate": 0.122,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.156,
+    "plain_found_rate": 0.012,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 7.04,
+    "mean_latency_ms": 556.9
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 8.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.838,
+    "found_rate": 0.28,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.234,
+    "plain_found_rate": 0.008,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 877.9,
+    "speed_mae": 0.5927,
+    "speed_est_mean": 1.416,
+    "pitch_mae_st": 1.557,
+    "pitch_est_mean_st": -0.44
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 15.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.988,
+    "found_rate": 0.768,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.46,
+    "plain_found_rate": 0.028,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 6.92,
+    "mean_latency_ms": 1736.3,
+    "speed_mae": 0.0484,
+    "speed_est_mean": 1.972,
+    "pitch_mae_st": 0.013,
+    "pitch_est_mean_st": -2.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.796,
+    "found_rate": 0.178,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.766,
+    "plain_found_rate": 0.138,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 7.42,
+    "mean_latency_ms": 591.5
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.024,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.948,
+    "found_rate": 0.498,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.936,
+    "plain_found_rate": 0.392,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 7.0,
+    "mean_latency_ms": 880.1,
+    "speed_mae": 0.1355,
+    "speed_est_mean": 1.988,
+    "pitch_mae_st": 0.108,
+    "pitch_est_mean_st": -0.91
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": -1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.896,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.996,
+    "plain_found_rate": 0.784,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 5.46,
+    "mean_latency_ms": 1337.5,
+    "speed_mae": 0.0503,
+    "speed_est_mean": 1.985,
+    "pitch_mae_st": 0.02,
+    "pitch_est_mean_st": -1.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 0,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.38,
+    "found_rate": 0.038,
+    "false_accept_rate": 0.012,
+    "mean_latency_ms": 5.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.972,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.998,
+    "plain_found_rate": 0.972,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.82,
+    "mean_latency_ms": 139.1
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 0,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.416,
+    "found_rate": 0.04,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 8.4
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 0.998,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 0.998,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.13,
+    "mean_latency_ms": 131.4,
+    "speed_mae": 0.0842,
+    "speed_est_mean": 1.988,
+    "pitch_mae_st": 0.031,
+    "pitch_est_mean_st": -0.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 0,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.528,
+    "found_rate": 0.084,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 15.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 1.0,
+    "found_rate": 1.0,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 1.0,
+    "plain_found_rate": 1.0,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 1.01,
+    "mean_latency_ms": 219.6,
+    "speed_mae": 0.0235,
+    "speed_est_mean": 1.997,
+    "pitch_mae_st": 0.015,
+    "pitch_est_mean_st": 0.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 1,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 4.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.81,
+    "found_rate": 0.226,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.77,
+    "plain_found_rate": 0.174,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.38,
+    "mean_latency_ms": 586.9
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 1,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.012,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.958,
+    "found_rate": 0.554,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.924,
+    "plain_found_rate": 0.354,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 892.1,
+    "speed_mae": 0.1261,
+    "speed_est_mean": 1.952,
+    "pitch_mae_st": 0.06,
+    "pitch_est_mean_st": 1.03
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 1,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.3
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.998,
+    "found_rate": 0.924,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.99,
+    "plain_found_rate": 0.722,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 5.53,
+    "mean_latency_ms": 1418.2,
+    "speed_mae": 0.0417,
+    "speed_est_mean": 1.99,
+    "pitch_mae_st": 0.021,
+    "pitch_est_mean_st": 1.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 2,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.014,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.008,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.698,
+    "found_rate": 0.18,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.15,
+    "plain_found_rate": 0.006,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 559.8
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 2,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 8.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.94,
+    "found_rate": 0.542,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.26,
+    "plain_found_rate": 0.01,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 894.0,
+    "speed_mae": 0.0886,
+    "speed_est_mean": 1.964,
+    "pitch_mae_st": 0.09,
+    "pitch_est_mean_st": 1.93
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 2,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.006,
+    "mean_latency_ms": 14.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.994,
+    "found_rate": 0.918,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.43,
+    "plain_found_rate": 0.03,
+    "plain_false_accept_rate": 0.006,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1809.8,
+    "speed_mae": 0.0253,
+    "speed_est_mean": 1.995,
+    "pitch_mae_st": 0.017,
+    "pitch_est_mean_st": 2.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 3,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 5.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.598,
+    "found_rate": 0.206,
+    "false_accept_rate": 0.008,
+    "plain_top1_hit_rate": 0.054,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.72,
+    "mean_latency_ms": 629.7
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 3,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.008,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.866,
+    "found_rate": 0.566,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.086,
+    "plain_found_rate": 0.008,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.9,
+    "mean_latency_ms": 1020.8,
+    "speed_mae": 0.0754,
+    "speed_est_mean": 1.976,
+    "pitch_mae_st": 0.056,
+    "pitch_est_mean_st": 2.97
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 3,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 14.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.984,
+    "found_rate": 0.914,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.134,
+    "plain_found_rate": 0.008,
+    "plain_false_accept_rate": 0.004,
+    "mean_passes": 7.97,
+    "mean_latency_ms": 2074.4,
+    "speed_mae": 0.0235,
+    "speed_est_mean": 1.994,
+    "pitch_mae_st": 0.023,
+    "pitch_est_mean_st": 2.99
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 4,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 5.1
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.792,
+    "found_rate": 0.254,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.04,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.0,
+    "mean_passes": 7.03,
+    "mean_latency_ms": 567.1
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 4,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.01,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.922,
+    "found_rate": 0.632,
+    "false_accept_rate": 0.004,
+    "plain_top1_hit_rate": 0.03,
+    "plain_found_rate": 0.004,
+    "plain_false_accept_rate": 0.012,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 897.1,
+    "speed_mae": 0.0633,
+    "speed_est_mean": 1.979,
+    "pitch_mae_st": 0.042,
+    "pitch_est_mean_st": 3.98
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 4,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.002,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.004,
+    "mean_latency_ms": 14.6
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.988,
+    "found_rate": 0.946,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.068,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.016,
+    "mean_passes": 6.98,
+    "mean_latency_ms": 1790.8,
+    "speed_mae": 0.0169,
+    "speed_est_mean": 1.997,
+    "pitch_mae_st": 0.016,
+    "pitch_est_mean_st": 4.0
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 6,
+   "clip_len_s": 3,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.0,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 5.0
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.782,
+    "found_rate": 0.338,
+    "false_accept_rate": 0.0,
+    "plain_top1_hit_rate": 0.034,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.002,
+    "mean_passes": 7.03,
+    "mean_latency_ms": 560.4
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 6,
+   "clip_len_s": 5,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.0,
+    "mean_latency_ms": 7.9
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.922,
+    "found_rate": 0.666,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.036,
+    "plain_found_rate": 0.002,
+    "plain_false_accept_rate": 0.008,
+    "mean_passes": 6.99,
+    "mean_latency_ms": 894.9,
+    "speed_mae": 0.0445,
+    "speed_est_mean": 1.987,
+    "pitch_mae_st": 0.031,
+    "pitch_est_mean_st": 5.99
+   }
+  },
+  {
+   "speed": 2.0,
+   "pitch_st": 6,
+   "clip_len_s": 10,
+   "is_resampled": false,
+   "queries": 500,
+   "classic": {
+    "top1_hit_rate": 0.004,
+    "found_rate": 0.0,
+    "false_accept_rate": 0.002,
+    "mean_latency_ms": 14.2
+   },
+   "peaknetfp": {
+    "top1_hit_rate": 0.992,
+    "found_rate": 0.916,
+    "false_accept_rate": 0.002,
+    "plain_top1_hit_rate": 0.056,
+    "plain_found_rate": 0.0,
+    "plain_false_accept_rate": 0.01,
+    "mean_passes": 7.01,
+    "mean_latency_ms": 1788.0,
+    "speed_mae": 0.0126,
+    "speed_est_mean": 1.998,
+    "pitch_mae_st": 0.019,
+    "pitch_est_mean_st": 5.99
+   }
+  }
+ ]
+}

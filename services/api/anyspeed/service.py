@@ -15,6 +15,8 @@ from . import classic as classic_engine
 from .audio import AudioError, decode_wav, rms_db, to_engine_rate
 from .classic import ClassicIndex
 from .peaknet import PeakNetFP, PeakNetIndex
+from .pitch import PitchProfiles
+from .pitch_search import REFINE_MAX_ST, REFINE_MIN_ST, PitchSearchConfig, hypothesis_length, tempo_factor, undo_shift
 from .peaknet import search as peaknet_search
 from .peaknet.frontend import NPEAKS, SEGMENT_HOP, peaks_for_plot, peaks_from_audio
 
@@ -63,6 +65,9 @@ class DecisionTable:
                      "peaknet_floor": thresholds.get("peaknet_floor", d.floor)}]
         self.seconds = np.array([r["seconds"] for r in rows], dtype=np.float64)
         self.table = {k: np.array([r[k] for r in rows], dtype=np.float64) for k in ("classic", "peaknet", "peaknet_margin", "peaknet_floor")}
+        # What a pitch hypothesis must have on top of its own threshold (pitch_search.py); one value when not tabulated.
+        search_margin = float((thresholds.get("pitch_search") or {}).get("margin") or 0.0)
+        self.table["search_margin"] = np.array([r.get("search_margin", search_margin) for r in rows], dtype=np.float64)
 
     def at(self, seconds: float) -> dict:
         out = {k: float(np.interp(seconds, self.seconds, v)) for k, v in self.table.items()}
@@ -75,6 +80,31 @@ class DecisionTable:
     def peaknet_threshold(self, seconds: float, runner_up: float) -> float:
         t = self.at(seconds)
         return peaknet_search.decision_threshold(runner_up, t["peaknet"], t["peaknet_margin"], t["peaknet_floor"])
+
+
+class PeakNetPass:
+    """One run of the network and its search over one version of a clip."""
+
+    def __init__(self, st: float, seconds: float, r: dict, threshold: float, audio, points):
+        self.st = float(st)             # the pitch shift that was undone first (0 = the clip as uploaded)
+        self.seconds = seconds          # length of the version this pass saw
+        self.r = r                      # PeakNetIndex.match result
+        self.threshold = threshold      # the score it needs to be reported as found (before any search margin)
+        self.audio = audio              # () -> the samples this pass saw
+        self.points = points            # its peaks (None when the fingerprints were supplied)
+
+    @property
+    def score(self) -> float:
+        return float(self.r["score"])
+
+    @property
+    def lead(self) -> float:
+        """How far the score is above what it needs; -inf when no track was a candidate at all."""
+        return self.score - self.threshold if self.r["candidates"] else float("-inf")
+
+    @property
+    def top(self) -> int | None:
+        return self.r["candidates"][0][0] if self.r["candidates"] else None
 
 
 class Recognizer:
@@ -96,6 +126,8 @@ class Recognizer:
                 self.meta = json.load(fh)
         thresholds = self.meta.get("thresholds", {})
         self.decision = DecisionTable(thresholds)
+        # Our own addition around the network (see pitch_search.py); off until evaluate.py has calibrated its margin.
+        self.search = PitchSearchConfig.from_thresholds(thresholds)
 
         self.classic = ClassicIndex.load(os.path.join(data_dir, "classic_index.npz"), classic_engine.DEFAULT_CONFIG)
         self.model = PeakNetFP.load(os.path.join(data_dir, "peaknet_weights.npz"))
@@ -103,6 +135,14 @@ class Recognizer:
 
         if self.classic.n_tracks != len(self.tracks) or self.peaknet.n_tracks != len(self.tracks):
             raise RuntimeError("index files do not match tracks.json - rebuild with pipeline/build_index.py")
+
+        # Optional: without these reference spectra the pitch offset is simply not estimated.
+        self.pitch = None
+        pitch_path = os.path.join(data_dir, "pitch_profiles.npz")
+        if os.path.exists(pitch_path):
+            self.pitch = PitchProfiles.load(pitch_path)
+            if self.pitch.n_tracks != len(self.tracks):
+                raise RuntimeError("pitch_profiles.npz does not match tracks.json - rebuild with pipeline/build_pitch_profiles.py")
 
         self.eval = None
         eval_path = os.path.join(data_dir, "eval.json")
@@ -148,6 +188,8 @@ class Recognizer:
                     "segments": len(self.peaknet),
                     "index": self.peaknet.index_kind,
                     "params": self.model.n_params,
+                    "pitch": self.pitch is not None,
+                    "pitch_search": self.search is not None,
                 },
             },
         }
@@ -237,7 +279,7 @@ class Recognizer:
         else:
             dbg = {"n_segments": 0, "n_peaks": NPEAKS, "peaks": [], "matches": [], "line": None}
         return {"engine": engine, "matched": False, "track": None, "score": 0.0, "threshold": float(thr), "confidence": 0.0,
-                "speed": None, "offset_s": None, "latency_ms": 0.0, "candidates": [], "debug": dbg}
+                "speed": None, "pitch_st": None, "offset_s": None, "latency_ms": 0.0, "candidates": [], "pitch_search": None, "debug": dbg}
 
     def _run_classic(self, x: np.ndarray, debug: bool) -> dict:
         t0 = time.perf_counter()
@@ -259,35 +301,112 @@ class Recognizer:
             out["debug"] = {"n_peaks": r["n_peaks"], "n_hashes": r["n_hashes"], "n_hash_hits": r["n_hash_hits"], **r["debug"]}
         return out
 
+    def peaknet_pass(self, x: np.ndarray, st: float = 0.0, *, emb: np.ndarray | None = None, exclude: int | None = None,
+                     debug: bool = False) -> PeakNetPass:
+        """Run the network and its search over ``x`` with a pitch shift of ``st`` semitones undone first.
+
+        ``emb``: fingerprints already computed for exactly that version of the clip (the evaluation
+        cuts them from one long excerpt). ``exclude``: a track to leave out of the database.
+        """
+        version = []
+
+        def audio() -> np.ndarray:                      # made once, and only if somebody needs it
+            if not version:
+                version.append(undo_shift(x, st))
+            return version[0]
+
+        points = None
+        if emb is None:
+            points = peaks_from_audio(audio(), SEGMENT_HOP)
+            emb = self.model.embed(points)
+        seconds = hypothesis_length(len(x), st) / SAMPLE_RATE
+        r = self.peaknet.match(emb, query_hop_s=SEGMENT_HOP / SAMPLE_RATE, top_k=5, debug=debug, exclude=exclude)
+        runner_up = r["candidates"][1][1] if len(r["candidates"]) > 1 else 0.0
+        return PeakNetPass(st, seconds, r, self.decision.peaknet_threshold(seconds, runner_up), audio, points)
+
+    def residual_pitch(self, p: PeakNetPass, rough: bool = False) -> float | None:
+        """What is left of the pitch shift in the version ``p`` saw, read against its best candidate (pitch.py).
+
+        The estimate compares the clip with the stretch of the song it covers, which the fitted line
+        gives. Reported values need the line the speed is reported from (clips of 5 s and more);
+        ``rough`` also accepts the line of a shorter clip, which is enough to steer the search.
+        """
+        line = p.r["fit"] if rough else p.r["line"]
+        if self.pitch is None or line is None or p.top is None:
+            return None
+        start = float(line["intercept_s"])
+        return self.pitch.estimate(p.audio(), p.top, start, start + float(line["slope"]) * p.seconds)
+
+    def peaknet_search(self, x: np.ndarray, plain: PeakNetPass, *, make_pass=None, exclude: int | None = None,
+                       debug: bool = False) -> tuple[PeakNetPass, list[float]]:
+        """The pitch search (pitch_search.py) for a clip the plain pass did not clearly find.
+
+        Returns the best pass other than the plain one and the shifts that were tried.
+        ``make_pass(st)`` lets the evaluation supply the passes for the fixed hypotheses.
+        """
+        run = make_pass or (lambda st: self.peaknet_pass(x, st, exclude=exclude, debug=debug))
+        passes = [run(st) for st in self.search.hypotheses_st]
+        tried = [float(st) for st in self.search.hypotheses_st]
+        best = max(passes, key=lambda p: p.lead)
+        # One refined pass: undo exactly the shift that the best pass so far (the plain one included) still shows.
+        seed = max(plain, best, key=lambda p: p.lead)
+        left = self.residual_pitch(seed, rough=True)
+        if left is not None and REFINE_MIN_ST <= abs(left) <= REFINE_MAX_ST:
+            refined = self.peaknet_pass(x, round(seed.st + left, 2), exclude=exclude, debug=debug)
+            tried.append(refined.st)
+            if refined.lead > best.lead:
+                best = refined
+        return best, tried
+
     def _run_peaknet(self, x: np.ndarray, debug: bool) -> dict:
         t0 = time.perf_counter()
-        points = peaks_from_audio(x, SEGMENT_HOP)
-        emb = self.model.embed(points)
-        hop_s = SEGMENT_HOP / SAMPLE_RATE
-        r = self.peaknet.match(emb, query_hop_s=hop_s, top_k=5, debug=debug)
+        plain = self.peaknet_pass(x, debug=debug)
+        chosen, threshold, tried = plain, plain.threshold, [0.0]
+        search = self.search
+        if search is not None and plain.lead < search.clear_lead and plain.seconds >= search.min_seconds:
+            best, more = self.peaknet_search(x, plain, debug=debug)
+            tried += more
+            margin = self.decision.at(plain.seconds)["search_margin"]    # anything but the plain pass must clear this as well
+            if best.lead - margin > plain.lead:
+                chosen, threshold = best, best.threshold + margin
         ms = (time.perf_counter() - t0) * 1000.0
-        seconds = len(x) / SAMPLE_RATE
-        runner_up = r["candidates"][1][1] if len(r["candidates"]) > 1 else 0.0
-        thr = self.decision.peaknet_threshold(seconds, runner_up)
-        out = self._empty("peaknet", debug, seconds)
-        out["threshold"] = round(thr, 4)
+
+        r = chosen.r
+        stretch = tempo_factor(chosen.st)                      # the chosen pass saw the clip this many times longer
+        out = self._empty("peaknet", debug, len(x) / SAMPLE_RATE)
+        out["threshold"] = round(threshold, 4)
         out["latency_ms"] = round(ms, 1)
-        out["score"] = round(float(r["score"]), 4)
-        out["confidence"] = round(peaknet_search.confidence(r["score"], thr), 3)
+        out["score"] = round(chosen.score, 4)
+        out["confidence"] = round(peaknet_search.confidence(chosen.score, threshold), 3)
         out["candidates"] = self._candidates(r["candidates"])
-        if r["candidates"]:
-            out["track"] = self.tracks[r["candidates"][0][0]]
-            out["matched"] = bool(r["score"] >= thr)
-            out["speed"] = None if r["speed"] is None else round(float(r["speed"]), 3)
+        if search is not None:
+            out["pitch_search"] = {
+                "tried_st": [round(st, 2) for st in tried],
+                "chosen_st": round(chosen.st, 2),
+                "plain": {"track_id": None if plain.top is None else self.tracks[plain.top]["id"], "score": round(plain.score, 4),
+                          "matched": plain.lead >= 0.0},
+            }
+        line = r["line"]
+        if chosen.top is not None:
+            out["track"] = self.tracks[chosen.top]
+            out["matched"] = bool(chosen.score >= threshold)
+            # the pass measured the tempo of the resampled clip; the upload is `stretch` times faster than that
+            out["speed"] = None if r["speed"] is None else round(float(r["speed"]) * stretch, 3)
             out["offset_s"] = None if r["offset_s"] is None else round(float(r["offset_s"]), 3)
+            left = self.residual_pitch(chosen)
+            out["pitch_st"] = None if left is None else round(chosen.st + left, 2)   # what was undone + what is still left
         if debug:
-            line = r["line"]
+            hop_s = SEGMENT_HOP / SAMPLE_RATE
+            peaks, matches = peaks_for_plot(chosen.points, hop_s), r["debug"]["matches"]
+            if stretch != 1.0:                                   # back onto the uploaded clip's own time and frequency axes
+                peaks = [[round(t / stretch, 3), round(f * stretch, 1), a] for t, f, a in peaks]
+                matches = [[round(tq / stretch, 3), ts, sim] for tq, ts, sim in matches]
             out["debug"] = {
                 "n_segments": r["n_segments"],
                 "n_peaks": NPEAKS,
-                "peaks": peaks_for_plot(points, hop_s),
-                "matches": r["debug"]["matches"],
-                "line": None if line is None else {"slope": round(line["slope"], 4), "intercept_s": round(line["intercept_s"], 3)},
+                "peaks": peaks,
+                "matches": matches,
+                "line": None if line is None else {"slope": round(line["slope"] * stretch, 4), "intercept_s": round(line["intercept_s"], 3)},
             }
         return out
 
@@ -304,6 +423,7 @@ def summarize_run(resp: dict) -> dict:
             "artist": t["artist"] if t else None,
             "score": e["score"],
             "speed": e["speed"],
+            "pitch_st": e["pitch_st"],
             "latency_ms": e["latency_ms"],
         }
 

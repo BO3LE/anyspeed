@@ -5,17 +5,35 @@ export const SITE_TAGLINE = "Song recognition that still works when the song is 
 export const SITE_DESCRIPTION =
   "AnySpeed identifies a song from a 10-second clip even when it is played from 0.5× to 2× speed. It runs a classic Shazam-style matcher and the PeakNetFP neural fingerprint (ISMIR 2025) side by side and shows how each one saw the clip.";
 
-export const NAV_LINKS = [
+export interface NavLink {
+  href: string;
+  label: string;
+  /**
+   * False keeps Next.js from fetching the page ahead of the click. The Stage is the one page with the
+   * 3D code (about 1 MB); fetched ahead, it would be downloaded by every visitor of every page.
+   */
+  prefetch?: false;
+}
+
+export const NAV_LINKS: readonly NavLink[] = [
   { href: "/identify", label: "Identify" },
   { href: "/speed-lab", label: "Speed Lab" },
+  { href: "/stage", label: "Stage", prefetch: false },
   { href: "/evaluation", label: "Evaluation" },
   { href: "/library", label: "Library" },
   { href: "/history", label: "History" },
   { href: "/about", label: "About" },
-] as const;
+];
 
 /** Optional link to the team's AI build-log site. Hidden when unset. */
 export const LOGS_URL: string | null = process.env.NEXT_PUBLIC_LOGS_URL?.trim() || null;
+
+/**
+ * The Speed Lab's singer: a .glb served by this site with `viseme_*` shape keys, for example one of the
+ * Stage's personas, "/models/personas/zayn.glb". Unset, the Speed Lab leaves the singer card out and
+ * never loads the 3D code; the Stage page is then the only page that does.
+ */
+export const SINGER_MODEL_URL: string | null = process.env.NEXT_PUBLIC_SINGER_MODEL_URL?.trim() || null;
 
 export function siteUrl(): string {
   const explicit = process.env.NEXT_PUBLIC_SITE_URL?.trim();

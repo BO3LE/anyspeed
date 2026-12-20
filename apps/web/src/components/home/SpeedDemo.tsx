@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { formatSpeed } from "@/lib/speeds";
-import { SpeedDial } from "../speed/SpeedDial";
+import { SpeedPitchDial } from "../speed/SpeedPitchDial";
 import { EngineLabel } from "../ui/EngineGlyph";
 import { ArrowIcon } from "../ui/Icons";
 
@@ -60,9 +60,15 @@ function Frame({ children, label }: { children: React.ReactNode; label: string }
   );
 }
 
+const NO_OP = () => {};
+
 /**
  * The idea in one interaction: move the dial and watch Classic's diagonal fall
  * apart while PeakNetFP's line only tilts.
+ *
+ * Speed only, on purpose. This is a drawing, so it shows the one mechanism that
+ * needs no numbers. What a pitch shift does to each engine is measured, and
+ * belongs on the Evaluation page with its figures, not here as a sketch.
  */
 export function SpeedDemo() {
   const [speed, setSpeed] = useState(1);
@@ -75,7 +81,17 @@ export function SpeedDemo() {
         <p className="text-xl font-semibold">Turn the dial</p>
         <p className="eyebrow rounded-full border border-ink/40 px-2.5 py-1 text-ink-soft">sketch of the idea · not live data</p>
       </div>
-      <SpeedDial value={speed} onChange={setSpeed} spinning label="Demo playback speed" className="mt-2" />
+      <SpeedPitchDial
+        speed={speed}
+        pitchSt={0}
+        linked={false}
+        onSpeedChange={setSpeed}
+        onPitchChange={NO_OP}
+        onLinkedChange={NO_OP}
+        showPitch={false}
+        spinning
+        className="mt-2"
+      />
 
       <div className="mt-5 grid grid-cols-2 gap-3">
         <div className="rounded-2xl border border-ink bg-classic-wash p-3">

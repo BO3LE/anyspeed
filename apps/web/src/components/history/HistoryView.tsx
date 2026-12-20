@@ -51,7 +51,8 @@ function EngineCell({
 }
 
 function SpeedCell({ item }: { item: HistoryItem }) {
-  const est = item.peaknet.speed;
+  // An estimate only means something for a match (see API_CONTRACT.md, "Pitch estimate").
+  const est = item.peaknet.matched ? item.peaknet.speed : null;
   if (est === null && item.peaknet.matched && item.duration_s < 5) {
     return <span className="text-sm text-ink-soft">clip too short to estimate</span>;
   }

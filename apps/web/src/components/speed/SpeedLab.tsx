@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -12,23 +13,32 @@ import { prepareClip } from "@/lib/audio/resampleBrowser";
 import { STRETCH_METHOD_LABEL, timeStretch, type StretchMethod } from "@/lib/audio/stretch";
 import { getClientId } from "@/lib/clientId";
 import { addToLocalHistory } from "@/lib/history";
-import { describeSpeed, formatSpeed } from "@/lib/speeds";
+import { SINGER_MODEL_URL } from "@/lib/site";
+import { describePitch, describeSpeed, formatPitch, formatSpeed } from "@/lib/speeds";
 import { useDebounced } from "@/lib/useDebounced";
+import { useSpeedPitch } from "@/lib/useSpeedPitch";
 import { WindowPicker } from "../identify/WindowPicker";
 import { TrackLinks } from "../result/EngineCard";
 import { Scoreboard } from "../result/Scoreboard";
 import { SectionHeading } from "../ui/PageHeader";
 import { ErrorState, LoadingBlock, Spinner } from "../ui/States";
 import { BufferPlayer } from "./BufferPlayer";
-import { SpeedDial } from "./SpeedDial";
+import { SpeedPitchDial } from "./SpeedPitchDial";
 import { SweepPanel } from "./SweepPanel";
 import { TrackPicker } from "./TrackPicker";
+
+// three.js + the GLB are heavy and browser-only: load them on demand, never on the server.
+const SingingAvatarCard = dynamic(() => import("./SingingAvatarCard").then((m) => m.SingingAvatarCard), {
+  ssr: false,
+  loading: () => <LoadingBlock label="Loading the singer…" className="card min-h-72" />,
+});
 
 interface Rendered {
   key: string;
   samples: Float32Array;
   sampleRate: number;
   speed: number;
+  pitchSt: number;
   method: StretchMethod;
 }
 
@@ -60,9 +70,11 @@ export function SpeedLab() {
   const paramTrack = useTrack(picked ? null : paramId);
   const track = picked ?? paramTrack.data ?? null;
 
-  const [speed, setSpeed] = useState(1.35);
+  const { speed, pitchSt, linked, setSpeed, setPitch, setLinked } = useSpeedPitch({ speed: 1.35 });
   const renderSpeed = useDebounced(speed, 350);
+  const renderPitch = useDebounced(pitchSt, 350);
   const [playing, setPlaying] = useState(false);
+  const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
 
   // --- 1. Load and decode the preview audio --------------------------------
   const [source, setSource] = useState<{ trackId: string; audio: PcmAudio } | null>(null);
@@ -91,15 +103,16 @@ export function SpeedLab() {
   // --- 2. Render the stretched buffer (used for playback AND for the upload) ---
   const [rendered, setRendered] = useState<Rendered | null>(null);
   const [renderError, setRenderError] = useState<{ key: string; error: unknown } | null>(null);
-  const renderKey = audio && trackId ? `${trackId}@${renderSpeed}${forceWsola ? ":wsola" : ""}` : null;
+  const pitchKey = renderPitch ? `${renderPitch > 0 ? "+" : ""}${renderPitch}st` : "";
+  const renderKey = audio && trackId ? `${trackId}@${renderSpeed}${pitchKey}${forceWsola ? ":wsola" : ""}` : null;
 
   useEffect(() => {
     if (!audio || !renderKey) return;
     let live = true;
-    timeStretch(audio.samples, audio.sampleRate, renderSpeed, { forceWsola })
+    timeStretch(audio.samples, audio.sampleRate, renderSpeed, { forceWsola, pitchSt: renderPitch })
       .then((r) => {
         if (live) {
-          setRendered({ key: renderKey, samples: r.samples, sampleRate: audio.sampleRate, speed: renderSpeed, method: r.method });
+          setRendered({ key: renderKey, samples: r.samples, sampleRate: audio.sampleRate, speed: renderSpeed, pitchSt: renderPitch, method: r.method });
         }
       })
       .catch((error) => {
@@ -108,9 +121,9 @@ export function SpeedLab() {
     return () => {
       live = false;
     };
-  }, [audio, renderKey, renderSpeed, forceWsola]);
+  }, [audio, renderKey, renderSpeed, renderPitch, forceWsola]);
 
-  const upToDate = rendered !== null && rendered.key === renderKey && speed === renderSpeed;
+  const upToDate = rendered !== null && rendered.key === renderKey && speed === renderSpeed && pitchSt === renderPitch;
   const stretchFailed = renderError !== null && renderError.key === renderKey ? renderError.error : null;
   // Keep the last finished render on screen while a new one is prepared.
   const shown = rendered && trackId && rendered.key.startsWith(`${trackId}@`) ? rendered : null;
@@ -144,6 +157,7 @@ export function SpeedLab() {
         source: "speedlab",
         trueTrackId: track.id,
         trueSpeed: shown.speed,
+        truePitchSt: shown.pitchSt,
         clientId: getClientId(),
         debug: true,
         signal: controller.signal,
@@ -202,15 +216,25 @@ export function SpeedLab() {
 
         {/* 2 — speed */}
         <section aria-label="Set the speed" className="card p-6 md:p-8">
-          <Step n={2} title="Set the speed">
-            Drag the dial. The tempo changes, the pitch does not — like a DJ&rsquo;s time-stretch, not a tape speeding up.
+          <Step n={2} title="Set the speed and pitch">
+            Outer dial: tempo. Inner dial: pitch. By default they move independently, like a DJ&rsquo;s time-stretch; link
+            them and it behaves like a tape speeding up.
           </Step>
-          <SpeedDial value={speed} onChange={setSpeed} spinning={playing} />
+          <SpeedPitchDial
+            speed={speed}
+            pitchSt={pitchSt}
+            linked={linked}
+            onSpeedChange={setSpeed}
+            onPitchChange={setPitch}
+            onLinkedChange={setLinked}
+            spinning={playing}
+          />
 
           <div className="mt-6 grid gap-3">
             {!track ? (
               <p className="rounded-2xl border border-dashed border-ink/50 bg-mist p-4 text-center text-ink-soft">
-                Pick a song to hear it at {formatSpeed(speed)}.
+                Pick a song to hear it at {formatSpeed(speed)}
+                {pitchSt ? `, ${formatPitch(pitchSt)}` : ""}.
               </p>
             ) : !audioUrl ? (
               <p className="rounded-2xl border border-ink bg-peaknet-wash p-4" data-testid="no-preview">
@@ -230,8 +254,9 @@ export function SpeedLab() {
                 <BufferPlayer
                   samples={shown?.samples ?? null}
                   sampleRate={shown?.sampleRate ?? audio.sampleRate}
-                  label={shown ? `${track.title} at ${formatSpeed(shown.speed)}` : "Rendering…"}
+                  label={shown ? `${track.title} at ${formatSpeed(shown.speed)}${shown.pitchSt ? `, ${formatPitch(shown.pitchSt)}` : ""}` : "Rendering…"}
                   onPlayingChange={setPlaying}
+                  onElement={setAudioEl}
                 />
                 <p
                   role="status"
@@ -241,12 +266,14 @@ export function SpeedLab() {
                 >
                   {upToDate && shown ? (
                     <>
-                      Rendered at {formatSpeed(shown.speed)} ({describeSpeed(shown.speed)}), pitch unchanged ·{" "}
+                      Rendered at {formatSpeed(shown.speed)} ({describeSpeed(shown.speed)}),{" "}
+                      {shown.pitchSt ? `${formatPitch(shown.pitchSt)} (${describePitch(shown.pitchSt)})` : "pitch unchanged"} ·{" "}
                       {STRETCH_METHOD_LABEL[shown.method]}
                     </>
                   ) : (
                     <>
-                      <Spinner size={16} /> Rendering {formatSpeed(speed)}…
+                      <Spinner size={16} /> Rendering {formatSpeed(speed)}
+                      {pitchSt ? `, ${formatPitch(pitchSt)}` : ""}…
                     </>
                   )}
                 </p>
@@ -255,6 +282,16 @@ export function SpeedLab() {
           </div>
         </section>
       </div>
+
+      {/* Singing avatar: lip-syncs to the stretched audio from step 2. Left out until a model is configured. */}
+      {SINGER_MODEL_URL && (
+        <SingingAvatarCard
+          modelUrl={SINGER_MODEL_URL}
+          audioEl={audioEl}
+          playing={playing}
+          speed={shown?.speed ?? speed}
+        />
+      )}
 
       {/* 3 — identify */}
       <section aria-label="Identify an excerpt" className="card p-6 md:p-8">
@@ -284,7 +321,7 @@ export function SpeedLab() {
                     <Spinner size={18} /> Asking both engines…
                   </>
                 ) : (
-                  `Identify at ${formatSpeed(speed)}`
+                  `Identify at ${formatSpeed(speed)}${pitchSt ? `, ${formatPitch(pitchSt)}` : ""}`
                 )}
               </button>
               {visibleRun.status === "working" && (

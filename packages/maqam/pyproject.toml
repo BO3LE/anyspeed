@@ -1,0 +1,26 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anyspeed-maqam"
+version = "0.1.0"
+description = "Recolour a sung melody to the intervals of an Arabic maqam (AnySpeed persona studio, Phase 5)"
+requires-python = ">=3.10"
+# anyspeed-contracts is the sibling folder packages/contracts (standard library only); install it first.
+dependencies = ["numpy>=1.24", "scipy>=1.10", "pyworld>=0.3.4", "anyspeed-contracts"]
+
+[project.optional-dependencies]
+cli = ["soundfile>=0.12"]
+test = ["pytest>=7", "soundfile>=0.12"]
+
+[tool.setuptools]
+packages = ["maqam"]
+
+[tool.setuptools.package-data]
+maqam = ["data/*.json"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["slow: the fuller checks; left out of the default run (use -m slow, or scripts/evaluate.py)"]
+addopts = "-m 'not slow'"

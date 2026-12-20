@@ -52,6 +52,19 @@ export interface PeakNetDebug {
   line: { slope: number; intercept_s: number } | null;
 }
 
+/**
+ * How PeakNetFP reached its result when AnySpeed's pitch search is on (not part of the paper):
+ * the plain pass first, then the same clip with a pitch shift undone, for several shifts.
+ */
+export interface PitchSearch {
+  /** The pitch shifts (semitones) that were undone and tried, in order; [0] = only the plain pass. */
+  tried_st: number[];
+  /** The one this result comes from; 0 = the plain pass. */
+  chosen_st: number;
+  /** What the plain pass alone gave: PeakNetFP as published. */
+  plain: { track_id: string | null; score: number; matched: boolean };
+}
+
 export interface EngineResult<D = ClassicDebug | PeakNetDebug> {
   engine: EngineName;
   matched: boolean;
@@ -61,6 +74,13 @@ export interface EngineResult<D = ClassicDebug | PeakNetDebug> {
   confidence: number;
   /** Estimated playback speed. Classic: always null. PeakNetFP: null for clips shorter than 5 s. */
   speed: number | null;
+  /**
+   * Estimated pitch offset in semitones against the library recording (+2 = two semitones higher).
+   * Classic: always null. PeakNetFP: null for clips shorter than 5 s or when the API has no pitch profiles.
+   */
+  pitch_st: number | null;
+  /** PeakNetFP only, and only when the API has the search calibrated. Absent in runs saved before it existed. */
+  pitch_search?: PitchSearch | null;
   offset_s: number | null;
   latency_ms: number;
   candidates: Candidate[];
@@ -76,7 +96,7 @@ export interface IdentifyResponse {
     rms_db: number;
     source: ClipSource;
   };
-  truth: { track_id: string; speed: number } | null;
+  truth: { track_id: string; speed: number; pitch_st: number } | null;
   engines: {
     classic: EngineResult<ClassicDebug>;
     peaknet: EngineResult<PeakNetDebug>;
@@ -120,6 +140,8 @@ export interface HistoryEngineSummary {
   artist: string | null;
   score: number;
   speed: number | null;
+  /** Absent in runs saved before pitch support. */
+  pitch_st?: number | null;
   latency_ms: number;
 }
 
@@ -128,7 +150,7 @@ export interface HistoryItem {
   created_at: string;
   source: ClipSource;
   duration_s: number;
-  truth: { track_id: string; speed: number } | null;
+  truth: { track_id: string; speed: number; pitch_st?: number } | null;
   classic: HistoryEngineSummary;
   peaknet: HistoryEngineSummary;
 }
@@ -157,6 +179,29 @@ export interface EvalPeakNetEngine extends EvalEngine {
   speed_mae?: EvalMatrix;
   /** Share of correct answers whose speed estimate is within 5 % of the truth. */
   speed_within_5pct?: EvalMatrix;
+  /**
+   * Present when AnySpeed's pitch search was calibrated in this run. The found, false-accept and
+   * unknown-song rates above then include it; hit_rate stays the plain network's top-1 rate.
+   */
+  pitch_search?: EvalPitchSearch;
+}
+
+export interface EvalPitchSearch {
+  hypotheses_st: number[];
+  min_seconds: number;
+  clear_lead: number;
+  target_false_positive_rate: number;
+  /** The search margin per clip length; null where clips are too short to be searched. */
+  margin_by_length: (number | null)[];
+  /** Share of these (speed-only) queries the search ran for. */
+  searched_rate: EvalMatrix;
+  /** The rates without the search: the plain network and its decision rule. */
+  plain_found_rate: EvalMatrix;
+  plain_false_accept_rate: EvalMatrix;
+  plain_unknown_song_accept_rate: EvalMatrix;
+  /** Songs not in the library that only the search reports as found. */
+  extra_unknown_song_accept_rate: EvalMatrix;
+  unknown_queries: number[][];
 }
 
 export interface EvalResponse {
@@ -194,5 +239,7 @@ export interface IdentifyParams {
   engines?: EngineName[];
   trueTrackId?: string;
   trueSpeed?: number;
+  /** Speed Lab: the known pitch shift in semitones. */
+  truePitchSt?: number;
   signal?: AbortSignal;
 }

@@ -1,0 +1,19 @@
+# Real vocal separation (Demucs). This is NOT part of the Studio's own environment: the service
+# stays light and starts separation/worker.py in a second virtualenv, services/studio/.venv-separation.
+#
+#   /Applications/anaconda3/envs/anyspeed/bin/python -m venv .venv-separation
+#   .venv-separation/bin/pip install -r requirements-separation.txt
+#   .venv-separation/bin/python separation/worker.py fetch --models-dir models      # the htdemucs weights, once (84 MB)
+#
+# Installed and tested on 20 December 2026 (Python 3.11, macOS arm64): torch 2.16.0, demucs 4.1.0,
+# numpy 2.4.6, soundfile 0.14.0, safetensors 0.8.0, huggingface_hub 2.8.0. The worker is written
+# against Demucs 4.1: it loads the weights from safetensors files, which older releases do not have.
+#
+# Licences: torch BSD-3-Clause (its wheel declares bundled parts under Apache-2.0, BSD-2-Clause, BSL-1.0, ISC, MIT
+# and Zlib), demucs MIT, soundfile BSD-3-Clause (libsndfile LGPL-2.1), numpy BSD-3-Clause; safetensors and
+# huggingface_hub (both Apache-2.0) come in with demucs, as does lameenc (LGPL-3.0-or-later). torchaudio is not needed.
+# The htdemucs weights come from a repository that states no licence of its own (docs/STUDIO.md, section 5).
+torch>=2.1
+demucs>=4.1,<5
+soundfile>=0.12,<1
+numpy>=1.26,<3

@@ -30,7 +30,7 @@ export function Footer() {
               <ul className="grid grid-cols-2 gap-x-10 gap-y-2.5 sm:grid-cols-3">
                 {NAV_LINKS.map((link) => (
                   <li key={link.href}>
-                    <Link href={link.href} className="link text-lg">
+                    <Link href={link.href} prefetch={link.prefetch} className="link text-lg">
                       {link.label}
                     </Link>
                   </li>

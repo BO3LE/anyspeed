@@ -20,7 +20,7 @@ export function MockBadge() {
   return (
     <div
       data-testid="mock-badge"
-      className="num pointer-events-none fixed bottom-4 right-3 z-50 rounded-full border border-ink bg-lime px-3 py-1.5 text-xs font-bold tracking-widest text-ink shadow-hard-sm"
+      className="num pointer-events-none fixed bottom-2 right-2 z-50 rounded-full border border-ink bg-lime px-2 py-1 text-[10px] font-bold tracking-widest text-ink shadow-hard-sm sm:bottom-4 sm:right-3 sm:px-3 sm:py-1.5 sm:text-xs"
     >
       MOCK DATA
     </div>

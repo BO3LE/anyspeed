@@ -1,0 +1,80 @@
+{
+  "schema": "anyspeed.maqam.tables/1",
+  "about": "Interval tables of the maqam engine. Cents above the tonic, lowest first, one octave. Every value is either the 24-tone spelling of the scale (flavour 'nominal') or read from a published tuning (the other flavours); the source of each row is named next to it. docs/MAQAM_ENGINE.md section 2 explains them.",
+  "maqamat": {
+    "nahawand": {
+      "name": "Nahawand",
+      "backing": "full",
+      "ajnas": "Nahawand on the tonic; Hijaz or Kurd on the 5th",
+      "ghammaz_degree": 4
+    },
+    "hijaz": {
+      "name": "Hijaz",
+      "backing": "full",
+      "ajnas": "Hijaz on the tonic; Nahawand or Rast on the 4th",
+      "ghammaz_degree": 3
+    },
+    "rast": {
+      "name": "Rast",
+      "backing": "reduced",
+      "ajnas": "Rast on the tonic; Upper Rast or Nahawand on the 5th",
+      "ghammaz_degree": 4
+    },
+    "bayati": {
+      "name": "Bayati",
+      "backing": "reduced",
+      "ajnas": "Bayati on the tonic; Nahawand or Rast on the 4th",
+      "ghammaz_degree": 3
+    },
+    "saba": {
+      "name": "Saba",
+      "backing": "reduced",
+      "ajnas": "Saba on the tonic; Hijaz on the 3rd; Ajam or Nikriz on the 6th",
+      "ghammaz_degree": 2
+    }
+  },
+  "flavours": {
+    "nominal": {
+      "description": "The 24-tone spelling: every degree on a multiple of 50 cents. A notation convention, not a measurement of anyone's playing.",
+      "base": null,
+      "degrees": {
+        "nahawand": {"cents": [0, 200, 300, 500, 700, 800, 1100], "source": "docs/PERSONA_ROADMAP.md, Phase 5 table (Nahawand with Hijaz on the 5th)"},
+        "hijaz": {"cents": [0, 100, 400, 500, 700, 800, 1000], "source": "docs/PERSONA_ROADMAP.md, Phase 5 table (Hijaz with Nahawand on the 4th)"},
+        "rast": {"cents": [0, 200, 350, 500, 700, 900, 1050], "source": "docs/PERSONA_ROADMAP.md, Phase 5 table; equal to the 'Rast 24EDO' preset in Abu Shumays's guide"},
+        "bayati": {"cents": [0, 150, 300, 500, 700, 800, 1000], "source": "docs/PERSONA_ROADMAP.md, Phase 5 table (Bayati with Nahawand on the 4th)"},
+        "saba": {"cents": [0, 150, 300, 400, 700, 800, 1000], "source": "docs/PERSONA_ROADMAP.md, Phase 5 table"}
+      }
+    },
+    "egyptian": {
+      "description": "Egyptian and Levantine practice of the mid 20th century as Sami Abu Shumays tuned it for the Ableton Live 12 maqam presets (tuning.ableton.com/arabic-maqam). One musician's reading of a tradition, not an average over players.",
+      "base": "nominal",
+      "degrees": {
+        "rast": {"cents": [0, 204, 342, 498, 702, 906, 1056], "source": "Abu Shumays, preset 'Rast 1 - Egypt mid 20th' (tonic C): D 204, E half-flat 342, F 498, G 702, A 906, B half-flat 1056"},
+        "bayati": {"cents": [0, 143, 294, 498, 707, 792, 996], "source": "Abu Shumays, preset 'Bayati 1' (tonic D): E half-flat 143, F 294, G 498, A 707, B-flat 792, C 996"},
+        "hijaz": {"cents": [0, 119, 388, 498, 707, 803, 996], "source": "Abu Shumays, preset 'Hijaz 1' (tonic D): E-flat 119, F-sharp 388, G 498, A 707, B-flat 803, C 996"},
+        "saba": {"cents": [0, 136, 294, 386, 707, 792, 996], "source": "Abu Shumays, preset 'Saba' (tonic D): E half-flat 136, F 294, G-flat 386, A 707, B-flat 792, C 996"},
+        "nahawand": {"cents": [0, 204, 291, 498, 702, 825, 1092], "source": "Assembled for this project from Abu Shumays's preset 'Rast 2 (Suznak) Egypt Mid 20th' (tonic C), which has no Nahawand preset of its own: D 204, E-flat 291 ('for Nahawand C'), F 498, G 702, then Hijaz on G: A-flat 825, B 1092"}
+      }
+    },
+    "syrian": {
+      "description": "Syrian and Lebanese variants from the same presets, where they exist: a higher third and seventh in Rast, a lower sixth in Bayati. The other three maqamat have no separate Syrian preset and fall back to 'egyptian'.",
+      "base": "egyptian",
+      "degrees": {
+        "rast": {"cents": [0, 204, 356, 498, 702, 906, 1061], "source": "Abu Shumays, preset 'Rast 3 - Syrian mid-20th' (tonic C): E half-flat 356, B half-flat 1061"},
+        "bayati": {"cents": [0, 138, 294, 498, 707, 786, 996], "source": "Abu Shumays, preset 'Bayati 2' (tonic D), 'typical in a lot of Lebanese and Syrian folk music': E half-flat 138, B-flat 786"}
+      }
+    },
+    "early-20c": {
+      "description": "Hijaz with the narrower augmented second that Abu Shumays describes as more typical of early 20th century Arab music and closer to a Turkish Hijaz. Defined for Hijaz only; the other maqamat fall back to 'egyptian'.",
+      "base": "egyptian",
+      "degrees": {
+        "hijaz": {"cents": [0, 125, 380, 498, 707, 803, 996], "source": "Abu Shumays, preset 'Hijaz 2' (tonic D): E-flat 125, F-sharp 380"}
+      }
+    }
+  },
+  "source_modes": {
+    "about": "Scales a source vocal may be in. 'alternates' are chromatic notes that still belong to a degree (cents -> degree index), so a raised seventh in a minor song is still the seventh. The maqamat themselves are also accepted as source modes, with their nominal degrees and no alternates.",
+    "major": {"cents": [0, 200, 400, 500, 700, 900, 1100], "alternates": {"100": 1, "300": 2, "600": 3, "800": 5, "1000": 6}},
+    "minor": {"cents": [0, 200, 300, 500, 700, 800, 1000], "alternates": {"100": 1, "400": 2, "600": 3, "900": 5, "1100": 6}}
+  }
+}

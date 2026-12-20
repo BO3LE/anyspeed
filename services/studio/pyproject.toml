@@ -1,0 +1,17 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "anyspeed-studio"
+version = "0.1.0"
+description = "AnySpeed Studio: the local service behind the singing personas (docs/STUDIO.md)"
+requires-python = ">=3.10"
+
+[tool.setuptools]
+packages = ["studio", "studio.providers", "studio.standins"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q -p no:cacheprovider"
+markers = ["real_stages: uses packages/maqam and packages/visemes; skipped when they are not installed next to the Studio"]

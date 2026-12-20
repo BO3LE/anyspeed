@@ -18,11 +18,14 @@ const MAPPING: { idea: string; paper: string; where: string; engines: EngineName
   { idea: "Test speeds 0.5× → 2×", paper: "PeakNetFP 2025", where: "Speed Lab + speed sweep", engines: ["peaknet"] },
   { idea: "Clip lengths 2, 3, 5, 6, 10 s", paper: "PeakNetFP 2025", where: "Evaluation dashboard", engines: ["peaknet"] },
   { idea: "FMA music dataset", paper: "PeakNetFP 2025", where: "Our song library", engines: ["peaknet"] },
+  // Not from either paper: said so in the table, so nobody credits it to the authors.
+  { idea: "Pitch search: undo a pitch shift by resampling, then ask the network again", paper: "Our addition", where: "Around the unchanged PeakNetFP engine", engines: ["peaknet"] },
 ];
 
 const IN_SCOPE = [
   "Identify a song from a short clip (microphone or file)",
   "Speeds from 0.5× to 2×",
+  "Pitch shifts from −6 to +6 semitones (our own search around PeakNetFP)",
   "Two engines side by side",
   "A library of FMA songs",
   "Evaluation the paper's way",
@@ -30,7 +33,7 @@ const IN_SCOPE = [
 ];
 
 const OUT_OF_SCOPE = [
-  "Pitch-shifted songs (the paper's future work)",
+  "Retraining the network for pitch (the paper's future work); pitch shifts beyond ±7 semitones",
   "Songs outside our library",
   "Live performances and covers",
   "Training a new model from scratch",
@@ -42,7 +45,7 @@ const SOFTWARE: { name: string; license: string; use: string }[] = [
   { name: "Tailwind CSS", license: "MIT", use: "styling" },
   { name: "SWR", license: "MIT", use: "loading data from the API" },
   { name: "d3-scale, d3-shape", license: "ISC", use: "chart scales and line shapes" },
-  { name: "Signalsmith Stretch", license: "MIT", use: "time-stretching in the Speed Lab" },
+  { name: "Signalsmith Stretch", license: "MIT", use: "time-stretching and pitch-shifting in the Speed Lab" },
   { name: "Space Grotesk, JetBrains Mono (via Fontsource)", license: "SIL OFL 1.1", use: "typefaces" },
 ];
 
@@ -56,9 +59,12 @@ function Ext({ href, children }: { href: string; children: React.ReactNode }) {
 
 function PaperTag({ paper }: { paper: string }) {
   const classic = paper.startsWith("Shazam");
+  const ours = paper.startsWith("Our");
   return (
-    <span className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink px-2.5 py-0.5 text-sm font-medium ${classic ? "bg-classic-wash" : "bg-peaknet-wash"}`}>
-      <EngineGlyph engine={classic ? "classic" : "peaknet"} size={12} />
+    <span
+      className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-ink px-2.5 py-0.5 text-sm font-medium ${ours ? "bg-paper" : classic ? "bg-classic-wash" : "bg-peaknet-wash"}`}
+    >
+      {!ours && <EngineGlyph engine={classic ? "classic" : "peaknet"} size={12} />}
       {paper}
     </span>
   );

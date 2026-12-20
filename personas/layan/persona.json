@@ -1,0 +1,9 @@
+{
+  "schema": "anyspeed.persona/1",
+  "id": "layan",
+  "name": "Layan",
+  "style": "Emotional Arabic tarab",
+  "voice_brief": "soft female",
+  "order": 2,
+  "fictional": true
+}
