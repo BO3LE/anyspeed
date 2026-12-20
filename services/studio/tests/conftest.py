@@ -6,10 +6,12 @@ connect to a host other than this machine is recorded and fails the test that ma
 from __future__ import annotations
 
 import dataclasses
+import importlib.abc
 import json
 import os
 import shutil
 import socket
+import sys
 from pathlib import Path
 
 for _name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS"):
@@ -83,6 +85,47 @@ def blocked():
     BLOCKED.clear()
     yield BLOCKED
     assert BLOCKED == [], f"a test tried to leave this machine: {BLOCKED}"
+
+
+# ---------------------------------------------------------------- the optional packages
+
+OPTIONAL_STAGES = ("maqam", "visemes")
+
+
+class _HideOptionalStages(importlib.abc.MetaPathFinder):
+    """Makes ``import maqam`` and ``import visemes`` fail as on a machine where they are not installed."""
+
+    def find_spec(self, fullname, path=None, target=None):
+        if fullname.split(".")[0] in OPTIONAL_STAGES:
+            raise ModuleNotFoundError(f"No module named {fullname!r} (hidden by the test suite)", name=fullname)
+        return None
+
+
+@pytest.fixture(autouse=True)
+def stand_in_stages(request):
+    """The Studio as shipped, without the optional packages, whatever is installed next to it.
+
+    The maqam engine (Phase 5) and the viseme analyser (Phase 4) are picked up when they can be
+    imported. So that the suite says the same thing on every machine, they are hidden here and the
+    stand-ins are used. A test marked ``real_stages`` gets the real packages (tests/test_real_stages.py).
+    A test may still put a module of its own into ``sys.modules``: that is found before this finder is asked.
+    """
+    if request.node.get_closest_marker("real_stages"):
+        yield
+        return
+    mine = lambda name: name.split(".")[0] in OPTIONAL_STAGES                      # noqa: E731
+    saved = {name: module for name, module in sys.modules.items() if mine(name)}
+    for name in saved:
+        del sys.modules[name]
+    finder = _HideOptionalStages()
+    sys.meta_path.insert(0, finder)
+    try:
+        yield
+    finally:
+        sys.meta_path.remove(finder)
+        for name in [name for name in sys.modules if mine(name)]:
+            del sys.modules[name]
+        sys.modules.update(saved)
 
 
 # ---------------------------------------------------------------- the fake ElevenLabs

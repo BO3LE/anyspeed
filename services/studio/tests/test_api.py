@@ -87,7 +87,10 @@ def test_personas_with_what_is_ready_for_each(settings):
         body = client.get("/v1/personas").json()
     assert [p["persona"]["id"] for p in body["personas"]] == list(PERSONA_IDS)
     for item in body["personas"]:
-        assert set(item) == {"persona", "voices", "avatar"} and item["avatar"] is None
+        assert set(item) == {"persona", "voices", "avatar"}
+        # Each built-in persona has its avatar.json since Phase 4; the Studio passes it on as it is.
+        assert item["avatar"]["schema"] == "anyspeed.persona.avatar/1" and item["avatar"]["persona_id"] == item["persona"]["id"]
+        assert item["avatar"]["model_url"] == f"/models/personas/{item['persona']['id']}.glb"
         assert item["persona"]["schema"] == "anyspeed.persona/1" and item["persona"]["fictional"] is True
         assert set(item["voices"]) == set(PROVIDERS)
         assert item["voices"]["local-dsp"] == {"ready": True, "reason": None}

@@ -124,7 +124,10 @@ def test_a_persona_without_a_voice_file_still_loads(tmp_path):
 def test_the_avatar_file_is_passed_through_untouched(tmp_path):
     root = tmp_path / "personas"
     shutil.copytree(REPO_PERSONAS / "rashed", root / "rashed")
-    assert PersonaStore(root).get("rashed").avatar is None
+    shipped = json.loads((root / "rashed" / "avatar.json").read_text())
+    assert PersonaStore(root).get("rashed").avatar == shipped              # the file Phase 4 ships, as it is
+    (root / "rashed" / "avatar.json").unlink()
+    assert PersonaStore(root).get("rashed").avatar is None                 # a persona without one is still a persona
     avatar = {"schema": "anyspeed.persona.avatar/1", "model": "/models/personas/rashed.glb", "anything": [1, 2]}
     (root / "rashed" / "avatar.json").write_text(json.dumps(avatar))
     assert PersonaStore(root).get("rashed").avatar == avatar
@@ -173,7 +176,8 @@ def test_the_report_says_what_each_persona_still_needs(tmp_path):
     by_id = {p["id"]: p for p in report["personas"]}
     assert set(by_id) == {"rashed", "layan", "zayn", "nova", "mariam"}
     assert by_id["rashed"]["voice_json"] and by_id["rashed"]["local_dsp"] and not by_id["rashed"]["elevenlabs_voice"]
-    assert "no ElevenLabs voice yet (voice_id is null)" in by_id["rashed"]["todo"] and "no avatar.json" in by_id["rashed"]["todo"]
+    assert "no ElevenLabs voice yet (voice_id is null)" in by_id["rashed"]["todo"]
+    assert "no avatar.json" not in by_id["rashed"]["todo"] and "no avatar.json" in by_id["mariam"]["todo"]
     assert "no voice-design prompt written" in by_id["mariam"]["todo"] and "no voice-design prompt written" not in by_id["rashed"]["todo"]
     assert "no voice-design preview text written" in by_id["mariam"]["todo"]
     assert (by_id["rashed"]["design_attempt_credits"], by_id["mariam"]["design_attempt_credits"]) == (100, 0)
