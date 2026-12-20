@@ -1,0 +1,1054 @@
+{
+ "meta": {
+  "schema": "anyspeed.maqam.evaluation/1",
+  "quick": true,
+  "jobs": 1,
+  "elapsed_s": 33.0,
+  "finished": "2026-12-20 02:49 +03",
+  "commit": "b1aef50",
+  "python": "3.11.18",
+  "numpy": "2.4.6",
+  "scipy": "1.17.1",
+  "pyworld": "0.3.5",
+  "platform": "Darwin 25.5.0 arm64, 14 cores",
+  "rate": 44100,
+  "tempo": 120.0
+ },
+ "sections": {
+  "tracker": [
+   {
+    "vocal": "lament-minor-alto-204.0Hz",
+    "seconds": 8.5,
+    "world": {
+     "method": "world",
+     "median_abs_cents": 0.7729092791423708,
+     "p95_abs_cents": 7.109085889668406,
+     "within_5_cents": 0.9398907103825137,
+     "gross_over_50_cents": 0.001366120218579235,
+     "voiced_found": 1.0
+    },
+    "yin": {
+     "method": "yin",
+     "median_abs_cents": 1.3679177423997253,
+     "p95_abs_cents": 12.869145787832663,
+     "within_5_cents": 0.8838797814207651,
+     "gross_over_50_cents": 0.0020491803278688526,
+     "voiced_found": 1.0
+    },
+    "job_s": 1.68
+   }
+  ],
+  "tonic": [
+   {
+    "vocal": "arch-major-tenor-146.8Hz",
+    "melody": "arch",
+    "voice": "tenor",
+    "true_tonic_hz": 146.83,
+    "tonic_hz": 146.99,
+    "tonic_error_cents": 1.8,
+    "octave_error": 0,
+    "true_mode": "major",
+    "mode": "major",
+    "score": 1.082,
+    "margin": 0.355,
+    "confident": true,
+    "pitch_class_right": true,
+    "octave_right": true,
+    "mode_right": true,
+    "job_s": 1.87
+   },
+   {
+    "vocal": "lament-minor-alto-204.0Hz",
+    "melody": "lament",
+    "voice": "alto",
+    "true_tonic_hz": 204.0,
+    "tonic_hz": 204.23,
+    "tonic_error_cents": 2.0,
+    "octave_error": 0,
+    "true_mode": "minor",
+    "mode": "minor",
+    "score": 1.056,
+    "margin": 0.207,
+    "confident": true,
+    "pitch_class_right": true,
+    "octave_right": true,
+    "mode_right": true,
+    "job_s": 1.65
+   },
+   {
+    "vocal": "call-major-soprano-270.0Hz",
+    "melody": "call",
+    "voice": "soprano",
+    "true_tonic_hz": 270.0,
+    "tonic_hz": 270.76,
+    "tonic_error_cents": 4.8,
+    "octave_error": 0,
+    "true_mode": "major",
+    "mode": "major",
+    "score": 1.029,
+    "margin": 0.306,
+    "confident": true,
+    "pitch_class_right": true,
+    "octave_right": true,
+    "mode_right": true,
+    "job_s": 1.63
+   },
+   {
+    "vocal": "sway-minor-bass-98.0Hz",
+    "melody": "sway",
+    "voice": "bass",
+    "true_tonic_hz": 98.0,
+    "tonic_hz": 97.76,
+    "tonic_error_cents": -4.3,
+    "octave_error": 0,
+    "true_mode": "minor",
+    "mode": "minor",
+    "score": 1.005,
+    "margin": 0.146,
+    "confident": true,
+    "pitch_class_right": true,
+    "octave_right": true,
+    "mode_right": true,
+    "job_s": 1.45
+   },
+   {
+    "vocal": "open-major-tenor-155.0Hz",
+    "melody": "open",
+    "voice": "tenor",
+    "true_tonic_hz": 155.0,
+    "tonic_hz": 231.74,
+    "tonic_error_cents": -503.7,
+    "octave_error": 1,
+    "true_mode": "major",
+    "mode": "major",
+    "score": 0.79,
+    "margin": 0.247,
+    "confident": false,
+    "pitch_class_right": false,
+    "octave_right": false,
+    "mode_right": true,
+    "job_s": 0.88
+   }
+  ],
+  "acceptance": [
+   {
+    "case": "arch",
+    "vocal": "arch-major-tenor-146.8Hz",
+    "seconds": 9.7,
+    "rate": 16000,
+    "tonic_given": false,
+    "analyse_s": 1.06,
+    "segments": 23,
+    "true_notes": 23,
+    "true_tonic_hz": 146.83,
+    "tonic_hz": 146.93,
+    "tonic_error_cents": 1.2,
+    "octave_error": 0,
+    "true_mode": "major",
+    "mode": "major",
+    "score": 1.085,
+    "margin": 0.356,
+    "confident": true,
+    "pitch_class_right": true,
+    "octave_right": true,
+    "mode_right": true,
+    "targets": [
+     {
+      "maqam": "nahawand",
+      "flavour": "nominal",
+      "apply_s": 0.11,
+      "notes": 23,
+      "measured": 23,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 1.3276161750110305,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 22,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.962,
+      "untouched": false,
+      "warnings": [],
+      "vibrato": {
+       "frames": 1577,
+       "correlation": 0.9139822435011642,
+       "extent_ratio": 1.0085371898031976,
+       "rms_difference_cents": 6.965427621699314
+      }
+     },
+     {
+      "maqam": "hijaz",
+      "flavour": "nominal",
+      "apply_s": 0.11,
+      "notes": 23,
+      "measured": 23,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 1.3129675508912442,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 22,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.959,
+      "untouched": false,
+      "warnings": [],
+      "vibrato": {
+       "frames": 1577,
+       "correlation": 0.9115604459391095,
+       "extent_ratio": 1.0403298924007263,
+       "rms_difference_cents": 7.203380055004158
+      }
+     },
+     {
+      "maqam": "rast",
+      "flavour": "nominal",
+      "apply_s": 0.11,
+      "notes": 23,
+      "measured": 23,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 1.3914944113712409,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 22,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.997,
+      "untouched": false,
+      "warnings": [],
+      "vibrato": {
+       "frames": 1577,
+       "correlation": 0.9168674126494486,
+       "extent_ratio": 1.000009480747906,
+       "rms_difference_cents": 6.817172438155468
+      }
+     },
+     {
+      "maqam": "bayati",
+      "flavour": "nominal",
+      "apply_s": 0.11,
+      "notes": 23,
+      "measured": 23,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 1.3209430027936833,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 22,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.959,
+      "untouched": false,
+      "warnings": [],
+      "vibrato": {
+       "frames": 1577,
+       "correlation": 0.8994671110458179,
+       "extent_ratio": 0.999081931227545,
+       "rms_difference_cents": 7.493282686523163
+      }
+     },
+     {
+      "maqam": "saba",
+      "flavour": "nominal",
+      "apply_s": 0.11,
+      "notes": 23,
+      "measured": 23,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 1.3109587738983919,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 22,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.959,
+      "untouched": false,
+      "warnings": [],
+      "vibrato": {
+       "frames": 1577,
+       "correlation": 0.9099232468436946,
+       "extent_ratio": 0.9870715126457762,
+       "rms_difference_cents": 7.053444511926773
+      }
+     }
+    ],
+    "measuring_itself": {
+     "within_15": 1.0,
+     "median_abs_cents": 1.4825879945040583
+    },
+    "job_s": 8.34
+   },
+   {
+    "case": "lament",
+    "vocal": "lament-minor-alto-204.0Hz",
+    "seconds": 8.5,
+    "rate": 16000,
+    "tonic_given": false,
+    "analyse_s": 0.93,
+    "segments": 20,
+    "true_notes": 20,
+    "true_tonic_hz": 204.0,
+    "tonic_hz": 204.22,
+    "tonic_error_cents": 1.9,
+    "octave_error": 0,
+    "true_mode": "minor",
+    "mode": "minor",
+    "score": 1.055,
+    "margin": 0.2,
+    "confident": true,
+    "pitch_class_right": true,
+    "octave_right": true,
+    "mode_right": true,
+    "targets": [
+     {
+      "maqam": "nahawand",
+      "flavour": "nominal",
+      "apply_s": 0.11,
+      "notes": 20,
+      "measured": 20,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 2.075239961879106,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 19,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.831,
+      "untouched": false,
+      "warnings": []
+     },
+     {
+      "maqam": "hijaz",
+      "flavour": "nominal",
+      "apply_s": 0.11,
+      "notes": 20,
+      "measured": 20,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 2.1428261308819856,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 19,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.831,
+      "untouched": false,
+      "warnings": []
+     },
+     {
+      "maqam": "rast",
+      "flavour": "nominal",
+      "apply_s": 0.11,
+      "notes": 20,
+      "measured": 20,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 2.054303362388737,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 19,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.834,
+      "untouched": false,
+      "warnings": []
+     },
+     {
+      "maqam": "bayati",
+      "flavour": "nominal",
+      "apply_s": 0.11,
+      "notes": 20,
+      "measured": 20,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 2.146942076844198,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 19,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.831,
+      "untouched": false,
+      "warnings": []
+     },
+     {
+      "maqam": "saba",
+      "flavour": "nominal",
+      "apply_s": 0.11,
+      "notes": 20,
+      "measured": 20,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 2.223598998412058,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 19,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.831,
+      "untouched": false,
+      "warnings": []
+     }
+    ],
+    "measuring_itself": {
+     "within_15": 1.0,
+     "median_abs_cents": 3.1865097974177132
+    },
+    "job_s": 2.69
+   },
+   {
+    "case": "call",
+    "vocal": "call-major-soprano-270.0Hz",
+    "seconds": 8.5,
+    "rate": 16000,
+    "tonic_given": false,
+    "analyse_s": 0.89,
+    "segments": 19,
+    "true_notes": 22,
+    "true_tonic_hz": 270.0,
+    "tonic_hz": 270.82,
+    "tonic_error_cents": 5.3,
+    "octave_error": 0,
+    "true_mode": "major",
+    "mode": "major",
+    "score": 1.034,
+    "margin": 0.306,
+    "confident": true,
+    "pitch_class_right": true,
+    "octave_right": true,
+    "mode_right": true,
+    "targets": [
+     {
+      "maqam": "nahawand",
+      "flavour": "nominal",
+      "apply_s": 0.13,
+      "notes": 22,
+      "measured": 22,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 5.839324883176687,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 4,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 18,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.999,
+      "untouched": false,
+      "warnings": [
+       "The retuned vocal peaked at 1.12 and was scaled down to stay within -1..1."
+      ]
+     },
+     {
+      "maqam": "hijaz",
+      "flavour": "nominal",
+      "apply_s": 0.13,
+      "notes": 22,
+      "measured": 22,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 5.801641979308897,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 4,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 18,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.999,
+      "untouched": false,
+      "warnings": [
+       "The retuned vocal peaked at 1.12 and was scaled down to stay within -1..1."
+      ]
+     },
+     {
+      "maqam": "rast",
+      "flavour": "nominal",
+      "apply_s": 0.13,
+      "notes": 22,
+      "measured": 22,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 5.857213234449773,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 4,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 18,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.999,
+      "untouched": false,
+      "warnings": [
+       "The retuned vocal peaked at 1.10 and was scaled down to stay within -1..1."
+      ]
+     },
+     {
+      "maqam": "bayati",
+      "flavour": "nominal",
+      "apply_s": 0.13,
+      "notes": 22,
+      "measured": 22,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 5.831276503617119,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 4,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 18,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.999,
+      "untouched": false,
+      "warnings": [
+       "The retuned vocal peaked at 1.11 and was scaled down to stay within -1..1."
+      ]
+     },
+     {
+      "maqam": "saba",
+      "flavour": "nominal",
+      "apply_s": 0.13,
+      "notes": 22,
+      "measured": 22,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 5.729663050520003,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 4,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 18,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.999,
+      "untouched": false,
+      "warnings": [
+       "The retuned vocal peaked at 1.11 and was scaled down to stay within -1..1."
+      ]
+     }
+    ],
+    "measuring_itself": {
+     "within_15": 1.0,
+     "median_abs_cents": 2.5600918195418387
+    },
+    "job_s": 2.73
+   },
+   {
+    "case": "sway",
+    "vocal": "sway-minor-bass-98.0Hz",
+    "seconds": 7.6,
+    "rate": 16000,
+    "tonic_given": false,
+    "analyse_s": 0.82,
+    "segments": 19,
+    "true_notes": 19,
+    "true_tonic_hz": 98.0,
+    "tonic_hz": 97.76,
+    "tonic_error_cents": -4.2,
+    "octave_error": 0,
+    "true_mode": "minor",
+    "mode": "minor",
+    "score": 1.006,
+    "margin": 0.142,
+    "confident": true,
+    "pitch_class_right": true,
+    "octave_right": true,
+    "mode_right": true,
+    "targets": [
+     {
+      "maqam": "nahawand",
+      "flavour": "nominal",
+      "apply_s": 0.08,
+      "notes": 19,
+      "measured": 19,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 4.202984783325519,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 2,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 17,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.999,
+      "untouched": false,
+      "warnings": [
+       "The retuned vocal peaked at 1.01 and was scaled down to stay within -1..1."
+      ]
+     },
+     {
+      "maqam": "hijaz",
+      "flavour": "nominal",
+      "apply_s": 0.08,
+      "notes": 19,
+      "measured": 19,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 4.0820359335243666,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 2,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 17,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.999,
+      "untouched": false,
+      "warnings": [
+       "The retuned vocal peaked at 1.00 and was scaled down to stay within -1..1."
+      ]
+     },
+     {
+      "maqam": "rast",
+      "flavour": "nominal",
+      "apply_s": 0.08,
+      "notes": 19,
+      "measured": 19,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 4.210990717369214,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 2,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 17,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.999,
+      "untouched": false,
+      "warnings": [
+       "The retuned vocal peaked at 1.00 and was scaled down to stay within -1..1."
+      ]
+     },
+     {
+      "maqam": "bayati",
+      "flavour": "nominal",
+      "apply_s": 0.08,
+      "notes": 19,
+      "measured": 19,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 4.143660272709894,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 2,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 17,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.999,
+      "untouched": false,
+      "warnings": [
+       "The retuned vocal peaked at 1.00 and was scaled down to stay within -1..1."
+      ]
+     },
+     {
+      "maqam": "saba",
+      "flavour": "nominal",
+      "apply_s": 0.08,
+      "notes": 19,
+      "measured": 19,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 3.966176038269168,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 2,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 17,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.998,
+      "untouched": false,
+      "warnings": []
+     }
+    ],
+    "measuring_itself": {
+     "within_15": 1.0,
+     "median_abs_cents": 1.9350452880017883
+    },
+    "job_s": 2.26
+   }
+  ],
+  "flavours": [
+   {
+    "case": "arch",
+    "vocal": "arch-major-tenor-146.8Hz",
+    "seconds": 9.7,
+    "rate": 16000,
+    "tonic_given": false,
+    "analyse_s": 1.08,
+    "segments": 23,
+    "true_notes": 23,
+    "true_tonic_hz": 146.83,
+    "tonic_hz": 146.93,
+    "tonic_error_cents": 1.2,
+    "octave_error": 0,
+    "true_mode": "major",
+    "mode": "major",
+    "score": 1.085,
+    "margin": 0.356,
+    "confident": true,
+    "pitch_class_right": true,
+    "octave_right": true,
+    "mode_right": true,
+    "targets": [
+     {
+      "maqam": "rast",
+      "flavour": "egyptian",
+      "apply_s": 0.12,
+      "notes": 23,
+      "measured": 23,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 1.38399184754212,
+      "short": {
+       "n": 0,
+       "within_15": null
+      },
+      "medium": {
+       "n": 1,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 22,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.999,
+      "untouched": false,
+      "warnings": [
+       "The retuned vocal peaked at 1.00 and was scaled down to stay within -1..1."
+      ]
+     }
+    ],
+    "measuring_itself": {
+     "within_15": 1.0,
+     "median_abs_cents": 1.4825879945040583
+    },
+    "job_s": 2.34
+   }
+  ],
+  "hard": [
+   {
+    "case": "melisma at 140 bpm",
+    "vocal": "melisma-minor-alto-220.0Hz",
+    "seconds": 6.19,
+    "rate": 16000,
+    "tonic_given": false,
+    "analyse_s": 0.66,
+    "segments": 24,
+    "true_notes": 26,
+    "true_tonic_hz": 220.0,
+    "tonic_hz": 219.93,
+    "tonic_error_cents": -0.5,
+    "octave_error": 0,
+    "true_mode": "minor",
+    "mode": "minor",
+    "score": 1.013,
+    "margin": 0.27,
+    "confident": true,
+    "pitch_class_right": true,
+    "octave_right": true,
+    "mode_right": true,
+    "targets": [
+     {
+      "maqam": "hijaz",
+      "flavour": "nominal",
+      "apply_s": 0.08,
+      "notes": 26,
+      "measured": 25,
+      "within_15": 1.0,
+      "within_25": 1.0,
+      "median_abs_cents": 1.0751991502445435,
+      "short": {
+       "n": 19,
+       "within_15": 1.0
+      },
+      "medium": {
+       "n": 2,
+       "within_15": 1.0
+      },
+      "long": {
+       "n": 4,
+       "within_15": 1.0
+      },
+      "misses": [],
+      "self_report_within_15": 1.0,
+      "length_exact": true,
+      "peak": 0.983,
+      "untouched": false,
+      "warnings": []
+     }
+    ],
+    "measuring_itself": {
+     "within_15": 1.0,
+     "median_abs_cents": 1.9615204405172335
+    },
+    "job_s": 1.47
+   }
+  ],
+  "formants": [
+   {
+    "voice": "tenor",
+    "vowel": "a",
+    "f0_hz": 155.0,
+    "rate": 16000,
+    "formants_hz": [
+     730,
+     1090,
+     2440,
+     3400,
+     4500
+    ],
+    "resynthesis_alone": {
+     "shift_cents": 4.72485859452567,
+     "correlation_at_shift": 0.9991821652760715,
+     "rms_difference_db": 0.520193944471567
+    },
+    "moves": [
+     {
+      "asked_cents": -150.0,
+      "pitch_moved_cents": -150.2,
+      "world": {
+       "shift_cents": 8.360616452429111,
+       "correlation_at_shift": 0.9954030310487589,
+       "rms_difference_db": 0.8641438995978115
+      },
+      "control": {
+       "shift_cents": -5.348322674881028,
+       "correlation_at_shift": 0.9936842927612818,
+       "rms_difference_db": 0.9477250243161859
+      },
+      "resampling": {
+       "shift_cents": -129.6397767988792,
+       "correlation_at_shift": 0.9874335887822657,
+       "rms_difference_db": 3.5770414499393133
+      }
+     },
+     {
+      "asked_cents": 150.0,
+      "pitch_moved_cents": 150.5,
+      "world": {
+       "shift_cents": 12.271747937943777,
+       "correlation_at_shift": 0.9917689827392209,
+       "rms_difference_db": 1.1011312088123926
+      },
+      "control": {
+       "shift_cents": -4.422681795605797,
+       "correlation_at_shift": 0.9906212578483334,
+       "rms_difference_db": 1.1707515156344799
+      },
+      "resampling": {
+       "shift_cents": 140.40685394005237,
+       "correlation_at_shift": 0.9932010567800048,
+       "rms_difference_db": 3.140367951935499
+      }
+     }
+    ],
+    "job_s": 1.07
+   }
+  ],
+  "timing": [
+   {
+    "vocal": "call-major-soprano-270.0Hz",
+    "rate": 16000,
+    "seconds": 8.5,
+    "extract_pitch_s": 0.73,
+    "analyse_s": 0.86,
+    "apply_s": 0.12,
+    "retune_with_track_s": 0.28,
+    "analysis_mb": 14.5,
+    "job_s": 2.88
+   }
+  ]
+ }
+}
