@@ -7,6 +7,9 @@ Everything here was written or generated in this repository. **No asset, add-on,
 nothing in this phase contacts ElevenLabs. Every number below was measured on this branch or comes from a source
 listed at the end; where something could not be measured, it says so.
 
+The branch is on contract 1.1 (`persona/shared-contracts` merged in): persona ids are open, so the cast is read
+from the persona data (section 4), and a performance's `warnings` are shown on the Stage (section 7).
+
 | What | Where |
 |---|---|
 | Character generator (Blender Python + NumPy) | `assets/avatars/` |
@@ -133,8 +136,9 @@ each model's vertex, triangle, material, image and animation counts.
 python3 assets/avatars/write_avatar_json.py
 ```
 
-Writes `personas/<id>/avatar.json` and the website's copy, `apps/web/src/lib/stage/personas.json`. With
-`--check` it only reports whether they are up to date.
+Writes `personas/<id>/avatar.json` for the four characters generated here, and the website's copy of every
+persona, `apps/web/src/lib/stage/personas.json`. The cast is read from the folders under `personas/`, not from
+a list in the script (section 4). With `--check` it only reports whether the files are up to date.
 
 ```bash
 /Applications/Blender.app/Contents/MacOS/Blender -b -t 4 --python assets/avatars/render_posters.py
@@ -147,8 +151,8 @@ renders; it is not part of `build_all.sh`.
 packages/visemes/.venv/bin/python -m pytest -q assets/avatars/tests -p no:cacheprovider
 ```
 
-Geometry tests, no Blender needed (17 tests). The virtualenv is the one described in
-[`packages/visemes/README.md`](../packages/visemes/README.md).
+Geometry tests and tests of the persona bundle, no Blender needed (20 tests). The virtualenv is the one
+described in [`packages/visemes/README.md`](../packages/visemes/README.md).
 
 ## 4. `avatar.json`
 
@@ -200,6 +204,26 @@ Weights are 0 to 1. The four presets:
 | Zayn, `bright` | 0.6 | 0.6 | 0.15 | 0.15 | 0.065 | 0.07 | 0.05 | 0.42 | 2.4–4.4 | 0.4 |
 | Nova, `smooth` | 0.65 | 0.25 | 0.45 | 0.45 | 0.035 | 0.06 | 0.08 | 0.28 | 2.8–5.2 | 0.3 |
 
+### Adding a persona
+
+Nothing in the Stage's code names the four built-in characters. A fifth one is data:
+
+1. a folder `personas/<id>/` with `persona.json` and `avatar.json`. The id is any lower-case slug the contract
+   accepts (`isPersonaId`), and both files must carry it;
+2. a model at the address `avatar.json` gives, with the shape keys and bones of section 3
+   (`python3 assets/avatars/check_glb.py` checks the files in `public/models/personas`);
+3. one run of `python3 assets/avatars/write_avatar_json.py`, which copies the folder into the website's bundle.
+   A persona the script does not generate keeps its own `avatar.json` untouched.
+
+The persona then appears in the cast at the place its `order` asks for, with the next digit key, and performances
+whose `persona_id` is its id are listed under it. `readPersonaBundle` in `lib/stage/personas.ts` checks every
+entry when the site is built and names the persona and the fault if a file is wrong.
+
+This was tried end to end on the development server with a temporary persona `guest-five` (a copy of one model
+under a new name, one copied sample; removed again afterwards): it showed as the fifth of the cast, the `5` key
+chose it, its model and colours loaded, and its sample played with lip-sync. Tests cover the same with a made-up
+fifth id, in the website (`personas.test.ts`, `manifest.test.ts`) and in the generator (`test_avatar_json.py`).
+
 ## 5. Mouth shapes from a vocal: `packages/visemes`
 
 ```python
@@ -249,7 +273,8 @@ compares the mouth against.
 
 `/stage` is reachable by its address. It is not in the navigation (section 10).
 
-- **One canvas, four characters.** All four models load when the page opens and stay in the scene; switching
+- **One canvas, the whole cast.** The cast is whatever the persona data holds (section 4): four characters today.
+  All their models load when the page opens and stay in the scene; switching
   shows one and hides the others, so a switch loads nothing. After loading, each model is drawn once into a
   16×16 off-screen target so its shaders are compiled before it is first shown.
 - **Lip-sync against the audio clock.** A plain `<audio>` element plays the clip. The mouth is a function of time:
@@ -267,10 +292,15 @@ compares the mouth against.
 - **Reduced motion.** With the system setting on, the head stays still, brows and eyes move at half strength, and
   nothing eases in or out. The mouth and blinks still work, since the mouth carries the meaning.
 - **Lighting** is generated in code (section 1); tone mapping is three.js's neutral curve.
-- **Keyboard.** `1`–`4` choose a persona, `Space` or `K` plays and pauses, `←` `→` seek two seconds. The cast is a
-  radio group (arrow keys, Home, End), the performance list and the seek bar are ordinary controls.
-- **Origin badge** on every performance: `mock`, `real` or `cache`, with the ElevenLabs attribution line shown
-  when a performance carries one.
+- **Keyboard.** A digit chooses a persona by its place in the cast (`1`–`4` today), `Space` or `K` plays and
+  pauses, `←` `→` seek two seconds. The cast is a radio group (arrow keys, Home, End), the performance list and
+  the seek bar are ordinary controls.
+- **Origin badge** on every performance: `live`, `cached`, `local` or `mock`, with one sentence saying what that
+  means. A `local` or `mock` performance is stated not to be a voice conversion, and the ElevenLabs credit line
+  is shown on everything ElevenLabs converted.
+- **Warnings.** When a performance carries `warnings` (contract 1.1: what the studio could not do as asked, such
+  as a fall-back to a local voice), they are listed under the origin note, as written. Without warnings nothing
+  is drawn. Checked in the browser with a temporary sample carrying two warnings.
 - Without WebGL, or if a model fails to load, the page says so and gives the avatar's description in words; the
   audio still plays.
 
@@ -341,9 +371,9 @@ Per sample (opens within tolerance / timed, vowels held from another; closes wit
 timeline. It includes the analyser's error and the blending. It does not include the delay between the browser's
 clock and the loudspeaker, or the display's own latency, which cannot be measured from inside a page.
 
-### In the browser
+### In the browser, development server
 
-Checked in Chromium (the desktop app's browser pane) against the development server, never a production build.
+Checked in Chromium (the desktop app's browser pane) against the development server.
 The pane was not on screen during the check, so the browser throttled animation frames to roughly 12 per second.
 That makes the frame-dependent figures below pessimistic, and makes frame rate itself unmeasurable here.
 
@@ -358,14 +388,52 @@ That makes the frame-dependent figures below pessimistic, and makes frame rate i
 | Speed Lab | Page compiles and runs with mock data; with `NEXT_PUBLIC_SINGER_MODEL_URL=/models/personas/zayn.glb` the card shows Zayn, and the mouth moves with a stretched song at 1.35× |
 | Console | No errors. One three.js deprecation warning (`THREE.Clock`), raised inside `@react-three/fiber` |
 
+### Production build
+
+`npm run build` in `apps/web` (Next.js 16.4.6, Turbopack), then `next start`, opened in the same Chromium pane.
+The build was made with `NEXT_PUBLIC_API_MOCK=1`, because no recognition API was running here, and with
+`NEXT_PUBLIC_SINGER_MODEL_URL=/models/personas/zayn.glb` so that the singer card is in it.
+
+| What | Result |
+|---|---|
+| Build | Succeeds in 5.2 s (18.0 s of processor time in user mode, 2.5 s in the system). All 13 routes are generated; `/stage` and `/speed-lab` are prerendered as static pages |
+| `/stage`, first load after the server started | Stage ready 5.1 s after navigation, with nothing cached and the server cold |
+| `/stage`, reloaded | Stage ready after 1.0 s at 1280 px and after 1.0 s at 375 px (models revalidated from the browser's cache) |
+| Models over the wire | `next start` sends `.glb` as `model/gltf-binary` with gzip: 1,883,750 + 1,319,771 + 1,297,169 + 1,326,910 = 5,827,600 bytes for the four, against 13,273,036 on disk. `cache-control: public, max-age=0` with an ETag, so every visit revalidates |
+| Script for the page | 25 files, 544,182 bytes over the wire, 1,865,146 bytes unpacked |
+| Poster thumbnails | Served through `/_next/image` at 96 px: 2,302 to 2,974 bytes each |
+| Sample audio | `audio/mpeg` with `accept-ranges: bytes`, so seeking works |
+| Playback | Mouth opens with the clip (openness 0.81), badge shows "Singing", `→` moved 4.41 s to 6.49 s, `K` pauses |
+| Idle | No frames drawn over 2 s |
+| Persona switch | React finishes the switch 1.2 to 4.5 ms after the key press (median 4.0 ms, 8 switches). The new character is drawn on the next animation frame; how long that takes could not be measured here (see below) |
+| 375 px wide | No horizontal overflow on `/stage`; the stage is 335 × 419 px; play and pause work |
+| `/speed-lab` | Works at 1280 px and at 375 px: the song is stretched, the singer card shows Zayn (only `zayn.glb` is fetched), the mouth moves during playback. Page ready with the stretched audio 0.8 s after navigation |
+| Console | No errors on either page. The same `THREE.Clock` deprecation warning |
+
+**Compared with the development server:** nothing behaved differently. The pages are faster to become ready
+(about 1 s against about 8 s with the development compiler), and the development indicator is gone.
+
+**What could not be measured on it.** During this check the pane was hidden and the browser delivered about
+2 animation frames per second. Anything that waits for a frame is therefore meaningless here: "key press to first
+frame" read 1.0 to 1.6 s, and the stage clock, which is only updated on a frame, lagged by up to a second. Those
+readings describe the hidden pane, not the page, and are not reported as results. The figures of the previous
+section, taken at about 12 frames per second, remain the best available.
+
+**Seen on the way, outside this phase's files:**
+
+- On `/speed-lab` at 375 px, the search field and the song list in the "Pick a song" card are 305 px wide inside
+  a 285 px box, so they run 20 px past the card's padding on the right. The page itself does not scroll sideways.
+- With mock data on, the site's fixed "MOCK DATA" pill sits over the end of the Stage's caption line at 375 px.
+  It is not shown on a build without mock data.
+
 ### Tests
 
 | Suite | Command | Result |
 |---|---|---|
-| Website (all of `apps/web`, Stage logic included) | `npx vitest run` | 161 tests in 20 files pass |
+| Website (all of `apps/web`, Stage logic and the contract's own test included) | `npx vitest run` | 180 tests in 22 files pass |
 | Type check, lint | `npx tsc --noEmit`, `npx eslint` | clean |
 | Analyser | `pytest -q packages/visemes` | 27 pass |
-| Generator geometry | `pytest -q assets/avatars/tests` | 17 pass |
+| Generator geometry and persona bundle | `pytest -q assets/avatars/tests` | 20 pass |
 | Models | `python3 assets/avatars/check_glb.py` | no problems |
 
 ## 9. Limits
@@ -375,9 +443,11 @@ That makes the frame-dependent figures below pessimistic, and makes frame rate i
 - **Safari on macOS and on iPhone.** There is no way to run them from here. This matters most for the audio
   clock: `currentTime` advances in steps, which is what `MediaClock` smooths, and how Safari steps it has not been
   observed. The smoothing has only been exercised in Chromium and in unit tests.
-- **A production build.** `next build` was not run: the machine was shared with a benchmark for most of the
-  phase, and afterwards a build could not be held to four cores. Everything was checked on the development server.
-- **Frame rate**, for the reason above.
+- **Frame rate, and switch time on the production build.** The browser pane was hidden during every check, and a
+  hidden page gets few animation frames (about 12 per second in the first check, about 2 in the second). The
+  switch time in section 8 is from the development server at 12 frames per second.
+- **The real site's configuration.** The production build was made with mock data, since no recognition API was
+  running here. The Stage does not use the API; the Speed Lab does.
 - **Reduced motion in a real browser.** The logic is unit-tested; the setting could not be switched on in the pane.
 - **Sound to the ear.** Timing was measured in media time only; nobody listened while watching.
 
@@ -420,15 +490,20 @@ That makes the frame-dependent figures below pessimistic, and makes frame rate i
    `onTapReady` and never calls it. Both can be deleted, along with `BufferPlayer`'s `onBeforePlay` if nothing
    else uses it. The comment above `SINGER_MODEL_URL` in `src/lib/site.ts` still gives `/models/singer.glb` as its
    example.
-5. **Run a production build** (`npm run build` in `apps/web`) and open `/stage` and `/speed-lab` from it. The
-   Stage is a client component loaded with `next/dynamic` inside a client wrapper, under a `Suspense` boundary,
-   which is what `cacheComponents` needs; that has only been exercised on the development server.
-6. **Serving the models.** Check that the host compresses `.glb` responses (sizes with and without are in
-   section 8) and consider a cache header for `/models/**` and `/stage/**` in `next.config.ts`. The file names
-   are not content-hashed, so not `immutable`.
-7. **Real performances.** The Stage reads a `PerformanceIndex` from `SAMPLES_INDEX_URL` in
-   `lib/stage/manifest.ts`; `loadIndex(indexUrl)` takes any other index of the same shape. Wiring the Studio's
-   output in is a matter of passing its index address. The pipeline's viseme stage is `visemes.analyse(...)`.
+5. **Production build: done here**, with mock data (section 8). `/stage` and `/speed-lab` are prerendered as
+   static pages and work from `next start`. Left for you: the same check on the real configuration, and two
+   layout points in files that are yours, both at 375 px: the "Pick a song" card of the Speed Lab runs 20 px past
+   its padding, and the "MOCK DATA" pill covers the end of the Stage's caption when mock data is on.
+6. **Serving the models.** `next start` gzips `.glb` (5.8 MB over the wire for the four) and sends
+   `cache-control: public, max-age=0`. Check what the host does with the same files, and consider a cache header
+   for `/models/**` and `/stage/**` in `next.config.ts`. The file names are not content-hashed, so not `immutable`.
+7. **Real performances and personas.** The Stage reads a `PerformanceIndex` from `SAMPLES_INDEX_URL` in
+   `lib/stage/manifest.ts`; `loadIndex(indexUrl)` takes any other index of the same shape, so wiring the Studio's
+   output in is a matter of passing its index address. A performance may be for any valid persona id; one whose
+   persona is not in the cast is loaded but not listed. The cast itself comes from the bundled copy of
+   `personas/` (section 4); if it should come from `GET /v1/personas` instead, `readPersonaBundle` takes any
+   object of the same shape. `warnings` on a performance are shown as they are. The pipeline's viseme stage is
+   `visemes.analyse(...)`.
 8. **Check on Safari and an iPhone**, by ear and eye: play a sample, watch the lips against the sound, switch
    personas during playback, lock and unlock the phone.
 9. **`?debug`.** With `?debug` in the address, `/stage` exposes its live numbers as `window.__anyspeedStage` for
@@ -438,8 +513,8 @@ That makes the frame-dependent figures below pessimistic, and makes frame rate i
 
 ## 11. Contract change requests
 
-None. The frozen contract, the roadmap, `packages/contracts`, `lib/stage/contract.ts` and the `persona.json`
-files were used as they are.
+None. The contract, the roadmap, `packages/contracts`, `lib/stage/contract.ts` and the `persona.json` files were
+used as they are, and contract 1.1 was merged in from `persona/shared-contracts` without a conflict.
 
 One observation, not a request: the contract's viseme ids write the last three vowels as `I`, `O`, `U`, where
 Meta's reference writes `ih`, `oh`, `ou` [11]. A model made elsewhere for the Oculus set may name its shape
