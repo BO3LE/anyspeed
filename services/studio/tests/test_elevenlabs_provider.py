@@ -198,7 +198,7 @@ def test_an_empty_account_is_not_called(settings, fake, vocal_path):
 # ---------------------------------------------------------------- failures
 
 @pytest.mark.parametrize("failure, kind", [
-    ("copyright", COPYRIGHT), ("quota", QUOTA), ("busy", QUOTA), ("server", NETWORK), ("plan", UNAVAILABLE),
+    ("copyright", COPYRIGHT), ("quota", QUOTA), ("busy", UNAVAILABLE), ("server", NETWORK), ("plan", UNAVAILABLE),
     ("validation", REJECTED), ("garbage", REJECTED),
 ])
 def test_each_failure_is_recognised_and_still_accounted_for(settings, fake, vocal_path, failure, kind):
@@ -274,8 +274,13 @@ def test_a_wrong_key_is_reported_and_costs_nothing(settings, fake, vocal_path):
     (403, '{"detail": {"status": "missing_permissions"}}', UNAVAILABLE),
     (404, '{"detail": {"status": "voice_not_found"}}', UNAVAILABLE),
     (422, '{"detail": [{"loc": ["body", "model_id"], "msg": "Field required", "type": "missing"}]}', REJECTED),
-    (429, '{"detail": {"status": "too_many_concurrent_requests"}}', QUOTA),
-    (429, '', QUOTA),
+    (429, '{"detail": {"status": "too_many_concurrent_requests"}}', UNAVAILABLE),      # busy is not "out of credits"
+    (429, '', UNAVAILABLE),
+    (402, '{"detail": {"type": "payment_required", "code": "insufficient_credits", "status": "insufficient_credits"}}', QUOTA),
+    (403, '{"detail": {"type": "authorization_error", "code": "insufficient_permissions"}}', UNAVAILABLE),
+    (400, '{"detail": {"code": "invalid_audio", "message": "The audio matches copyrighted material."}}', COPYRIGHT),
+    (403, '{"detail": {"message": "Unusual activity detected. Free Tier usage disabled."}}', UNAVAILABLE),
+    (302, '', REJECTED),
     (500, '<html>oops</html>', NETWORK),
     (503, '', NETWORK),
     (418, '', REJECTED),

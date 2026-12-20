@@ -28,6 +28,7 @@ import io
 import json
 import logging
 import math
+import re
 import threading
 import time
 import uuid
@@ -55,10 +56,21 @@ MAX_SEED = 4294967295
 REAL_ACCOUNT = "elevenlabs"
 SIMULATED_ACCOUNT = "simulated"
 
-# Identifiers ElevenLabs puts in an error body, by what they mean for the Studio.
-_COPYRIGHT_IDS = ("copyrighted_material_detected",)
-_QUOTA_IDS = ("quota_exceeded", "credit_limit", "insufficient_credits")
-_PLAN_IDS = ("paid_plan_required", "payment_required", "free_users_not_allowed")
+# Identifiers ElevenLabs puts in an error body, by what they mean for the Studio. The names come from
+# its public error reference (read on 20 December 2026): the current body is
+# {"detail": {"type", "code", "message", "status", "request_id", "param"}}, the older one
+# {"detail": {"status", "message"}}, and a 422 carries a list of {"loc", "msg", "type"}.
+# Names marked "not documented" were not on a page that could be read; they are matched in case they exist.
+_COPYRIGHT_IDS = ("copyrighted_material_detected",)                     # not documented; the 400 for copyrighted audio is
+_QUOTA_IDS = ("quota_exceeded", "insufficient_credits", "credit_limit")
+_PERMISSION_IDS = ("insufficient_permissions", "missing_permissions")   # the second is not documented
+_KEY_IDS = ("invalid_api_key", "missing_api_key", "unauthorized")
+_PLAN_IDS = ("feature_not_available", "subscription_required", "voice_access_denied", "model_access_denied",
+             "paid_plan_required", "payment_required", "free_users_not_allowed")       # the last three are not documented
+_ABUSE_IDS = ("detected_unusual_activity",)                             # not documented; the message is
+_BUSY_IDS = ("rate_limit_exceeded", "concurrent_limit_exceeded", "system_busy", "too_many_concurrent_requests")
+_MISSING_IDS = ("voice_not_found", "model_not_found")
+_SLUG = re.compile(r"^[a-z][a-z0-9_]{2,59}$")
 
 
 @dataclass(frozen=True)
@@ -129,29 +141,34 @@ class Subscription:
 
 
 def _error_ids(body: Any) -> list[str]:
-    """Every short identifier-like string in an error body, wherever it sits."""
-    found: list[str] = []
+    """Every short identifier-like string in an error body, wherever it sits: the specific ones
+    (``code``, ``status``, ``error``) first, the general ``type`` after them."""
+    specific: list[str] = []
+    general: list[str] = []
 
     def walk(value: Any) -> None:
         if isinstance(value, dict):
             for key, inner in value.items():
-                if key in ("status", "code", "type", "error") and isinstance(inner, str):
-                    found.append(inner.strip().lower())
+                if key in ("status", "code", "error") and isinstance(inner, str):
+                    specific.append(inner.strip().lower())
+                elif key == "type" and isinstance(inner, str):
+                    general.append(inner.strip().lower())
                 walk(inner)
         elif isinstance(value, list):
             for inner in value:
                 walk(inner)
 
     walk(body)
-    return found
+    return list(dict.fromkeys(specific + general))
 
 
 def classify_error(status_code: int, text: str) -> ProviderError:
     """Turn an error response into one of the Studio's failure kinds.
 
-    Only two things about error bodies are documented on pages this was written from: a 422 carries
-    ``{"detail": [{"loc", "msg", "type"}]}``, and a copyright match is a 400 with the status
-    ``copyrighted_material_detected``. So the body is searched rather than trusted to have one shape.
+    The body is searched rather than trusted to have one shape: ElevenLabs documents two error
+    formats and the copyright refusal without an identifier, and a gateway in front of it may answer
+    with something else entirely. The message names the HTTP status and, when the body carries one,
+    its identifier; it never repeats free text from the body.
     """
     try:
         body = json.loads(text) if text else None
@@ -163,21 +180,32 @@ def classify_error(status_code: int, text: str) -> ProviderError:
     def has(names: tuple[str, ...]) -> bool:
         return any(n in ids for n in names) or any(n in lowered for n in names)
 
-    if has(_COPYRIGHT_IDS):
-        return ProviderError(COPYRIGHT, "ElevenLabs refused the audio as copyrighted material")
+    named = next((i for i in ids if _SLUG.match(i) and i not in ("error", "missing", "value_error")), None)
+    what = f"HTTP {status_code}, {named}" if named else f"HTTP {status_code}"
+
+    if has(_COPYRIGHT_IDS) or (status_code == 400 and "copyright" in lowered):
+        return ProviderError(COPYRIGHT, f"ElevenLabs refused the audio as copyrighted material ({what})")
+    if has(_ABUSE_IDS) or "unusual activity" in lowered:
+        return ProviderError(UNAVAILABLE, f"ElevenLabs has disabled free-tier use for this account or network: unusual activity ({what})")
     if has(_QUOTA_IDS):
-        return ProviderError(QUOTA, f"ElevenLabs refused the call: the quota is used up (HTTP {status_code})")
+        return ProviderError(QUOTA, f"ElevenLabs refused the call: the account's credits are used up ({what})")
+    if has(_PERMISSION_IDS):
+        return ProviderError(UNAVAILABLE, f"the API key lacks a permission this call needs ({what}); see ELEVENLABS_SETUP.md")
+    if status_code == 429 or has(_BUSY_IDS):
+        return ProviderError(UNAVAILABLE, f"ElevenLabs is busy or limiting requests ({what}); the call was not repeated")
     if status_code == 402 or has(_PLAN_IDS):
-        return ProviderError(UNAVAILABLE, f"ElevenLabs refused the call: it is not available on this plan (HTTP {status_code})")
-    if status_code == 429:
-        return ProviderError(QUOTA, "ElevenLabs is rate-limiting or busy (HTTP 429)")
-    if status_code in (401, 403):
-        return ProviderError(UNAVAILABLE, f"ElevenLabs did not accept the key or its permissions (HTTP {status_code})")
-    if status_code == 404:
-        return ProviderError(UNAVAILABLE, "ElevenLabs does not know this voice or endpoint (HTTP 404)")
+        return ProviderError(UNAVAILABLE, f"ElevenLabs refused the call: it is not available to this account or plan ({what})")
+    if status_code == 401 or has(_KEY_IDS):
+        return ProviderError(UNAVAILABLE, f"ElevenLabs did not accept the API key ({what})")
+    if status_code == 403:
+        return ProviderError(UNAVAILABLE, f"ElevenLabs refused the call for this key or account ({what})")
+    if status_code == 404 or has(_MISSING_IDS):
+        return ProviderError(UNAVAILABLE, f"ElevenLabs does not know this voice, model or endpoint ({what})")
     if status_code >= 500:
-        return ProviderError(NETWORK, f"ElevenLabs had a server error (HTTP {status_code})")
-    return ProviderError(REJECTED, f"ElevenLabs rejected the request (HTTP {status_code}, {', '.join(ids) or 'no identifier'})")
+        return ProviderError(NETWORK, f"ElevenLabs had a server error ({what})")
+    if 300 <= status_code < 400:
+        return ProviderError(REJECTED, f"ElevenLabs answered with a redirect, which is not followed ({what})")
+    return ProviderError(REJECTED, f"ElevenLabs rejected the request ({what})")
 
 
 class ElevenLabsClient:
@@ -246,6 +274,9 @@ class ElevenLabsClient:
             raise classify_error(response.status_code, response.text)
         if not response.content:
             raise ProviderError(REJECTED, "ElevenLabs answered 200 with no audio")
+        kind = response.headers.get("content-type", "").split(";")[0].strip().lower()
+        if kind in ("application/json", "text/html", "text/plain"):
+            raise ProviderError(REJECTED, f"ElevenLabs answered 200 with {kind} instead of audio")
         return response.content
 
 
@@ -409,6 +440,7 @@ class ElevenLabsProvider:
                 try:
                     after = self._client.subscription()
                     self._last_subscription = after
+                    self._billing_refusal = after.billing_refusal()   # a tier that changed during the call stops the next one
                 except (ProviderError, LiveDisabled):
                     after = None
             finally:

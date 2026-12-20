@@ -181,7 +181,7 @@ def test_the_ledger_equals_the_accounts_balance_change_exactly(settings, fake, v
 
 @pytest.mark.parametrize("failure, code", [
     ("quota", "budget_exceeded"), ("copyright", "copyrighted_material"), ("server", "provider_unavailable"),
-    ("busy", "budget_exceeded"), ("plan", "provider_unavailable"), ("garbage", "provider_unavailable"),
+    ("busy", "provider_unavailable"), ("plan", "provider_unavailable"), ("garbage", "provider_unavailable"),
 ])
 def test_a_provider_failure_falls_through_to_the_local_provider(settings, fake, vocal_path, failure, code):
     fake.fail = failure
