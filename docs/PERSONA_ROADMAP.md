@@ -55,7 +55,7 @@ Fixed constraints:
 | Free plan may call the API; no plan gate is documented for v2 | documented, gate unverified | [help centre](https://elevenlabs.io/docs/help-center/technical/how-much-does-it-cost-to-use-the-api) |
 | Input must be a clean vocal without accompaniment; up to 5 min, under 50 MB | documented | capability page |
 | Falsetto and some dynamics are not fully captured; "generate a few takes" | documented | capability page |
-| Singing uploads are checked for copyrighted music; a match returns 400 `copyrighted_material_detected` | documented | capability page |
+| Uploads are checked for copyrighted music; a match returns 400 with the status `copyrighted_material_detected` | documented (re-read 20 Dec 2026) | capability page |
 | The output keeps the input's language; accent controls do nothing in singing mode | documented | capability page |
 | Arabic singing quality | **unverified** | not documented anywhere |
 | Free plan: 10,000 credits a month, no rollover | documented | [pricing](https://elevenlabs.io/pricing) |
@@ -64,7 +64,8 @@ Fixed constraints:
 | Free output is limited to `mp3_44100_128` | documented | API reference |
 | `seed` is best effort; determinism is not guaranteed | documented | API reference |
 | Free concurrency: 2 requests | documented (table has no Voice Changer column) | [429 help page](https://elevenlabs.io/docs/help-center/technical/api-error-code-429) |
-| A Free account with no card cannot be billed; pay-as-you-go is prepaid and auto top-up is off unless switched on | documented | [pay as you go](https://elevenlabs.io/docs/overview/administration/pay-as-you-go) |
+| Pay-as-you-go is prepaid, with no postpaid billing or debt; a payment method has to be added before a first top-up; Auto Top Up is a switch the account holder turns on | documented (re-read 20 Dec 2026) | [pay as you go](https://elevenlabs.io/docs/overview/administration/pay-as-you-go) |
+| A Free account with no card on file therefore has no way to be charged | **inferred** from the row above; the page does not say so outright, and does not say Auto Top Up is off by default | — |
 | `GET /v1/user/subscription` returns `character_count`, `character_limit`, `next_character_count_reset_unix` | documented | [API reference](https://elevenlabs.io/docs/api-reference/user/subscription/get) |
 | API keys can be restricted to chosen features and given a credit limit | documented; availability on Free unverified | [API keys](https://elevenlabs.io/docs/overview/administration/workspaces/api-keys) |
 | Voice Library voices cannot be used through the API on Free (402 `paid_plan_required`) | documented | [voices](https://elevenlabs.io/docs/overview/capabilities/voices) |

@@ -39,7 +39,7 @@ branch `persona/shared-contracts` into its own branch; nothing in 1.1 forces it 
 | 3 Studio | live conversion, voice design, the listening test, the maqam-order test | an ElevenLabs account, a key and an approval per credit-spending action, all from the team | mock provider and local DSP; the live provider is written but stays off |
 | 3 Studio | the maqam stage | Phase 5 (`maqam.retune`) | a stand-in behind the same signature (returns the vocal unchanged, with a warning) |
 | 3 Studio | the viseme stage | Phase 4 (`visemes.analyse`) | a stand-in behind the same signature (open/close from loudness) |
-| 3 Studio | vocal separation | PyTorch and Demucs: a download of about 3 GB and heavy computing | a pass-through separator that treats the input as a clean vocal |
+| 3 Studio | vocal separation | PyTorch and Demucs: a download of about 0.9 GB (measured in Phase 3: an 810 MB environment and 86 MB of weights) and heavy computing | a pass-through separator that treats the input as a clean vocal |
 | 4 Avatars | performances to play | Phase 3 (`performance.json`) | sample performances it makes itself, labelled `mock` |
 | 4 Avatars | the expression cues | pitch, loudness and note starts | its own analyser (`packages/visemes`) |
 | 5 Maqam | vocals to retune | Phase 3's converted vocals; the team's Arabic recordings | synthesised test vocals whose notes are known |
