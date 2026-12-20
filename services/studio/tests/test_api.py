@@ -18,6 +18,7 @@ from studio.app import create_app
 from studio.providers import build_providers
 
 from .conftest import REPO_TRACKS, as_real, live
+from .fake_elevenlabs import FAKE_KEY, error_body
 from .serving import Served
 
 SAMPLE = {"kind": "sample"}
@@ -133,6 +134,19 @@ def test_credits_from_the_account_when_live_is_on(settings, fake):
         assert job["performance"]["origin"] == "live"
         assert client.app.state.ledger.month_spent("elevenlabs") == 46
         assert client.get("/v1/credits").json()["ledger"]["month_spent"] == 46
+
+
+def test_an_account_read_that_fails_says_why_in_the_console_only(settings, fake, caplog):
+    text = "zz-text-from-the-provider-zz"
+    fake.subscription_response = (403, error_body("insufficient_permissions", f"The key may not do this. {text}", type_="authorization_error"))
+    with caplog.at_level("WARNING", logger="studio.app"), serve(live(settings, fake), as_real) as client:
+        credits = client.get("/v1/credits")
+    body = credits.json()
+    assert (body["source"], body["tier"], body["limit"], body["remaining"]) == ("ledger", None, None, None)      # the contract's shape, no error
+    said = [record.getMessage() for record in caplog.records if record.name == "studio.app" and "could not be read" in record.getMessage()]
+    assert len(said) == 1 and "permission" in said[0] and "HTTP 403, insufficient_permissions" in said[0], said
+    for line in said + [credits.text]:
+        assert FAKE_KEY not in line and text not in line
 
 
 def test_a_paid_account_switches_live_off(settings, fake):

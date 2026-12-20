@@ -254,8 +254,10 @@ def main(argv: list[str] | None = None) -> int:
     try:
         return args.run(args)
     except Exception as exc:                                # noqa: BLE001 - the Studio needs one clear line, not a traceback
+        # The full text goes to stderr, which the Studio logs. The answer names only the kind of error: it can end
+        # up in a performance's warnings, and an exception's own text may hold a path of this machine.
         print(f"{type(exc).__name__}: {exc}", file=sys.stderr)
-        return _say({"ok": False, "error": f"{type(exc).__name__}: {str(exc)[:300]}"})
+        return _say({"ok": False, "error": f"the separation failed unexpectedly ({type(exc).__name__})"})
 
 
 if __name__ == "__main__":

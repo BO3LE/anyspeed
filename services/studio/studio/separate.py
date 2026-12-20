@@ -220,7 +220,8 @@ class DemucsSeparator:
                 break
         if done.returncode != 0 or answer is None or answer.get("ok") is not True:
             detail = (answer or {}).get("error") if isinstance(answer, dict) else None
-            log.warning("separation worker failed (exit %s): %s", done.returncode, (detail or done.stderr.strip()[-400:] or "no output"))
+            log.warning("separation worker failed (exit %s): %s | %s", done.returncode, detail or "no answer",
+                        done.stderr.strip()[-400:] or "no error output")       # the console gets the detail; the warning does not
             raise SeparationError(str(detail) if detail else f"the separation worker failed (exit {done.returncode})")
         return answer
 

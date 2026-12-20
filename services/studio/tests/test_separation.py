@@ -316,6 +316,15 @@ def test_the_worker_cannot_open_a_connection_while_separating():
     assert done.returncode == 0 and done.stdout.strip() == "refused", done.stderr
 
 
+def test_an_unexpected_failure_in_the_worker_is_named_not_quoted(tmp_path):
+    """What the worker answers can end up in a performance's warnings, so it never repeats an exception's own text
+    (which may hold a path of this machine). Here PyTorch is missing: this is the Studio's Python, not the separation one."""
+    done = subprocess.run([sys.executable, str(WORKER), "info", "--models-dir", str(tmp_path)], capture_output=True, text=True, timeout=30)
+    answer = json.loads(done.stdout.strip().splitlines()[-1])
+    assert done.returncode == 1 and answer == {"ok": False, "error": "the separation failed unexpectedly (ModuleNotFoundError)"}
+    assert "No module named 'torch'" in done.stderr                         # the detail is on stderr, which the Studio logs
+
+
 def test_the_worker_takes_only_a_plain_model_name(tmp_path):
     done = subprocess.run([sys.executable, str(WORKER), "separate", "--input", "x.wav", "--output-dir", str(tmp_path / "out"),
                            "--models-dir", str(tmp_path), "--model", "../../etc"], capture_output=True, text=True, timeout=30)

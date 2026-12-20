@@ -247,7 +247,10 @@ def create_app(settings: Settings | None = None, *, provider_factory: ProviderFa
         if eleven.can_read_account():
             try:
                 subscription = eleven.subscription(max_age_s=15.0)       # a read of the balance: costs no credits
-            except (ProviderError, LiveDisabled):
+            except (ProviderError, LiveDisabled) as exc:
+                # The answer keeps the contract's shape (source "ledger"); the reason goes to the console.
+                # These messages name the HTTP status and identifier only: never the key, never the provider's text.
+                log.warning("the ElevenLabs account could not be read: %s", exc)
                 subscription = None
             if subscription is not None:
                 reset = subscription.next_reset_unix
