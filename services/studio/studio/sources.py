@@ -21,6 +21,7 @@ from anyspeed_contracts import MAX_PREVIEW_SECONDS, Source
 from . import audio, licenses
 from .config import Settings
 from .errors import StudioError
+from .singing import read_table
 
 MIN_EXCERPT_SECONDS = 0.5
 _ID = re.compile(r"^[0-9a-f]{32}$")
@@ -77,11 +78,14 @@ def synthesize_sample(sample_id: str = DEFAULT_SAMPLE) -> np.ndarray:
 class Library:
     """The recognition API's track list, read-only: titles, artists and licences."""
 
-    def __init__(self, tracks_json: Path, audio_dir: Path, extra_allowed: tuple[str, ...] = ()):
+    def __init__(self, tracks_json: Path, audio_dir: Path, extra_allowed: tuple[str, ...] = (), singing: dict[str, dict] | None = None):
+        # Where the singing is in each preview, measured once by ``python -m studio.singing``.
+        self._singing = read_table() if singing is None else singing
         self._tracks_json = Path(tracks_json)
         self._audio_dir = Path(audio_dir)
         self._extra_allowed = extra_allowed
         self._tracks: dict[str, dict] | None = None
+        self._durations: dict[tuple[str, int, int], float] = {}        # (file name, size, mtime) -> seconds, read once
 
     def _load(self) -> dict[str, dict]:
         if self._tracks is None:
@@ -115,6 +119,66 @@ class Library:
         if not path.is_file():
             raise StudioError("not_found", f"The audio of track {row['id']} is not on this machine "
                                            "(set STUDIO_LIBRARY_AUDIO_DIR to the folder with the library previews).")
+        return path
+
+    # --- contract 1.2: the tracks a persona may sing, for the Stage page to list and preview ---
+
+    def _eligible(self, row: dict) -> Path | None:
+        """The track's audio file when a persona may sing it and the file is on this machine, else None."""
+        licence = row.get("license") or {}
+        verdict, _ = licenses.classify(licence.get("name"), licence.get("url"), extra_allowed=self._extra_allowed)
+        if verdict != licenses.ALLOWS:
+            return None
+        try:
+            return self.audio_path(row)
+        except StudioError:
+            return None
+
+    def _duration(self, row: dict, path: Path) -> float:
+        """The length of the file itself, read from its header once; the track list's own figure if that fails."""
+        try:
+            stat = path.stat()
+            key = (path.name, stat.st_size, stat.st_mtime_ns)
+            if key not in self._durations:
+                self._durations[key] = round(audio.duration_of(path), 3)
+            return self._durations[key]
+        except Exception:                                      # noqa: BLE001 - an unreadable header must not hide the track
+            listed = row.get("duration_s")
+            return float(listed) if isinstance(listed, (int, float)) and not isinstance(listed, bool) and listed > 0 else 0.0
+
+    def listing(self) -> tuple[list[dict], int]:
+        """(``StudioTrack`` rows sorted by title, how many tracks the library knows).
+
+        A row is listed only when its licence allows a changed version (the same check a request
+        goes through) and its audio is in the library audio folder.
+        """
+        rows = self._load()
+        tracks: list[dict] = []
+        for track_id, row in rows.items():
+            path = self._eligible(row)
+            if path is None:
+                continue
+            licence = row.get("license") or {}
+            tracks.append({
+                "id": track_id, "title": str(row.get("title") or track_id), "artist": row.get("artist") or None,
+                "genre": row.get("genre") or None, "license": str(licence.get("name") or licence.get("url")),
+                "license_url": licence.get("url") or None, "duration_s": self._duration(row, path),
+                "audio_url": f"/v1/tracks/{track_id}/audio",
+                "singing": self._singing.get(track_id),
+            })
+        tracks.sort(key=lambda t: (t["title"].casefold(), (t["artist"] or "").casefold(), t["id"]))
+        return tracks, len(rows)
+
+    def preview_path(self, track_id: str) -> Path:
+        """The audio file of a listed track. The id is looked up in the track list and never becomes part of a path.
+
+        Unknown, not allowed to be changed, or not on this machine: all three are ``not_found``, so
+        this address serves exactly what ``listing`` offers and nothing else.
+        """
+        row = self._load().get(track_id) if isinstance(track_id, str) else None
+        path = self._eligible(row) if row is not None else None
+        if path is None:
+            raise StudioError("not_found", "There is no such track to preview.")
         return path
 
 

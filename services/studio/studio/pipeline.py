@@ -223,11 +223,20 @@ def run_performance(studio: Studio, request: PerformanceRequest, performance_id:
         visemes, expression = studio.visemes.impl.analyse(final_vocal, audio.SR, pitch=pitch)
 
         if settings.output_format == "mp3":
-            audio_name, audio_mime = "audio.mp3", "audio/mpeg"
-            audio.write_mp3(work / audio_name, mixed)
+            audio_name, audio_mime, original_name, write_audio = "audio.mp3", "audio/mpeg", "original.mp3", audio.write_mp3
         else:
-            audio_name, audio_mime = "audio.wav", "audio/wav"
-            audio.write_wav(work / audio_name, mixed)
+            audio_name, audio_mime, original_name, write_audio = "audio.wav", "audio/wav", "original.wav", audio.write_wav
+        write_audio(work / audio_name, mixed)
+        # Contract 1.2: the excerpt as it was before anything touched it (the whole mix, same start and
+        # length), so the page can play the original against the performance.
+        original_url: str | None = original_name
+        try:
+            write_audio(work / original_name, audio.fit_length(excerpt.samples, len(mixed)))
+        except Exception as exc:                                   # noqa: BLE001 - the comparison is an extra; the performance stands
+            log.warning("the original excerpt could not be written: %s", type(exc).__name__)
+            (work / original_name).unlink(missing_ok=True)
+            original_url = None
+            warnings.append("The original excerpt could not be saved, so there is nothing to compare this performance with.")
         _write_json(work / "visemes.json", visemes.to_dict())
         _write_json(work / "expression.json", expression.to_dict())
         _write_json(work / "pitch.json", pitch.to_dict())
@@ -239,7 +248,7 @@ def run_performance(studio: Studio, request: PerformanceRequest, performance_id:
             credits_estimated=conversion.credits_estimated, credits_charged=conversion.credits_charged,
             attribution=ELEVENLABS_ATTRIBUTION if conversion.provider == "elevenlabs" else None,
             created_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            warnings=tuple(dict.fromkeys(w.strip() for w in warnings if w and w.strip())))
+            warnings=tuple(dict.fromkeys(w.strip() for w in warnings if w and w.strip())), original_url=original_url)
         (work / "performance.json").write_text(json.dumps(performance.to_dict(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         folder = settings.performances_dir / performance_id

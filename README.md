@@ -58,7 +58,7 @@ deployed, and needs no key to run: without one it uses its local voice.
 cd services/studio
 python3.11 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt -e ../../packages/contracts -e ../../packages/maqam -e ../../packages/visemes
-.venv/bin/python -m pytest -q          # 290 tests (3 skipped), no network
+.venv/bin/python -m pytest -q          # 306 tests (3 skipped), no network
 .venv/bin/python -m studio             # http://127.0.0.1:8100
 
 # optional: real vocal separation (a second environment, 810 MB, and 86 MB of weights)
@@ -66,7 +66,14 @@ python3.11 -m venv .venv-separation
 .venv-separation/bin/pip install -r requirements-separation.txt
 .venv-separation/bin/python separation/worker.py fetch --models-dir models
 
-# the website with the Studio panel on the Stage (laptop only)
+# the whole demo in one command: Studio, recognition API and website (Ctrl+C stops all three)
+scripts/stage-demo.sh                  # then open http://localhost:3000/stage; nothing can be spent
+scripts/stage-demo.sh --live           # ElevenLabs on for this run; each request still asks first
+
+# a read-only look at the ElevenLabs account behind the key (plan, balance, voices; no credits)
+cd services/studio && .venv/bin/python -m studio.account
+
+# or by hand: the website with the Studio panel on the Stage (laptop only)
 cd apps/web && NEXT_PUBLIC_STUDIO_URL=http://127.0.0.1:8100 npm run dev
 
 # a demo pack for the public site, from performances the Studio has made

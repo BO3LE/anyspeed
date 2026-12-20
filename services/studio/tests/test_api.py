@@ -461,3 +461,100 @@ def test_every_error_code_of_the_contract_has_a_status():
     assert all(400 <= HTTP_STATUS[code] <= 599 for code in STUDIO_ERROR_CODES)
     with pytest.raises(ValueError):
         StudioError("made_up_code", "x")
+
+
+# ---------------------------------------------------------------- contract 1.2: the library on the Stage
+
+TRACK_KEYS = {"id", "title", "artist", "genre", "license", "license_url", "duration_s", "audio_url", "singing"}
+
+
+def library_rows() -> tuple[list[dict], list[dict]]:
+    """(every row of the real track list, the rows whose licence allows a changed version)."""
+    from studio import licenses
+    rows = json.loads(REPO_TRACKS.read_text(encoding="utf-8"))
+    allowed = [r for r in rows if licenses.classify(r["license"]["name"], r["license"]["url"])[0] == licenses.ALLOWS]
+    return rows, allowed
+
+
+def test_tracks_lists_only_what_a_persona_may_sing_and_what_is_on_this_machine(settings, sample):
+    rows, allowed = library_rows()
+    by_id = {r["id"]: r for r in rows}
+    ids = tracks_by_licence()
+    here = allowed[:3]
+    settings.library_audio_dir.mkdir(parents=True)
+    with serve(settings) as client:
+        assert client.get("/v1/tracks").json() == {"tracks": [], "eligible": 0, "total": 500}       # allowed, but no audio here yet
+        for row in (*here, by_id[ids["nd"]], by_id[ids["unverified"]]):                             # stand-in files: the test tone
+            audio.write_mp3(settings.library_audio_dir / row["audio_file"], sample[: 4 * audio.SR])
+        body = client.get("/v1/tracks").json()
+        assert set(body) == {"tracks", "eligible", "total"} and (body["eligible"], body["total"]) == (3, 500)
+        tracks = body["tracks"]
+        assert {t["id"] for t in tracks} == {r["id"] for r in here}                                 # the ND and the unverified one are not offered
+        assert [t["title"].casefold() for t in tracks] == sorted(t["title"].casefold() for t in tracks)
+        for track in tracks:
+            row = by_id[track["id"]]
+            assert set(track) == TRACK_KEYS
+            assert (track["title"], track["artist"], track["genre"]) == (row["title"], row["artist"], row["genre"])
+            assert (track["license"], track["license_url"]) == (row["license"]["name"], row["license"]["url"])
+            assert track["audio_url"] == f"/v1/tracks/{track['id']}/audio" and abs(track["duration_s"] - 4.0) < 0.1
+        assert client.get("/v1/tracks").json() == body                                              # asked again: the same answer
+
+
+def test_a_listed_track_can_be_previewed_and_nothing_else_can(settings, sample):
+    rows, allowed = library_rows()
+    by_id = {r["id"]: r for r in rows}
+    ids = tracks_by_licence()
+    here, absent = allowed[0], allowed[1]
+    settings.library_audio_dir.mkdir(parents=True)
+    for row in (here, by_id[ids["nd"]], by_id[ids["unverified"]]):
+        audio.write_mp3(settings.library_audio_dir / row["audio_file"], sample[: 4 * audio.SR])
+    (settings.library_audio_dir.parent / "ledger.sqlite3").write_bytes(b"not a track")
+    on_disk = (settings.library_audio_dir / here["audio_file"]).read_bytes()
+    with serve(settings) as client:
+        [track] = client.get("/v1/tracks").json()["tracks"]
+        whole = client.get(track["audio_url"], headers={"origin": "http://localhost:3000"})         # the local web app may fetch it
+        assert whole.status_code == 200 and whole.headers["content-type"] == "audio/mpeg" and whole.content == on_disk
+        assert whole.headers["access-control-allow-origin"] == "http://localhost:3000"
+        part = client.get(track["audio_url"], headers={"range": "bytes=100-299"})                   # a player seeks with ranges
+        assert part.status_code == 206 and part.content == on_disk[100:300]
+        assert part.headers["content-range"] == f"bytes 100-299/{len(on_disk)}"
+        for refused in (ids["nd"], ids["unverified"], absent["id"], "no-such-track", "..%2Fledger.sqlite3", "%2E%2E", here["audio_file"]):
+            assert error_of(client.get(f"/v1/tracks/{refused}/audio")) == (404, "not_found"), refused
+        assert error_of(client.get(track["audio_url"], headers={"origin": "https://example.com"})) == (403, "bad_request")
+
+
+def test_a_licence_the_team_has_cleared_joins_the_list(settings, sample):
+    rows, _ = library_rows()
+    unverified = next(r for r in rows if r["id"] == tracks_by_licence()["unverified"])
+    settings.library_audio_dir.mkdir(parents=True)
+    audio.write_mp3(settings.library_audio_dir / unverified["audio_file"], sample[: 2 * audio.SR])
+    with serve(settings) as client:
+        assert client.get("/v1/tracks").json()["eligible"] == 0
+    cleared = dataclasses.replace(settings, extra_allowed_licenses=(unverified["license"]["url"],))
+    with serve(cleared) as client:                                                                  # the same rule a request goes through
+        assert [t["id"] for t in client.get("/v1/tracks").json()["tracks"]] == [unverified["id"]]
+        assert client.get(f"/v1/tracks/{unverified['id']}/audio").status_code == 200
+
+
+def test_a_performance_serves_the_original_excerpt_it_was_made_from(settings, sample):
+    _, allowed = library_rows()
+    row = allowed[0]
+    settings.library_audio_dir.mkdir(parents=True)
+    audio.write_mp3(settings.library_audio_dir / row["audio_file"], sample[: 6 * audio.SR])
+    with serve(settings) as client:
+        job = make(client, provider="mock", source={"kind": "library", "track_id": row["id"]}, start_s=1.0, duration_s=3.0)
+        performance = Performance.from_dict(job["performance"])
+        assert performance.original_url == "original.wav" and job["performance"]["original_url"] == "original.wav"
+        response = client.get(f"/v1/performances/{job['id']}/files/original.wav")
+        assert response.status_code == 200 and response.headers["content-type"] == "audio/wav"
+        heard, rate = sf.read(io.BytesIO(response.content), dtype="float32")
+        cut = audio.excerpt(audio.load_vocal(settings.library_audio_dir / row["audio_file"]), 1.0, 3.0)
+        assert rate == audio.SR and len(heard) == len(cut) == 3 * audio.SR and float(abs(heard - cut).max()) < 2 / 32768
+        assert error_of(client.get(f"/v1/performances/{job['id']}/files/original.mp3")) == (404, "not_found")     # only what was written
+        tone = make(client, provider="mock")                                                       # every kind of source has one
+        assert tone["performance"]["original_url"] == "original.wav"
+    with serve(dataclasses.replace(settings, output_format="mp3")) as client:
+        job = make(client, provider="mock")
+        assert job["performance"]["original_url"] == "original.mp3"
+        response = client.get(f"/v1/performances/{job['id']}/files/original.mp3")
+        assert response.status_code == 200 and response.headers["content-type"] == "audio/mpeg"

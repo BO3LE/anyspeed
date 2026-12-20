@@ -42,6 +42,17 @@ export function groupBySource<T extends Performance>(performances: readonly T[])
   return [...groups.values()];
 }
 
+/**
+ * Another persona's version of the same excerpt: `exact` in the same maqam, `any` in whichever maqam
+ * exists (the same one first). Both null when that persona has never sung this excerpt.
+ */
+export function sameExcerptIn<T extends Performance>(mine: readonly T[], reference: Pick<Performance, "source" | "maqam_id">): { exact: T | null; any: T | null } {
+  const key = sourceKey(reference);
+  const versions = mine.filter((performance) => sourceKey(performance) === key);
+  const exact = versions.find((performance) => performance.maqam_id === reference.maqam_id) ?? null;
+  return { exact, any: exact ?? versions[0] ?? null };
+}
+
 export function maqamName(id: MaqamId | null): string {
   return id === null ? "As sung" : id.charAt(0).toUpperCase() + id.slice(1);
 }

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { MaqamId, Origin, Performance } from "./contract";
-import { groupBySource, maqamName, retuningNote, sourceKey, variantLabel } from "./variants";
+import { groupBySource, maqamName, retuningNote, sameExcerptIn, sourceKey, variantLabel } from "./variants";
 
 let counter = 0;
 const make = (title: string, maqam: MaqamId | null, over: { origin?: Origin; track_id?: string | null; start_s?: number; kind?: "library" | "sample" | "recording"; artist?: string | null } = {}): Performance => ({
@@ -72,5 +72,20 @@ describe("what a retuned version is", () => {
   it("says nothing for a version as sung, or for a synthesiser sample written on the maqam's degrees", () => {
     expect(retuningNote({ maqam_id: null, provider: "elevenlabs" })).toBeNull();
     expect(retuningNote({ maqam_id: "hijaz", provider: "mock" })).toBeNull();
+  });
+});
+
+describe("another persona's version of the same excerpt", () => {
+  it("prefers the same maqam, then any version of the excerpt", () => {
+    const hijaz = make("A", "hijaz");
+    const sung = make("A", null);
+    const other = make("B", "hijaz");
+    expect(sameExcerptIn([other, sung, hijaz], make("A", "hijaz"))).toEqual({ exact: hijaz, any: hijaz });
+    expect(sameExcerptIn([other, sung], make("A", "hijaz"))).toEqual({ exact: null, any: sung });
+  });
+  it("finds nothing when the excerpt was never made, or was cut somewhere else", () => {
+    expect(sameExcerptIn([make("B", null)], make("A", null))).toEqual({ exact: null, any: null });
+    expect(sameExcerptIn([make("A", null, { start_s: 5 })], make("A", null, { start_s: 20 }))).toEqual({ exact: null, any: null });
+    expect(sameExcerptIn([], make("A", null))).toEqual({ exact: null, any: null });
   });
 });

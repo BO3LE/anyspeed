@@ -47,7 +47,10 @@ FILES = {
     "pitch.json": "application/json",
     "audio.wav": "audio/wav",
     "audio.mp3": "audio/mpeg",
+    "original.wav": "audio/wav",              # contract 1.2: the unchanged excerpt, for comparison
+    "original.mp3": "audio/mpeg",
 }
+TRACK_AUDIO_TYPES = {".mp3": "audio/mpeg", ".wav": "audio/wav", ".flac": "audio/flac", ".ogg": "audio/ogg"}
 ProviderFactory = Callable[[Settings, PersonaStore, Ledger], dict]
 
 
@@ -262,6 +265,19 @@ def create_app(settings: Settings | None = None, *, provider_factory: ProviderFa
                     "resets_at": datetime.fromtimestamp(reset, tz=timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ") if reset else None,
                 })
         return body
+
+    # ------------------------------------------------------------ the library (contract 1.2)
+
+    @app.get("/v1/tracks")
+    def list_tracks():
+        # Only what a persona may sing and what is on this machine. The page filters; there are no parameters.
+        tracks, total = studio.sources.library.listing()
+        return {"tracks": tracks, "eligible": len(tracks), "total": total}
+
+    @app.get("/v1/tracks/{track_id}/audio")
+    def track_audio(track_id: str):
+        path = studio.sources.library.preview_path(track_id)      # not_found unless the track is in the list above
+        return FileResponse(path, media_type=TRACK_AUDIO_TYPES.get(path.suffix.lower(), "audio/mpeg"))
 
     # ------------------------------------------------------------ estimate
 

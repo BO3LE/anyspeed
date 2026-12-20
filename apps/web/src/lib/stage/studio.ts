@@ -12,6 +12,7 @@ import {
 } from "./contract";
 import type {
   MaqamSpec,
+  Performance,
   Persona,
   ProviderName,
   StudioCredits,
@@ -21,6 +22,9 @@ import type {
   StudioHealth,
   StudioJob,
   StudioPerformanceRequest,
+  StudioTrack,
+  StudioTrackList,
+  TrackSinging,
 } from "./contract";
 import { parsePerformance, type StagePerformance } from "./manifest";
 
@@ -111,6 +115,94 @@ export interface StudioClient {
   job(id: string): Promise<StudioJob>;
   /** Where a finished performance's manifest lives; its audio and tracks are next to it. */
   manifestUrl(id: string): string;
+  /**
+   * The library songs the Studio may change (contract 1.2). Null when the Studio is older and has no such
+   * list: the page then searches the public library instead and does without the original's preview.
+   */
+  tracks(): Promise<StudioTrackList | null>;
+}
+
+function isText(value: unknown): value is string {
+  return typeof value === "string" && value !== "";
+}
+
+/** The answer of `GET /v1/tracks` with anything malformed left out, or null when it is not a track list at all. */
+export function parseTrackList(value: unknown): StudioTrackList | null {
+  const list = (value as { tracks?: unknown } | null)?.tracks;
+  if (!Array.isArray(list)) return null;
+  const tracks: StudioTrack[] = [];
+  for (const entry of list as Partial<StudioTrack>[]) {
+    if (!entry || !isText(entry.id) || !isText(entry.title) || !isText(entry.audio_url) || !isText(entry.license)) continue;
+    tracks.push({
+      id: entry.id,
+      title: entry.title,
+      artist: isText(entry.artist) ? entry.artist : null,
+      genre: isText(entry.genre) ? entry.genre : null,
+      license: entry.license,
+      license_url: isText(entry.license_url) ? entry.license_url : null,
+      duration_s: typeof entry.duration_s === "number" && Number.isFinite(entry.duration_s) && entry.duration_s > 0 ? entry.duration_s : 0,
+      audio_url: entry.audio_url,
+      singing: parseSinging(entry.singing),
+    });
+  }
+  const count = (n: unknown, least: number) => (typeof n === "number" && Number.isFinite(n) && n >= least ? Math.round(n) : least);
+  const { eligible, total } = value as { eligible?: unknown; total?: unknown };
+  const allowed = count(eligible, tracks.length);
+  return { tracks, eligible: allowed, total: count(total, allowed) };
+}
+
+/** Below either of these a song counts as having little singing (see `littleSinging`). */
+const LEAST_SUNG = 0.4;
+const LEAST_SHARE = 0.05;
+
+const isShare = (n: unknown): n is number => typeof n === "number" && n >= 0 && n <= 1;
+
+function parseSinging(value: unknown): TrackSinging | null {
+  const found = value as Partial<TrackSinging> | null | undefined;
+  if (!found || typeof found.start_s !== "number" || !Number.isFinite(found.start_s) || found.start_s < 0) return null;
+  return isShare(found.sung) && isShare(found.share) ? { start_s: found.start_s, sung: found.sung, share: found.share } : null;
+}
+
+/**
+ * Whether the Studio measured so little singing in a song that a persona has next to nothing to sing.
+ * A song that was not measured is not called an instrumental.
+ */
+export const littleSinging = (track: Pick<StudioTrack, "singing">): boolean =>
+  track.singing !== null && (track.singing.sung < LEAST_SUNG || track.singing.share < LEAST_SHARE);
+
+/** The songs with singing first, each group in the order it came. */
+export function singingFirst<T extends Pick<StudioTrack, "singing">>(tracks: readonly T[]): T[] {
+  return [...tracks.filter((track) => !littleSinging(track)), ...tracks.filter(littleSinging)];
+}
+
+/**
+ * Where a library song's preview clip can be played from: the Studio's own address and nothing else,
+ * so the page keeps working without a network. Null when the link points anywhere else.
+ */
+export function trackAudioUrl(base: string, track: Pick<StudioTrack, "audio_url">): string | null {
+  try {
+    const home = new URL(base);
+    const url = new URL(track.audio_url, `${home.origin}/`);
+    return url.origin === home.origin ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Lower case and without accents, so "selma kürz" finds "Selma Kurz". */
+const fold = (text: string): string => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/**
+ * The songs whose title or artist holds every word of the query, in the order given. Upper and lower
+ * case are the same; an empty query returns every song.
+ */
+export function searchTracks<T extends Pick<StudioTrack, "title" | "artist">>(tracks: readonly T[], query: string): T[] {
+  const words = fold(query).split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [...tracks];
+  return tracks.filter((track) => {
+    const text = `${fold(track.title)} ${fold(track.artist ?? "")}`;
+    return words.every((word) => text.includes(word));
+  });
 }
 
 export function studioClient(base: string, fetcher: Fetcher = (input, init) => fetch(input, init)): StudioClient {
@@ -130,6 +222,15 @@ export function studioClient(base: string, fetcher: Fetcher = (input, init) => f
     create: (body) => call<StudioJob>(fetcher, base, "/v1/performances", json(body)),
     job: (id) => call<StudioJob>(fetcher, base, `/v1/performances/${encodeURIComponent(id)}`),
     manifestUrl: (id) => `${base}/v1/performances/${encodeURIComponent(id)}/files/performance.json`,
+    tracks: async () => {
+      try {
+        return parseTrackList(await call<unknown>(fetcher, base, "/v1/tracks"));
+      } catch (error) {
+        // A Studio from before contract 1.2 answers "no such address".
+        if (error instanceof StudioRequestError && (error.status === 404 || error.status === 405)) return null;
+        throw error;
+      }
+    },
   };
 }
 
@@ -333,6 +434,59 @@ export function buildRequest(form: StudioForm): { request: StudioPerformanceRequ
   if (form.voice === "local") request.provider = "local-dsp";
   else if (form.spend) request.allow_live = true;
   return { request };
+}
+
+/** The part of a preview clip that would be sent: where it starts, how long it is, and how far the start may go. */
+export interface ExcerptWindow {
+  start: number;
+  length: number;
+  end: number;
+  /** The latest start that still leaves room for the whole length. */
+  maxStart: number;
+}
+
+export const EXCERPT_STEP_S = 0.5;
+
+/**
+ * Fit a start and a length into a clip: the length between MIN_FORM_SECONDS and MAX_PREVIEW_SECONDS (and
+ * never longer than the clip), the start so that the excerpt ends inside the clip.
+ */
+export function excerptWindow(clipS: number, startS: number, lengthS: number): ExcerptWindow {
+  const clip = Number.isFinite(clipS) && clipS > 0 ? clipS : MAX_PREVIEW_SECONDS;
+  const longest = Math.max(MIN_FORM_SECONDS, Math.min(MAX_PREVIEW_SECONDS, clip));
+  const length = Math.min(longest, Math.max(MIN_FORM_SECONDS, Number.isFinite(lengthS) ? lengthS : longest));
+  const maxStart = Math.max(0, Math.floor((clip - length) / EXCERPT_STEP_S + 1e-9) * EXCERPT_STEP_S);
+  const start = Math.min(maxStart, Math.max(0, Number.isFinite(startS) ? startS : 0));
+  return { start, length, end: start + length, maxStart };
+}
+
+const halfClock = (seconds: number): string => {
+  const halves = Math.max(0, Math.round(seconds * 2));
+  const whole = Math.floor(halves / 2);
+  return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}${halves % 2 === 1 ? ".5" : ""}`;
+};
+
+/** An excerpt as the presenter reads it: "0:08–0:23". Half seconds are shown, because the slider moves in them. */
+export function excerptLabel(window: Pick<ExcerptWindow, "start" | "end">): string {
+  return `${halfClock(window.start)}–${halfClock(window.end)}`;
+}
+
+/**
+ * The request that makes the same song, excerpt and maqam for another persona, or null when that cannot
+ * be asked for: a recording was handed over once and its manifest does not name the upload, and a mock
+ * sample was never made by the Studio. The request cannot spend anything; the panel adds `allow_live`
+ * only when the presenter ticked the box, as for any other request.
+ */
+export function sameExcerptFor(performance: Pick<Performance, "source" | "maqam_id" | "origin">, personaId: string): StudioPerformanceRequest | null {
+  if (!isPersonaId(personaId) || performance.origin === "mock") return null;
+  const { kind, track_id, start_s, duration_s } = performance.source;
+  if (!Number.isFinite(duration_s) || duration_s <= 0) return null;
+  const duration = Math.min(MAX_PREVIEW_SECONDS, duration_s);
+  if (kind === "library" && track_id) {
+    return { persona_id: personaId, maqam_id: performance.maqam_id, source: { kind: "library", track_id }, start_s: Number.isFinite(start_s) ? start_s : 0, duration_s: duration };
+  }
+  if (kind === "sample") return { persona_id: personaId, maqam_id: performance.maqam_id, source: { kind: "sample" }, start_s: 0, duration_s: duration };
+  return null;
 }
 
 /** The same request with the local voice, which never spends anything. */

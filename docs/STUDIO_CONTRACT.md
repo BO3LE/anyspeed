@@ -28,6 +28,15 @@ validates and type-checks the same. The six changes were requested by Phase 3 (`
 5. a signature for the maqam drone (section 4);
 6. presentation mode is a server-side switch, reported read-only in the credits (section 6).
 
+**Version 1.2** (20 December 2026) only adds to 1.1: everything written for 1.0 or 1.1 still
+reads and validates. It lets the Stage page offer the song library itself and play the original
+against a performance:
+
+1. `GET /v1/tracks` lists the library tracks a persona may sing, and
+   `GET /v1/tracks/{id}/audio` serves the preview of a listed track (section 5);
+2. optional `original_url` on `Performance`: the unchanged excerpt the performance was made from
+   (section 3), served like the performance's other files and copied into a demo pack.
+
 Both mirrors carry `CONTRACT_VERSION`. A phase picks a new version up by merging the local
 branch `persona/shared-contracts` into its own branch; nothing in 1.1 forces it to do so early.
 
@@ -109,6 +118,12 @@ Rules that the mirrors enforce:
 - `Performance.warnings` (optional) says in plain words what could not be done as asked: a step
   that was skipped, a fall-back that was taken. It is left out of the JSON when there is nothing
   to say, so a 1.0 manifest and a quiet 1.1 manifest are identical.
+- `Performance.original_url` (since 1.2, `string | null`, null when absent) names the unchanged
+  excerpt of the source: the whole mix before separation, with the same start and length as the
+  performance, in the same audio format (`original.mp3` or `original.wav`). It follows the rule
+  for every `*_url`. The Studio writes it for every kind of source; a manifest written before 1.2
+  has none and still loads. It is the licensed source itself, so it is shown with the source's
+  title and licence, never as a persona's work.
 - A performance whose provider is `elevenlabs` carries the attribution
   `Voice conversion: elevenlabs.io`. A `Source` always states its licence; a library track with a
   No-Derivatives licence is never a source.
@@ -179,7 +194,9 @@ CORS allows the local web app's origins. Request and response shapes are in `con
 | `POST /v1/uploads` | hand over a recording (multipart: `file`, `license`); it stays on the laptop | → `{ "upload_id": string, "duration_s": number }` |
 | `POST /v1/performances` | make a performance | `StudioPerformanceRequest` → 202 `StudioJob` |
 | `GET /v1/performances/{id}` | job state, and the performance once done | → `StudioJob` |
-| `GET /v1/performances/{id}/files/{name}` | `performance.json`, the audio, `visemes.json`, `expression.json`, `pitch.json` | → the file |
+| `GET /v1/performances/{id}/files/{name}` | `performance.json`, the audio, `visemes.json`, `expression.json`, `pitch.json`, and since 1.2 the original excerpt (`original.mp3` or `original.wav`) | → the file |
+| `GET /v1/tracks` (1.2) | the library tracks a persona may sing, sorted by title | → `{ "tracks": StudioTrack[], "eligible": number, "total": number }` |
+| `GET /v1/tracks/{id}/audio` (1.2) | the preview of a listed track, as the file is (`audio/mpeg`), with byte ranges | → the file |
 
 Error codes (`STUDIO_ERROR_CODES` in both mirrors): `bad_request`, `not_found`,
 `unknown_persona`, `unknown_maqam`, `too_long`, `license_forbids_changes`, `live_disabled`,
@@ -197,6 +214,26 @@ Optional since 1.1, and absent from anything written for 1.0:
   example why it fell back to a local voice or that the maqam step was a stand-in.
 - `StudioCredits.ledger.presentation`: true when the server was started in presentation mode
   (section 6). It is read-only.
+
+Added in 1.2:
+
+- `StudioTrack` is `{ "id": string, "title": string, "artist": string | null,
+  "genre": string | null, "license": string, "license_url": string | null,
+  "duration_s": number, "audio_url": string, "singing": TrackSinging | null }`. `audio_url` is the path
+  `/v1/tracks/{id}/audio`, relative to the Studio's own address. `id` is what a library source
+  names as `track_id`.
+- `TrackSinging` is `{ "start_s": number, "sung": number, "share": number }`: the 15 seconds of the
+  preview with the most singing, the part of that time that is sung and the part of its energy that
+  is in the separated voice (both 0..1). Null when the song was not measured. It is a hint for the
+  page, never a reason to refuse a song.
+- `GET /v1/tracks` takes no parameters; the page filters by title and artist itself. A track is
+  listed only when its licence allows a changed version (the same check a performance request
+  goes through, section 3) **and** its audio file is in the Studio's library audio folder.
+  `eligible` is the length of `tracks`; `total` is how many tracks the library knows, so the page
+  can say how many were left out.
+- `GET /v1/tracks/{id}/audio` answers `not_found` (404) for an id that is unknown, not eligible,
+  or whose file is missing: it serves exactly the tracks the list offers. The id is looked up in
+  the track list and never becomes part of a file path.
 
 Pipeline order (roadmap 5.3): cut the excerpt → separate → convert the voice → extract pitch →
 apply the maqam → mix → visemes. Converting before the maqam step means one paid conversion per

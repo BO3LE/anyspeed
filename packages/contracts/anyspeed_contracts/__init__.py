@@ -23,8 +23,10 @@ __all__ = [
     "ExpressionTrack", "Conversion", "Source", "Performance", "VoiceProvider", "cents", "is_persona_id",
 ]
 
-# 1.1 only adds to 1.0: everything written for 1.0 still reads, validates and serialises the same.
-CONTRACT_VERSION = "1.1"
+# 1.1 only adds to 1.0, and 1.2 only adds to 1.1: everything written for an earlier version still reads and validates.
+# 1.2: the Studio lists the library tracks a persona may sing (GET /v1/tracks) and a performance may
+# name the unchanged excerpt it was made from (`Performance.original_url`).
+CONTRACT_VERSION = "1.2"
 
 # The built-in personas. A persona id is a lower-case slug and the name of its folder under
 # personas/, so a new character is a new folder: PERSONA_ID_PATTERN says what an id may be.
@@ -351,7 +353,9 @@ class Performance:
     The ``*_url`` fields are relative to the manifest's own location unless they are absolute, so the
     same manifest works from the Studio service, a public folder or a demo pack. ``warnings`` says in
     plain words what could not be done (a step that was skipped, a fall-back that was taken); it is
-    left out of the JSON when empty.
+    left out of the JSON when empty. ``original_url`` (since 1.2) is the unchanged excerpt of the
+    source, with the same start and length as the performance, for comparing the two; null when
+    there is none.
     """
 
     id: str
@@ -371,12 +375,14 @@ class Performance:
     credits_charged: int | None = None
     attribution: str | None = None
     warnings: tuple[str, ...] = ()
+    original_url: str | None = None           # since 1.2: the source excerpt as it was, for comparison
 
     SCHEMA = "anyspeed.performance/1"
 
     def __post_init__(self) -> None:
         _need(is_persona_id(self.persona_id), f"not a persona id: {self.persona_id!r}")
         _need(isinstance(self.warnings, tuple) and all(isinstance(w, str) and w for w in self.warnings), "warnings are non-empty strings")
+        _need(self.original_url is None or (isinstance(self.original_url, str) and bool(self.original_url)), "original_url is a path, an address or null")
         _need(self.maqam_id is None or self.maqam_id in MAQAM_IDS, f"unknown maqam id {self.maqam_id!r}")
         _need(self.origin in ORIGINS and self.provider in PROVIDERS, "unknown origin or provider")
         _need((self.origin in ("live", "cached")) == (self.provider == "elevenlabs"),
@@ -389,7 +395,7 @@ class Performance:
                "audio_url": self.audio_url, "audio_mime": self.audio_mime, "duration_s": self.duration_s, "visemes_url": self.visemes_url,
                "expression_url": self.expression_url, "pitch_url": self.pitch_url, "origin": self.origin, "provider": self.provider,
                "credits_estimated": self.credits_estimated, "credits_charged": self.credits_charged, "attribution": self.attribution,
-               "created_at": self.created_at}
+               "created_at": self.created_at, "original_url": self.original_url}
         if self.warnings:
             out["warnings"] = list(self.warnings)
         return out
@@ -402,7 +408,7 @@ class Performance:
                    created_at=data["created_at"], maqam_id=data.get("maqam_id"), audio_mime=data.get("audio_mime", "audio/mpeg"),
                    expression_url=data.get("expression_url"), pitch_url=data.get("pitch_url"), credits_estimated=data.get("credits_estimated"),
                    credits_charged=data.get("credits_charged"), attribution=data.get("attribution"),
-                   warnings=tuple(data.get("warnings") or ()))
+                   warnings=tuple(data.get("warnings") or ()), original_url=data.get("original_url"))
 
 
 @runtime_checkable

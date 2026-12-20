@@ -55,23 +55,26 @@ which is generated from the result files.
 - [x] Redaction of paths, e-mail addresses, tokens, account ids, with a leak self-check and 35 tests.
 - [x] Separate repository and separate website: overview, conversations, agents and their timeline, search, raw downloads.
 
-### Personas, maqam and the Stage (branch `persona/phase-6-integration`, not merged, not deployed)
+### Personas, maqam and the Stage (phases 1–6 merged into `main` on 20 December 2026; contract 1.2 and the items marked "new" are on the branch `persona/phase-6-integration`)
 
 Plan and scope: [`PERSONA_ROADMAP.md`](PERSONA_ROADMAP.md). Details and measurements of each part:
 [`STUDIO.md`](STUDIO.md), [`AVATARS.md`](AVATARS.md), [`MAQAM_ENGINE.md`](MAQAM_ENGINE.md).
 
-- [x] Shared contract 1.1 (`STUDIO_CONTRACT.md`), in Python (`packages/contracts`) and TypeScript.
+- [x] Shared contract 1.2 (`STUDIO_CONTRACT.md`), in Python (`packages/contracts`) and TypeScript.
 - [x] Four invented personas (Rashed, Layan, Zayn, Nova) with a generated 3D character each. No real person's voice or likeness.
 - [x] Studio (`services/studio`, local only): cut → separate (Demucs) → voice → maqam → mix → mouth shapes; cache, credit ledger with a monthly cap and a reserve, licence check, local voice as fall-back. ElevenLabs is wired and tested against a fake server only: **no live call has been made and no credit spent.**
 - [x] Maqam engine (`packages/maqam`): Nahawand, Hijaz, Rast, Bayati, Saba with quarter tones; it tells the user when it is unsure of the tonic, and the tonic can be set by hand.
 - [x] Stage (`/stage`): persona picker, songs, maqam versions, player, origin badge (live, cached, local, mock), song licence with its link, the ElevenLabs credit on converted voices, the engine's notices in plain words.
 - [x] Studio panel on the Stage (laptop only): library song, own recording or test tone; maqam and tonic; credit meter; a cost shown and confirmed before anything is sent; "use the local voice" on every failure.
+- [x] New: the whole journey on one page. Search the eligible songs, hear the original, choose the excerpt, persona and maqam, generate, then switch between the result and the original. The song follows when another persona is chosen.
+- [x] New: `scripts/stage-demo.sh` starts everything on the laptop with one command and keeps it awake. Rehearsed on the production build with every address outside the laptop blocked: the prepared set (24 performances of 5 songs, with their originals) played in full in Chromium and WebKit, and in Chromium also with the Studio unreachable.
+- [x] New: 24 songs picked at random from the eligible ones, across all personas and maqamat, all finished, in at most 7.9 s each. Nine of them had almost no singing, so every eligible song was measured once: 125 have singing and are listed first, 88 are marked as having little.
 - [x] Demo pack (`python -m studio.pack`): the public site plays a folder of performances with no Studio. If the pack cannot be read, the site says so and plays its shipped samples.
 - [x] The 3D code (one file, 985 KB; 257 KB as served) and the models are requested on `/stage` only. Checked page by page on the production build: the seven other pages fetch neither.
 - [x] Checked on the production build in Chromium and in WebKit (Safari's engine), desktop, phone size and reduced motion: sound starts on the click or tap, switching persona keeps singing (25–31 ms to the new character), no sideways scroll at 375 and 390 px, every control reachable by keyboard with a visible focus ring.
 - [x] Time to the first playable performance, cold: 1.1–1.4 s in Chromium and 0.24 s in WebKit on this machine; 2.1 s in Chromium on a simulated 10 Mbit/s line with 40 ms delay. First character on screen: 2.2–2.5 s, 1.1 s and 3.7 s. (Headless browsers, 20 December 2026.)
 - [x] Rehearsal of the live demo against the fake ElevenLabs on this machine: cost confirmed → converted → the same request again is served from the cache and costs nothing → with the fake stopped ("network off") the cached one still plays and a new request is sung by the local voice with a notice. No error; the page contacted this machine only.
-- [x] Tests: website 248, Studio 290 (3 skipped), recognition API 93, maqam 81, mouth shapes 27, contract 20, avatars 20.
+- [x] Tests: website 275, Studio 306 (3 skipped), recognition API 93, maqam 81, mouth shapes 27, contract 21, avatars 20.
 
 ### Documentation
 - [x] System design, API contract, design brief, implementation plan, results, presentation pack.
@@ -87,7 +90,7 @@ Plan and scope: [`PERSONA_ROADMAP.md`](PERSONA_ROADMAP.md). Details and measurem
 | A real ElevenLabs conversion | Needs the team's free account (no card) and a key typed into `services/studio/.env`; every credit-spending step needs the owner's go-ahead. Until then every performance is local-voice or a synthesiser sample, and labelled so | [`services/studio/ELEVENLABS_SETUP.md`](../services/studio/ELEVENLABS_SETUP.md) |
 | Listening | Nobody has yet judged by ear a separated vocal, the local voice, or a retuned excerpt; a listener who knows the maqamat is needed for the five maqamat | — |
 | The Stage on Firefox, on Safari itself and on an iPhone | Firefox is not installed here; WebKit is Safari's engine but not Safari, and a real phone adds the lock screen and the silent switch | 15 minutes with the devices |
-| Publishing a demo pack and merging the branch | Derived audio and deployment are the owner's decisions | — |
+| Publishing a demo pack, merging and deploying the new work | Derived audio and deployment are the owner's decisions | — |
 | Licence for the character models and posters | For the team to choose | `NOTICE.md` |
 | Slide deck and AI log for the persona work | The deck generator overwrites the `.pptx`; the log is read before it is published | — |
 | A pitch-robust model | The pitch search finds pitch-shifted clips by trying shifts around the unchanged network ([RESULTS.md](RESULTS.md) §7); the network itself still saw time-stretch only. Retraining it with pitch augmentation is the real fix | Training data and compute |
@@ -97,7 +100,7 @@ Plan and scope: [`PERSONA_ROADMAP.md`](PERSONA_ROADMAP.md). Details and measurem
 
 - A song outside the library is wrongly reported as found about 1–2 % of the time (measured: 0.85–2.2 % for PeakNetFP, of which the pitch search adds up to 0.5; 0.35–1.45 % for Classic). That rate is a design choice of the calibration, not a bug.
 - The speed read-out needs at least 5 s of audio.
-- A maqam version moves each sung note onto the maqam's intervals; the melody's path, phrases and modulations stay the original song's. The engine was measured on synthesised singing only.
+- A maqam version moves each sung note onto the maqam's intervals; the melody's path, phrases and modulations stay the original song's. On four library songs the retuned notes lie on average 5–25 cents from the degrees asked for, and the engine called the tonic uncertain on every one; nobody has judged the result by ear.
 - The local voice changes the timbre of the separated vocal with signal processing. It is not a voice conversion and is never labelled as one.
 - The Studio works from the 30-second preview of a library song, and only on the 213 of 500 tracks whose licence allows changes.
 - The browser remembers which performances the Studio made (the last 12). A Studio restart forgets its job list, so they are no longer listed on the Stage; their files stay on disk and can be put in a pack.

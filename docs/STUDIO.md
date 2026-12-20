@@ -3,7 +3,7 @@
 The Studio is the local service that turns a short vocal excerpt into a persona's performance:
 audio, lip-sync cues, expression cues, pitch and a manifest. It runs on the presenter's laptop
 only, binds to `127.0.0.1`, and is never deployed. It implements `docs/STUDIO_CONTRACT.md`
-(version 1.1) sections 4 to 6; the reasons behind the design are in `docs/PERSONA_ROADMAP.md`
+(version 1.2) sections 4 to 6; the reasons behind the design are in `docs/PERSONA_ROADMAP.md`
 sections 3.1 and 5.
 
 **State on 20 December 2026:**
@@ -45,7 +45,7 @@ Also new: a job and a performance may carry `warnings` (left out when there are 
 cd services/studio
 /Applications/anaconda3/envs/anyspeed/bin/python -m venv .venv      # its own virtualenv; never install into the conda env
 .venv/bin/pip install -r requirements-dev.txt -e ../../packages/contracts
-.venv/bin/python -m pytest          # 270 tests pass and 3 are skipped; no network
+.venv/bin/python -m pytest          # 306 tests pass and 3 are skipped; no network
 .venv/bin/python -m studio          # http://127.0.0.1:8100
 ```
 
@@ -724,3 +724,43 @@ Two points this phase raised about the coordinator's own documents were settled 
 - **Wording.** The engine's tonic notice now ends "If that is wrong, set the tonic yourself."
 - **Still open:** everything in sections 11 and 12: a real conversion (needs the account and the
   owner's go-ahead) and judging the results by ear.
+
+## 14. Contract 1.2 and the presenter's tools (20 December 2026)
+
+Contract 1.2 only adds to 1.1 (`docs/STUDIO_CONTRACT.md` has the exact shapes):
+
+- **`GET /v1/tracks`** lists the library songs the Studio may change: the licence check of section 6
+  accepts them and their preview file is in the library folder. Against the real library it
+  answered `eligible: 213, total: 500`, in 0.24 s the first time and 0.013 s after that. The
+  website searches this list in the browser.
+- **`GET /v1/tracks/{id}/audio`** serves that song's 30-second preview from this laptop, with
+  `Range` support, so the original can be heard with the network off. An unknown or refused id,
+  and anything that is not an id from the list, is a 404.
+- **`singing`** on each listed song says where its singing is. `python -m studio.singing` separated
+  every eligible preview once on this laptop and wrote the numbers to `studio/singing.json` (no audio
+  is kept). The page lists songs with singing first, marks the others "little singing", and opens a
+  song at its best 15 seconds. Of the 213 songs, 125 have singing and 88 little or none; on 24 songs
+  generated at random earlier, the mark agreed with the Studio's own warning every time. Run it again when the library changes; it only measures new songs.
+- **`original_url`** in a performance manifest names `original.mp3` (or `.wav`) next to it: the
+  unchanged excerpt, same start and length, cut before separation. The Stage plays it for the
+  comparison with the converted version. Performances made before 1.2 have none. `studio.pack`
+  copies it into a pack.
+- **`python -m studio.account`** is a read-only look at the ElevenLabs account behind the key:
+  plan, credits left, the voices saved in the account and which persona has one. It sends GET
+  requests only, and prints nothing of the key. A key that lacks the permission to read the
+  account (`user_read`) cannot pass the Free-plan check, so the Studio will not spend with it;
+  listing voices needs `voices_read`. It has been tested against the stand-in server only.
+- **Mix.** The backing is lifted towards 3 dB under the vocal, but never more than 6 dB above its
+  balance in the recording. Without that limit, a song that is only voice and one instrument had the
+  almost silent rest of its separation amplified by up to 51 dB, as noise.
+- **Disconnect AirPods before presenting.** In two rehearsals a song stopped just after it started.
+  The macOS log shows why: the AirPods software had sent a Pause command to whatever was playing.
+  The page shows Play again and a tap carries on.
+- **`scripts/stage-demo.sh`** starts the Studio, the recognition API and the website together and
+  stops them on Ctrl+C. `--live` switches ElevenLabs on for that run; a request still needs its
+  tick-box and the confirmation.
+- **Voices.** The documentation, read again on 20 December 2026, says that default voices are closed
+  to accounts created after March 2026 and that Voice Library voices cannot be used through the
+  API on the Free plan. A persona can therefore be converted only with a voice designed in the
+  team's own account (section 5 of `services/studio/ELEVENLABS_SETUP.md`), and Free has three
+  slots for four personas.

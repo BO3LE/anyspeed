@@ -99,7 +99,7 @@ PERF = dict(id="perf_0123456789ab", source=Source("sample", "Test vocal", "CC0-1
 
 
 def test_a_new_persona_is_a_new_folder_not_a_new_release():
-    assert CONTRACT_VERSION == "1.1" and PERSONA_IDS == ("rashed", "layan", "zayn", "nova")      # the built-in four are unchanged
+    assert CONTRACT_VERSION == "1.2" and PERSONA_IDS == ("rashed", "layan", "zayn", "nova")      # the built-in four are unchanged
     fifth = Persona("mariam", "Mariam", "indie folk", "soft, breathy female", 5)
     assert Persona.from_dict(json.loads(json.dumps(fifth.to_dict()))) == fifth
     assert Performance(persona_id="mariam", **PERF).persona_id == "mariam"
@@ -132,3 +132,19 @@ def test_the_error_codes_of_the_studio_service():
     assert "internal_error" in STUDIO_ERROR_CODES and STUDIO_ERROR_CODES[:11] == (
         "bad_request", "not_found", "unknown_persona", "unknown_maqam", "too_long", "license_forbids_changes", "live_disabled",
         "budget_exceeded", "provider_unavailable", "copyrighted_material", "upload_too_large")       # the 1.0 list, in its order
+
+
+# ---------------------------------------------------------------- contract 1.2: additions only
+
+def test_the_original_excerpt_is_optional_and_older_manifests_still_load():
+    without = Performance(persona_id="nova", **PERF)
+    assert without.original_url is None and without.to_dict()["original_url"] is None
+    older = {key: value for key, value in without.to_dict().items() if key != "original_url"}      # as written for 1.0 and 1.1
+    assert Performance.from_dict(older) == without
+    compared = Performance(persona_id="nova", original_url="original.wav", **PERF)
+    data = json.loads(json.dumps(compared.to_dict()))
+    assert data["original_url"] == "original.wav" and Performance.from_dict(data) == compared
+    assert {key: value for key, value in data.items() if key != "original_url"} == older           # nothing else changed
+    for bad in ("", 3, ["original.wav"]):
+        with pytest.raises(ContractError):
+            Performance(persona_id="nova", original_url=bad, **PERF)
