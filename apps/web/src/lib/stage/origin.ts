@@ -19,17 +19,24 @@ export interface OriginNote {
 }
 
 const NOTES: Record<Origin, Pick<OriginNote, "label" | "text" | "converted">> = {
-  live: { label: "LIVE", text: "Voice converted just now.", converted: true },
-  cached: { label: "CACHED", text: "Voice converted earlier and played back from the cache.", converted: true },
-  local: { label: "LOCAL", text: "Made by the Studio's own local voice processing, without the voice service. This is not a voice conversion.", converted: false },
-  mock: { label: "MOCK", text: "Development sample from a synthesiser. This is not a voice conversion.", converted: false },
+  live: { label: "ElevenLabs (live)", text: "Voice converted just now.", converted: true },
+  cached: { label: "ElevenLabs (cached)", text: "Voice converted earlier and played back from the cache.", converted: true },
+  local: { label: "Local DSP", text: "Made by the Studio's own local voice processing, without the voice service. This is not a voice conversion.", converted: false },
+  mock: { label: "MOCK (synthetic)", text: "Development sample from a synthesiser. This is not a voice conversion.", converted: false },
 };
 
 export function describeOrigin(performance: Pick<Performance, "origin" | "provider" | "attribution">): OriginNote {
-  const note = NOTES[performance.origin];
+  // The audio source label comes from the origin the Studio recorded, checked against the provider: a
+  // performance whose provider is not ElevenLabs is never labelled as ElevenLabs, whatever the origin says.
+  // (Switch point: if the contract gains a dedicated provenance field, read it here.)
+  const notElevenLabs = performance.provider !== "elevenlabs";
+  const effective: Origin = (performance.origin === "live" || performance.origin === "cached") && notElevenLabs
+    ? (performance.provider === "mock" ? "mock" : "local")
+    : performance.origin;
+  const note = NOTES[effective];
   // ElevenLabs asks for the credit on everything it converted, whether or not the manifest remembered it.
-  const attribution = performance.provider === "elevenlabs" ? ELEVENLABS_ATTRIBUTION : performance.attribution;
-  return { origin: performance.origin, ...note, attribution: attribution ?? null };
+  const attribution = note.converted && performance.provider === "elevenlabs" ? ELEVENLABS_ATTRIBUTION : performance.attribution;
+  return { origin: effective, ...note, attribution: attribution ?? null };
 }
 
 /**

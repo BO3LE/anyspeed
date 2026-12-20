@@ -111,6 +111,8 @@ fi
 export API_URL=http://127.0.0.1:8000 NEXT_PUBLIC_API_MOCK=0 NEXT_PUBLIC_STUDIO_URL=http://127.0.0.1:8100
 if [ -f "$WEB/public/stage/pack/index.json" ]; then
   export NEXT_PUBLIC_STAGE_INDEX_URL=/stage/pack/index.json
+  # Git Bash on Windows rewrites a value that starts with "/" into "C:/Program Files/Git/..." for native programs.
+  export MSYS2_ENV_CONV_EXCL="NEXT_PUBLIC_STAGE_INDEX_URL"
   echo "Website: using the prepared performances in apps/web/public/stage/pack"
 fi
 if [ $DEV -eq 1 ]; then

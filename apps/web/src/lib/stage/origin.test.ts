@@ -6,7 +6,7 @@ describe("the origin of a performance", () => {
   it("has a label and a sentence for every origin", () => {
     for (const origin of ORIGINS) {
       const note = describeOrigin({ origin, provider: origin === "live" || origin === "cached" ? "elevenlabs" : origin === "local" ? "local-dsp" : "mock", attribution: null });
-      expect(note.label).toBe(origin.toUpperCase());
+      expect(note.label).toBe({ live: "ElevenLabs (live)", cached: "ElevenLabs (cached)", local: "Local DSP", mock: "MOCK (synthetic)" }[origin]);
       expect(note.text.length).toBeGreaterThan(10);
     }
   });
@@ -18,6 +18,14 @@ describe("the origin of a performance", () => {
       expect(note.text).toMatch(/not a voice conversion/);
       expect(note.attribution).toBeNull();
     }
+  });
+
+  it("never labels a non-ElevenLabs provider as ElevenLabs, and a mock origin stays MOCK", () => {
+    const wrong = describeOrigin({ origin: "live", provider: "local-dsp", attribution: null });
+    expect(wrong.label).toBe("Local DSP");
+    expect(wrong.converted).toBe(false);
+    expect(describeOrigin({ origin: "cached", provider: "mock", attribution: null }).label).toBe("MOCK (synthetic)");
+    expect(describeOrigin({ origin: "mock", provider: "elevenlabs", attribution: null }).label).toBe("MOCK (synthetic)");
   });
 
   it("credits ElevenLabs on everything it converted, whether or not the manifest remembered to", () => {

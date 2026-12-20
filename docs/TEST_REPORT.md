@@ -37,3 +37,17 @@ were made to startup (see below) and the config tests were re-run.
   when it exists (previously only `bin/python`).
 - Not changed (macOS-only, harmless elsewhere): `caffeinate` is skipped when absent. Docs still show
   `/Applications/anaconda3/...` in `services/studio/README.md`, `docs/STUDIO.md` and `requirements-separation.txt`.
+
+## Stage journey, provenance labels, offline and phone widths (20 December 2026)
+
+Driven with Playwright (playwright-core from a scratch folder outside the repository, the cached Chromium only), against `scripts/stage-demo.sh` (no `--live`, no ElevenLabs key). Not repeated in Safari, Firefox or on an iPhone.
+
+- **Demucs**: not installed. Free disk was 2.1 GB, under the 3 GB floor set for this task, so the separation environment was not downloaded and the 3 real-model tests stay skipped. Every performance warns "The song was not separated into stems" (shown in the UI).
+- **Performances** (local DSP, git-ignored, in `services/studio/var/` and the pack `apps/web/public/stage/pack`, 36 performances, 93 MB): songs 036553, 024520, 020094 (licences allow changes; sung share above 0.87), personas rashed, layan, zayn, nova, as sung, nahawand and hijaz.
+- **Journey** (Chromium, 1280 px): search "shine", pick song, play the original excerpt (0:03.5 to 0:18.5), Generate, progress steps, Rashed sings (mouth open, "SINGING"), compare switch to the original and back, switch persona and maqam while playing (position kept), replay. No console errors.
+- **Provenance label** (`lib/stage/origin.ts`): "ElevenLabs (live)", "ElevenLabs (cached)", "Local DSP", "MOCK (synthetic)". A performance whose provider is not ElevenLabs is never labelled or credited as ElevenLabs. Unit tests added in `origin.test.ts`. The label is taken from `origin`, checked against `provider`; a dedicated provenance field can replace it in `describeOrigin`.
+- **Studio stopped**: the Stage shows "The Studio is not running ... The performances below still play without it", the pack still plays and compares.
+- **Missing assets** (requests answered 404): audio shows "This audio could not be loaded"; a persona whose mouth tracks are missing shows "There is no performance for Layan yet" and "9 performances could not be read and are left out". No crash.
+- **Phone width** (375 px emulated viewport, simulated only): no page overflow.
+- **Bugs fixed**: (1) `stage-demo.sh` on Windows: Git Bash turned `NEXT_PUBLIC_STAGE_INDEX_URL=/stage/pack/index.json` into `C:/Program Files/Git/stage/...`, so the pack was silently ignored and the built-in MOCK samples played; fixed with `MSYS2_ENV_CONV_EXCL`. (2) Song list rows: a long licence name pushed the list sideways (clipped on desktop, 368 px of horizontal scroll at 375 px); fixed in `TrackBrowser.tsx`.
+- **Checks**: vitest 277 passed (26 files), tsc clean, eslint clean, `next build` passes.
