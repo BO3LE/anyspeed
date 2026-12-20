@@ -43,3 +43,6 @@ next-env.d.ts
 
 # typescript incremental build info
 *.tsbuildinfo
+
+# a demo pack built locally by `python -m studio.pack` (derived audio: publishing it is a decision, not a default)
+/public/stage/pack/

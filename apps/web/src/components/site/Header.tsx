@@ -27,8 +27,9 @@ export function Header() {
               <Link
                 key={link.href}
                 href={link.href}
+                prefetch={link.prefetch}
                 aria-current={active ? "page" : undefined}
-                className={`rounded-xl px-3.5 py-2 text-[1.02rem] transition-colors hover:bg-mist ${
+                className={`whitespace-nowrap rounded-xl px-3.5 py-2 text-[1.02rem] transition-colors hover:bg-mist ${
                   active ? "bg-ink text-paper hover:bg-ink" : ""
                 }`}
               >
@@ -39,7 +40,8 @@ export function Header() {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link href="/identify" className="btn btn-primary btn-sm hidden sm:inline-flex lg:px-5 lg:py-2.5 lg:text-base">
+          {/* Between lg and xl the seven links need the room, and "Identify" is the first of them. */}
+          <Link href="/identify" className="btn btn-primary btn-sm hidden whitespace-nowrap sm:inline-flex lg:hidden xl:inline-flex xl:px-5 xl:py-2.5 xl:text-base">
             Identify a song
           </Link>
           <button
@@ -64,6 +66,7 @@ export function Header() {
                 <li key={link.href}>
                   <Link
                     href={link.href}
+                    prefetch={link.prefetch}
                     aria-current={active ? "page" : undefined}
                     onClick={() => setOpenOn(null)}
                     className={`block rounded-xl px-4 py-3 text-lg ${active ? "bg-ink text-paper" : "hover:bg-mist"}`}

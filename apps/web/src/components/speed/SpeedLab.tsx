@@ -75,13 +75,6 @@ export function SpeedLab() {
   const renderPitch = useDebounced(pitchSt, 350);
   const [playing, setPlaying] = useState(false);
   const [audioEl, setAudioEl] = useState<HTMLAudioElement | null>(null);
-  // The singer card hands us its "attach the lip-sync analyser" function; the player calls it
-  // from inside the play click (an AudioContext may only be started there on Safari).
-  const lipsyncTap = useRef<((el: HTMLMediaElement) => void) | null>(null);
-  const setLipsyncTap = useCallback((tap: ((el: HTMLMediaElement) => void) | null) => {
-    lipsyncTap.current = tap;
-  }, []);
-  const beforePlay = useCallback((el: HTMLAudioElement) => lipsyncTap.current?.(el), []);
 
   // --- 1. Load and decode the preview audio --------------------------------
   const [source, setSource] = useState<{ trackId: string; audio: PcmAudio } | null>(null);
@@ -264,7 +257,6 @@ export function SpeedLab() {
                   label={shown ? `${track.title} at ${formatSpeed(shown.speed)}${shown.pitchSt ? `, ${formatPitch(shown.pitchSt)}` : ""}` : "Rendering…"}
                   onPlayingChange={setPlaying}
                   onElement={setAudioEl}
-                  onBeforePlay={beforePlay}
                 />
                 <p
                   role="status"
@@ -298,7 +290,6 @@ export function SpeedLab() {
           audioEl={audioEl}
           playing={playing}
           speed={shown?.speed ?? speed}
-          onTapReady={setLipsyncTap}
         />
       )}
 

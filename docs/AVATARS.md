@@ -526,6 +526,32 @@ None were needed and none were made. If the team later wants a more detailed loo
 give, the route researched above is the MPFB 2 add-on for Blender (code GPLv3, bundled assets CC0 [4]); its
 download size was not measured and it would need approval first.
 
+## 13. Phase 6: what was done with section 10 (20 December 2026)
+
+1. Navigation: "Stage" is in the header and the footer. Its link is not prefetched, because a
+   prefetched link made every page download the 3D code.
+2. `NOTICE.md` has the entries; neither `wawa-lipsync` nor `@react-three/drei` was mentioned
+   anywhere. The licence of the models and posters is still the team's to choose.
+3. The Speed Lab's singer stays off by default; the example in `.env.example` is corrected.
+4. The dead plumbing is removed (`onTapReady`, `onBeforePlay`, `lipsyncTap`).
+5. Production build on the real configuration: done. At 375 px in mock mode nothing in the Speed
+   Lab's "Pick a song" card passes its padding (the worst case measured is a 6 px stroke inside a
+   drawing), and the "MOCK DATA" pill is smaller on phones and sits clear of the caption's text.
+6. `next.config.ts` sends `Cache-Control: public, max-age=86400, stale-while-revalidate=604800` for
+   `/models/**`, `/stage/samples/**` and `/stage/pack/**`. What the host does with `.glb` files
+   (compression) is not checked: nothing is deployed.
+7. Real performances: the Stage reads a pack named by `NEXT_PUBLIC_STAGE_INDEX_URL`, and what the
+   Studio makes during a session. Songs are grouped, with one button per maqam version.
+8. Safari and an iPhone: checked in WebKit only (desktop, phone size, touch): sound starts on tap,
+   the session type is `playback`, a persona switch keeps singing. Safari itself, a real phone,
+   and lips against sound by eye are still open.
+9. `?debug` is kept.
+10. The commands are in the README and `CLAUDE.md`.
+
+The cast no longer waits for all four models: the persona on stage loads alone first, the others
+follow. Cold load on this machine: first character after 2.2–2.5 s in headless Chromium and 1.1 s
+in headless WebKit (before the change the page waited for all four, 5.8 MB as served).
+
 ## Sources
 
 1. Blender Foundation, FAQ and licence pages: what you create with Blender is your sole property. <https://www.blender.org/support/faq/>

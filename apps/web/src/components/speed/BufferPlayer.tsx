@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { wavBlob } from "@/lib/audio/wav";
 import { formatClock } from "@/lib/format";
 import { PauseIcon, PlayIcon } from "../ui/Icons";
+import { claimPlaybackSession } from "@/lib/stage/playback";
 
 /**
  * Plays a rendered PCM buffer through a plain <audio> element (as a WAV blob),
@@ -16,7 +17,6 @@ export function BufferPlayer({
   disabled = false,
   onPlayingChange,
   onElement,
-  onBeforePlay,
 }: {
   samples: Float32Array | null;
   sampleRate: number;
@@ -25,11 +25,6 @@ export function BufferPlayer({
   onPlayingChange?: (playing: boolean) => void;
   /** Hands the <audio> element to the parent (e.g. for the lip-sync analyser). */
   onElement?: (el: HTMLAudioElement | null) => void;
-  /**
-   * Runs inside the play button's click, just before playback starts: the one place where
-   * Safari lets an AudioContext be started (the lip-sync analyser needs that).
-   */
-  onBeforePlay?: (el: HTMLAudioElement) => void;
 }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const [playing, setPlaying] = useState(false);
@@ -67,7 +62,8 @@ export function BufferPlayer({
     const el = audioRef.current;
     if (!el || !samples) return;
     if (el.paused) {
-      onBeforePlay?.(el);
+      // Inside the click: on an iPhone this keeps the ring/silent switch from muting the song.
+      claimPlaybackSession();
       void el.play().catch(() => setPlaying(false));
     } else el.pause();
   };

@@ -19,6 +19,25 @@ import {
 /** The sample performances shipped with the site. */
 export const SAMPLES_INDEX_URL = "/stage/samples/index.json";
 
+/**
+ * The address of a demo pack's index.json, or null: a path on this site ("/stage/pack/index.json") or an
+ * https address (the Blob store). Anything else is ignored, and the Stage plays the shipped samples.
+ */
+export function packIndexUrl(raw: string | null | undefined): string | null {
+  const text = raw?.trim();
+  if (!text) return null;
+  if (text.startsWith("/") && !text.startsWith("//")) return text;
+  try {
+    const url = new URL(text);
+    return url.protocol === "https:" ? url.href : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Set NEXT_PUBLIC_STAGE_INDEX_URL at build time to play a demo pack instead of the shipped samples. */
+export const PACK_INDEX_URL: string | null = packIndexUrl(process.env.NEXT_PUBLIC_STAGE_INDEX_URL);
+
 export class ManifestError extends Error {
   constructor(
     message: string,
@@ -172,6 +191,31 @@ export async function loadIndex(indexUrl: string = SAMPLES_INDEX_URL, get: Fetch
     else out.failures.push({ url: urls[i], message: result.reason instanceof Error ? result.reason.message : String(result.reason) });
   });
   return out;
+}
+
+export interface LoadedStage extends LoadedIndex {
+  /** Which index the performances came from. */
+  source: "pack" | "samples";
+  /** Set when a pack was asked for and could not be used. */
+  packProblem: string | null;
+}
+
+/**
+ * What the Stage plays without the Studio: the demo pack when one is configured and usable, otherwise
+ * the samples shipped with the site. A pack that cannot be reached must not leave the Stage empty.
+ */
+export async function loadStageIndex(packUrl: string | null = PACK_INDEX_URL, get: FetchJson = fetchJson): Promise<LoadedStage> {
+  let packProblem: string | null = null;
+  if (packUrl) {
+    try {
+      const pack = await loadIndex(packUrl, get);
+      if (pack.performances.length > 0) return { ...pack, source: "pack", packProblem: null };
+      packProblem = "The demo pack has no usable performance.";
+    } catch (error) {
+      packProblem = `The demo pack could not be loaded: ${error instanceof Error ? error.message : String(error)}`;
+    }
+  }
+  return { ...(await loadIndex(SAMPLES_INDEX_URL, get)), source: "samples", packProblem };
 }
 
 /** The mouth track is required; a missing or broken expression track only costs the expressions. */

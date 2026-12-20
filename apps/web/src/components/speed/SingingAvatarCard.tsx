@@ -38,11 +38,6 @@ export function SingingAvatarCard({
   audioEl: HTMLAudioElement | null;
   playing: boolean;
   speed: number;
-  /**
-   * No longer used, and never called. It handed the parent a function to run inside the play click, to
-   * start the Web Audio analyser this card no longer has. Kept so that existing callers still compile.
-   */
-  onTapReady?: (tap: ((el: HTMLMediaElement) => void) | null) => void;
 }) {
   const known = STAGE_PERSONAS.find((p) => p.avatar.model_url === modelUrl);
   const preset = known?.avatar.expression ?? PLAIN_PRESET;

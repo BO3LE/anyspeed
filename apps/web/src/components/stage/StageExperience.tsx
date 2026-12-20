@@ -1,20 +1,24 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { useEffect, useEffectEvent, useRef, useState, type PointerEvent, type RefObject } from "react";
+import { useEffect, useEffectEvent, useMemo, useRef, useState, type PointerEvent, type RefObject } from "react";
 import useSWRImmutable from "swr/immutable";
 import { ErrorState, LoadingBlock } from "@/components/ui/States";
 import { formatClock } from "@/lib/format";
 import type { PersonaId } from "@/lib/stage/contract";
-import { loadIndex, loadTracks, type PerformanceTracks, type StagePerformance } from "@/lib/stage/manifest";
+import { loadStageIndex, loadTracks, type PerformanceTracks, type StagePerformance } from "@/lib/stage/manifest";
 import { safeLink } from "@/lib/stage/origin";
 import { STAGE_PERSONAS } from "@/lib/stage/personas";
+import { startInTap, toggleInTap } from "@/lib/stage/playback";
+import { STUDIO_URL, performanceOfJob, studioClient } from "@/lib/stage/studio";
+import { groupBySource, maqamName, retuningNote, sourceKey, type SourceGroup, variantLabel } from "@/lib/stage/variants";
 import { MOUTH_LEAD_S, mouthAt, opennessOf } from "@/lib/stage/visemes";
 import { useOnScreen, usePageVisible, useReducedMotion } from "./hooks";
 import { OriginBadge, OriginNote, PerformanceWarnings } from "./OriginBadge";
 import { PerformancePlayer } from "./PerformancePlayer";
 import { PersonaPicker } from "./PersonaPicker";
 import { createStageLive, type CastMember, type StageLive } from "./StageCanvas";
+import { StudioPanel } from "./StudioPanel";
 
 // three.js and the models are heavy and browser-only: load them on demand, never on the server.
 const StageCanvas = dynamic(() => import("./StageCanvas"), { ssr: false });
@@ -24,9 +28,9 @@ interface Show {
   tracks: PerformanceTracks;
 }
 
-/** Everything the Stage can play: each listed performance with its mouth and expression tracks. */
-async function loadShows(): Promise<{ shows: Show[]; failures: string[] }> {
-  const index = await loadIndex();
+/** Everything the Stage can play without the Studio: each listed performance with its mouth and expression tracks. */
+async function loadShows(): Promise<{ shows: Show[]; failures: string[]; packProblem: string | null }> {
+  const index = await loadStageIndex();
   const failures = index.failures.map((failure) => failure.message);
   const loaded = await Promise.all(
     index.performances.map(async (performance): Promise<Show | null> => {
@@ -38,19 +42,61 @@ async function loadShows(): Promise<{ shows: Show[]; failures: string[] }> {
       }
     }),
   );
-  return { shows: loaded.filter((show): show is Show => show !== null), failures };
+  return { shows: loaded.filter((show): show is Show => show !== null), failures, packProblem: index.packProblem };
+}
+
+/** The Studio on this laptop, when the site was built with its address. The public site has none. */
+const STUDIO = STUDIO_URL ? studioClient(STUDIO_URL) : null;
+
+/** Performances made in the Studio are remembered by id, so that reloading the page brings them back while the Studio still runs. */
+const MADE_KEY = "anyspeed.stage.made";
+const MADE_LIMIT = 12;
+
+function rememberedIds(): string[] {
+  try {
+    const stored: unknown = JSON.parse(window.localStorage.getItem(MADE_KEY) ?? "[]");
+    return Array.isArray(stored) ? stored.filter((id): id is string => typeof id === "string").slice(0, MADE_LIMIT) : [];
+  } catch {
+    return [];
+  }
+}
+
+function remember(ids: string[]): void {
+  try {
+    window.localStorage.setItem(MADE_KEY, JSON.stringify(ids.slice(0, MADE_LIMIT)));
+  } catch {
+    // Private windows may refuse storage; the performances then last until the page is reloaded.
+  }
+}
+
+/** Bring back what the Studio made earlier. Whatever it no longer has is quietly left out. */
+async function loadMade(): Promise<Show[]> {
+  if (!STUDIO) return [];
+  const client = STUDIO;
+  const found = await Promise.all(
+    rememberedIds().map(async (id): Promise<Show | null> => {
+      try {
+        const performance = performanceOfJob(client, await client.job(id));
+        return { performance, tracks: await loadTracks(performance) };
+      } catch {
+        return null;
+      }
+    }),
+  );
+  return found.filter((show): show is Show => show !== null);
 }
 
 const CAST: readonly CastMember[] = STAGE_PERSONAS.map(({ persona, avatar }) => ({ id: persona.id, modelUrl: avatar.model_url, preset: avatar.expression }));
 
-const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
+/** What a song with a single version says under its title. */
+const maqamLine = (performance: StagePerformance, style: string) => (performance.maqam_id ? `Maqam ${maqamName(performance.maqam_id)}` : style);
 
 export function StageExperience() {
   const { data, error, isLoading, mutate } = useSWRImmutable("stage:shows", loadShows);
   const [personaId, setPersonaId] = useState<PersonaId>(STAGE_PERSONAS[0].persona.id);
   const [chosen, setChosen] = useState<Partial<Record<PersonaId, string>>>({});
+  const [made, setMade] = useState<Show[]>([]);
   const [playing, setPlaying] = useState(false);
-  const [autoPlay, setAutoPlay] = useState(false);
   const [canvas, setCanvas] = useState<"loading" | "ready" | "failed">("loading");
 
   const stage = useRef<HTMLDivElement>(null);
@@ -62,8 +108,28 @@ export function StageExperience() {
   const visible = pageVisible && onScreen;
 
   const { persona, avatar } = STAGE_PERSONAS.find((p) => p.persona.id === personaId) ?? STAGE_PERSONAS[0];
-  const shows = data ? data.shows.filter((show) => show.performance.persona_id === personaId) : [];
-  const show = shows.find((s) => s.performance.id === chosen[personaId]) ?? shows[0] ?? null;
+  // Newest Studio performances first, then what came with the site.
+  const everything = useMemo(() => [...made, ...(data?.shows ?? [])], [made, data]);
+  /** One persona's performances as songs with their versions, and the one that is selected. */
+  const stageFor = (id: PersonaId, chosenId: string | undefined = chosen[id]) => {
+    const mine = everything.filter((entry) => entry.performance.persona_id === id);
+    const songs = groupBySource(mine.map((entry) => entry.performance));
+    const current = mine.find((entry) => entry.performance.id === chosenId) ?? mine.find((entry) => entry.performance.id === songs[0]?.variants[0].id) ?? null;
+    return { mine, songs, current };
+  };
+  const { mine: shows, songs, current: show } = stageFor(personaId);
+  const song = show ? (songs.find((group) => group.key === sourceKey(show.performance)) ?? null) : null;
+
+  // Bring back what the Studio made before this page was reloaded.
+  useEffect(() => {
+    let cancelled = false;
+    void loadMade().then((found) => {
+      if (!cancelled && found.length > 0) setMade((now) => [...now, ...found.filter((entry) => !now.some((other) => other.performance.id === entry.performance.id))]);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, []);
 
   // Hand the canvas what it reads each frame, then ask it for a frame so a paused stage also updates.
   useEffect(() => {
@@ -87,24 +153,59 @@ export function StageExperience() {
     };
   }, []);
 
+  /*
+   * Every handler below that starts sound does so before it returns (startInTap), on the one <audio>
+   * element the page keeps: that is what Safari and iPhones need. See lib/stage/playback.ts.
+   */
   const pickPersona = (id: PersonaId) => {
     if (id === personaId) return;
     live.current!.pendingSwitch = { to: id, at: performance.now() };
-    setAutoPlay(playing); // a persona that steps in mid-song carries on singing
-    setPlaying(false);
+    const audio = live.current!.audio;
+    const next = stageFor(id).current;
+    // A persona that steps in mid-song carries on singing.
+    if (audio && playing && next) void startInTap(audio, { src: next.performance.audio_src });
+    else audio?.pause();
     setPersonaId(id);
   };
-  const pickPerformance = (id: string) => {
-    if (id === show?.performance.id) return;
-    setAutoPlay(true);
-    setPlaying(false);
-    setChosen((before) => ({ ...before, [personaId]: id }));
+  const pickPerformance = (target: StagePerformance, at?: number) => {
+    if (target.id === show?.performance.id) return;
+    const audio = live.current!.audio;
+    if (audio) void startInTap(audio, { src: target.audio_src, at });
+    setChosen((before) => ({ ...before, [target.persona_id]: target.id }));
+  };
+  /** Another song: its version in the maqam being heard now when it has one, otherwise its first. */
+  const pickSong = (group: SourceGroup<StagePerformance>) => {
+    if (group.key === song?.key) return;
+    pickPerformance(group.variants.find((variant) => variant.maqam_id === show?.performance.maqam_id) ?? group.variants[0]);
+  };
+  /** Another version of the same excerpt carries on from the same place, so the two can be compared by ear. */
+  const pickVariant = (variant: StagePerformance) => {
+    const position = live.current!.audio?.currentTime ?? 0;
+    pickPerformance(variant, position < variant.duration_s - 1 ? position : 0);
   };
   const toggle = () => {
     const audio = live.current!.audio;
-    if (!audio) return;
-    if (audio.paused) void audio.play().catch(() => setPlaying(false));
-    else audio.pause();
+    if (audio && show) void toggleInTap(audio);
+  };
+  /** The Studio finished a performance: keep it, select it, and try to play it (a browser may want a tap first). */
+  const onMade = async (performance: StagePerformance) => {
+    let tracks: PerformanceTracks;
+    try {
+      tracks = await loadTracks(performance);
+    } catch (problem) {
+      console.warn("Stage: the new performance's tracks could not be read:", problem);
+      return;
+    }
+    setMade((now) => {
+      const next = [{ performance, tracks }, ...now.filter((entry) => entry.performance.id !== performance.id)];
+      remember(next.map((entry) => entry.performance.id));
+      return next;
+    });
+    if (performance.persona_id !== personaId) live.current!.pendingSwitch = { to: performance.persona_id, at: window.performance.now() };
+    setPersonaId(performance.persona_id);
+    setChosen((before) => ({ ...before, [performance.persona_id]: performance.id }));
+    const audio = live.current!.audio;
+    if (audio) void startInTap(audio, { src: performance.audio_src });
   };
   const seekBy = (seconds: number) => {
     const audio = live.current!.audio;
@@ -248,43 +349,83 @@ export function StageExperience() {
           <p className="eyebrow mb-3 text-ink-soft">{persona.name}&rsquo;s performances</p>
           {isLoading && <LoadingBlock label="Loading the performances…" />}
           {error !== undefined && <ErrorState error={error} onRetry={() => void mutate()} title="The performances could not be loaded" compact />}
-          {data && shows.length === 0 && <p className="text-ink-soft">There is no performance for {persona.name} yet.</p>}
-          {show && (
+          {data && shows.length === 0 && (
+            <p className="text-ink-soft">
+              There is no performance for {persona.name} yet{STUDIO ? ". Make one in the Studio below." : "."}
+            </p>
+          )}
+          {song && show && (
             <div className="flex flex-col gap-4">
-              <ul className="flex flex-col gap-2">
-                {shows.map(({ performance: item }) => {
-                  const current = item.id === show.performance.id;
+              <ul className="flex flex-col gap-2" aria-label="Songs">
+                {songs.map((group) => {
+                  const current = group.key === song.key;
+                  const first = group.variants[0];
                   return (
-                    <li key={item.id}>
+                    <li key={group.key}>
                       <button
                         type="button"
                         aria-pressed={current}
-                        onClick={() => pickPerformance(item.id)}
+                        onClick={() => pickSong(group)}
                         className={`flex w-full items-center justify-between gap-3 rounded-xl border border-ink px-3.5 py-2.5 text-left transition-colors ${
                           current ? "bg-lime" : "bg-paper hover:bg-mist"
                         }`}
                       >
                         <span className="min-w-0">
-                          <span className="block truncate font-medium">{item.source.title}</span>
-                          <span className="block text-sm text-ink-soft">{item.maqam_id ? `Maqam ${title(item.maqam_id)}` : persona.style}</span>
+                          <span className="block truncate font-medium">{group.title}</span>
+                          <span className="block truncate text-sm text-ink-soft">
+                            {group.variants.length === 1 ? maqamLine(first, persona.style) : `${group.variants.length} versions`}
+                            {group.artist ? ` · ${group.artist}` : ""}
+                          </span>
                         </span>
-                        <span className="num flex-none text-sm text-ink-soft">{formatClock(item.duration_s)}</span>
+                        <span className="num flex-none text-sm text-ink-soft">{formatClock(first.duration_s)}</span>
                       </button>
                     </li>
                   );
                 })}
               </ul>
-              <PerformancePlayer
-                key={show.performance.id}
-                performance={show.performance}
-                autoPlay={autoPlay}
-                onElement={(element) => {
-                  live.current!.audio = element;
-                }}
-                onPlayingChange={setPlaying}
-                onSeek={() => live.current!.redraw?.()}
-              />
-              <div className="flex flex-col gap-1.5 border-t border-line pt-3">
+              <div role="group" aria-label="Maqam" data-testid="maqam-picker" className="flex flex-col gap-2">
+                <p className="eyebrow text-ink-soft">Maqam</p>
+                <div className="flex flex-wrap gap-2">
+                  {song.variants.map((variant) => {
+                    const current = variant.id === show.performance.id;
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        aria-pressed={current}
+                        data-maqam={variant.maqam_id ?? "none"}
+                        onClick={() => pickVariant(variant)}
+                        className={`rounded-xl border border-ink px-3 py-1.5 text-sm transition-colors ${current ? "bg-ink text-paper" : "bg-paper hover:bg-mist"}`}
+                      >
+                        {variantLabel(variant, song)}
+                      </button>
+                    );
+                  })}
+                </div>
+                {song.variants.length === 1 && (
+                  <p className="text-sm text-ink-soft">
+                    This excerpt exists in one version{STUDIO ? ". Make another maqam of it in the Studio below." : "."}
+                  </p>
+                )}
+                {retuningNote(show.performance) && (
+                  <p className="text-sm text-ink-soft" data-testid="retuning-note">
+                    {retuningNote(show.performance)}
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
+          <div className={show ? "mt-4 flex flex-col gap-4" : undefined}>
+            <PerformancePlayer
+              performance={show?.performance ?? null}
+              onElement={(element) => {
+                live.current!.audio = element;
+              }}
+              onPlayingChange={setPlaying}
+              onSeek={() => live.current!.redraw?.()}
+            />
+            {show && (
+              <div className="flex flex-col gap-1.5 border-t border-line pt-3" data-testid="performance-credits">
                 <div className="flex flex-wrap items-center gap-2">
                   <OriginBadge performance={show.performance} />
                   <OriginNote performance={show.performance} />
@@ -292,7 +433,9 @@ export function StageExperience() {
                 <PerformanceWarnings performance={show.performance} />
                 <p className="text-sm text-ink-soft">
                   Source: {show.performance.source.title}
-                  {show.performance.source.artist ? `, ${show.performance.source.artist}` : ""}. Licence:{" "}
+                  {show.performance.source.artist ? `, ${show.performance.source.artist}` : ""}
+                  {show.performance.source.kind === "library" ? ` (${formatClock(show.performance.source.start_s)}–${formatClock(show.performance.source.start_s + show.performance.source.duration_s)} of its preview clip)` : ""}
+                  . Licence:{" "}
                   {licenseLink ? (
                     <a className="link" href={licenseLink} rel="noreferrer">
                       {show.performance.source.license}
@@ -303,14 +446,21 @@ export function StageExperience() {
                   .
                 </p>
               </div>
-            </div>
-          )}
+            )}
+          </div>
           {data && data.failures.length > 0 && (
             <p role="alert" className="mt-3 text-sm text-fail">
               {data.failures.length === 1 ? "One performance" : `${data.failures.length} performances`} could not be read and {data.failures.length === 1 ? "is" : "are"} left out.
             </p>
           )}
+          {data?.packProblem && (
+            <p role="status" data-testid="pack-problem" className="mt-3 text-sm text-ink-soft">
+              {data.packProblem} These are the samples that come with the site.
+            </p>
+          )}
         </section>
+
+        {STUDIO && <StudioPanel client={STUDIO} persona={persona} onMade={(performance) => void onMade(performance)} />}
 
         <section aria-label="How the stage works" className="card-flat bg-mist p-5 text-sm leading-relaxed text-ink-soft">
           <p>

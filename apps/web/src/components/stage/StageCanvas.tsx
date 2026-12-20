@@ -3,18 +3,19 @@
 /**
  * The 3D part of the Stage: one canvas holding every persona of the cast, of which one is shown.
  *
- * - All models load together and are drawn once off screen, so switching character later only flips which
- *   one is visible: no loading, no shader compiling at that moment.
+ * - The persona on stage loads first, on its own, so the first character is on screen after one model's
+ *   download instead of four. The others follow at once; each is drawn once off screen when it arrives, so
+ *   switching to it later only flips which one is visible: no loading, no shader compiling at that moment.
  * - Nothing is drawn unless something changes. While a performance plays (and the canvas is in view) a
  *   frame is drawn per display refresh; otherwise the canvas is still.
  * - The mouth follows `audio.currentTime` through lib/stage. No Web Audio node touches the sound.
  * - Lighting is made here (three lights and a generated room for reflections). No file is fetched for it.
  */
 import { Canvas, useFrame, useLoader, useThree } from "@react-three/fiber";
-import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode, type RefObject } from "react";
+import { Component, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from "react";
 import { NeutralToneMapping, PMREMGenerator, Vector3, WebGLRenderTarget, type Group, type Mesh } from "three";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
-import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
+import { GLTFLoader, type GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { ExpressionTrack, VisemeTrack } from "@/lib/stage/contract";
 import { REST_POSE, type ExpressionPreset } from "@/lib/stage/expression";
 import { createPerformer, stepPerformer, type PerformerState } from "@/lib/stage/performer";
@@ -126,7 +127,7 @@ function Lights({ glow }: { glow: string }) {
 }
 
 interface CastProps {
-  /** Every character, all loaded at once. Keep the array's identity stable between renders. */
+  /** Every character. The active one is loaded first, the others right after. Keep the array's identity stable between renders. */
   cast: readonly CastMember[];
   activeId: string;
   liveRef: RefObject<StageLive>;
@@ -135,10 +136,59 @@ interface CastProps {
   onSwitched?: (milliseconds: number) => void;
 }
 
+/**
+ * The cast's models: the one on stage when the canvas opened comes first and alone (this is the only part
+ * that suspends); the others are fetched once it has arrived and appear in the list as they do. An entry
+ * is null until its model is there.
+ */
+function useCastModels(urls: readonly string[], activeUrl: string): { models: (GLTF | null)[]; failed: ReadonlySet<string> } {
+  const [firstUrl] = useState(activeUrl);
+  const first = useLoader(GLTFLoader, firstUrl);
+  const [rest, setRest] = useState<ReadonlyMap<string, GLTF>>(() => new Map());
+  const [failed, setFailed] = useState<ReadonlySet<string>>(() => new Set());
+  useEffect(() => {
+    let cancelled = false;
+    const loader = new GLTFLoader();
+    for (const url of urls) {
+      if (url === firstUrl) continue;
+      loader.loadAsync(url).then(
+        (model) => {
+          if (!cancelled) setRest((before) => new Map(before).set(url, model));
+        },
+        (problem) => {
+          console.warn(`Stage: ${url} could not be loaded:`, problem);
+          if (!cancelled) setFailed((before) => new Set(before).add(url));
+        },
+      );
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [urls, firstUrl]);
+  const models = useMemo(() => urls.map((url) => (url === firstUrl ? first : (rest.get(url) ?? null))), [urls, firstUrl, first, rest]);
+  return { models, failed };
+}
+
+/** One rig per model, made once: a rig that changed identity would make its persona step in again. */
+const RIGS = new WeakMap<object, StageRig>();
+function rigOf(model: GLTF): StageRig {
+  let rig = RIGS.get(model.scene);
+  if (!rig) {
+    rig = bindRig(model.scene);
+    RIGS.set(model.scene, rig);
+  }
+  return rig;
+}
+
 function Cast({ cast, activeId, liveRef, onReady, onSwitched }: CastProps) {
   const urls = useMemo(() => cast.map((member) => member.modelUrl), [cast]);
-  const models = useLoader(GLTFLoader, urls);
-  const rigs: StageRig[] = useMemo(() => models.map((model) => bindRig(model.scene)), [models]);
+  const activeIndex = Math.max(0, cast.findIndex((member) => member.id === activeId));
+  const { models, failed } = useCastModels(urls, urls[activeIndex]);
+  // A persona whose model cannot be had is a stage without a character: say so through the boundary.
+  if (failed.has(urls[activeIndex])) throw new Error(`the model of ${cast[activeIndex].id} could not be loaded`);
+  const rigs: (StageRig | null)[] = useMemo(() => models.map((model) => (model ? rigOf(model) : null)), [models]);
+  const activeRig = rigs[activeIndex];
+  const idleSmile = cast[activeIndex].preset.idle_smile;
   const performerRef = useRef<PerformerState>(null);
   const gl = useThree((three) => three.gl);
   const scene = useThree((three) => three.scene);
@@ -146,13 +196,17 @@ function Cast({ cast, activeId, liveRef, onReady, onSwitched }: CastProps) {
   const invalidate = useThree((three) => three.invalidate);
   const turntable = useRef<Group>(null);
   const entered = useRef<number | null>(null);
-  const activeIndex = Math.max(0, cast.findIndex((member) => member.id === activeId));
+  const prepared = useRef(new WeakSet<StageRig>());
+  const announced = useRef(false);
 
-  // Once, after loading: put every persona in its resting pose and draw them all off screen, so that
-  // their geometry and shaders are already on the graphics card when one of them is first shown.
+  // As each model arrives: put its persona in the resting pose and draw it once off screen, so that its
+  // geometry and shaders are already on the graphics card when it is first shown.
   useLayoutEffect(() => {
-    const groups = models.map((model) => model.scene);
+    let fresh = false;
     rigs.forEach((rig, i) => {
+      if (!rig || prepared.current.has(rig)) return;
+      prepared.current.add(rig);
+      fresh = true;
       applyMouth(rig, REST_MOUTH);
       applyExpression(rig, REST_POSE, 0, cast[i].preset.idle_smile);
       if (rig.missing.length > 0) console.warn(`Stage: ${cast[i].id} lacks ${rig.missing.join(", ")}`);
@@ -166,6 +220,8 @@ function Cast({ cast, activeId, liveRef, onReady, onSwitched }: CastProps) {
         if ((object as Mesh).isMesh) object.frustumCulled = false;
       });
     });
+    if (!fresh) return;
+    const groups = models.flatMap((model) => (model ? [model.scene] : []));
     const shown = groups.map((group) => group.visible);
     groups.forEach((group) => {
       group.visible = true;
@@ -178,7 +234,10 @@ function Cast({ cast, activeId, liveRef, onReady, onSwitched }: CastProps) {
     groups.forEach((group, i) => {
       group.visible = shown[i];
     });
-    onReady();
+    if (!announced.current) {
+      announced.current = true;
+      onReady();
+    }
     invalidate();
     // The pose and warm-up belong to the models, not to which persona is active.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -186,15 +245,15 @@ function Cast({ cast, activeId, liveRef, onReady, onSwitched }: CastProps) {
 
   // A new persona steps in: the one that leaves goes back to rest, the performer starts afresh.
   useEffect(() => {
+    if (!activeRig) return;
     entered.current = performance.now();
     performerRef.current = createPerformer();
     invalidate();
     return () => {
-      const rig = rigs[activeIndex];
-      applyMouth(rig, REST_MOUTH);
-      applyExpression(rig, REST_POSE, 0, cast[activeIndex].preset.idle_smile);
+      applyMouth(activeRig, REST_MOUTH);
+      applyExpression(activeRig, REST_POSE, 0, idleSmile);
     };
-  }, [activeIndex, rigs, cast, invalidate]);
+  }, [activeRig, idleSmile, invalidate]);
 
   useFrame((three) => {
     const state = liveRef.current;
@@ -212,8 +271,10 @@ function Cast({ cast, activeId, liveRef, onReady, onSwitched }: CastProps) {
       seed: activeIndex + 1,
       reducedMotion: state.reducedMotion,
     });
-    applyMouth(rigs[activeIndex], frame.mouth);
-    applyExpression(rigs[activeIndex], frame.pose, frame.blink, frame.smile);
+    if (activeRig) {
+      applyMouth(activeRig, frame.mouth);
+      applyExpression(activeRig, frame.pose, frame.blink, frame.smile);
+    }
     state.stats.frames += 1;
     state.stats.time = frame.time;
     state.stats.mouthOpen = opennessOf(frame.mouth);
@@ -237,7 +298,8 @@ function Cast({ cast, activeId, liveRef, onReady, onSwitched }: CastProps) {
     }
 
     const pending = state.pendingSwitch;
-    if (pending && pending.to === activeId) {
+    // A persona whose model is still on its way is not on screen yet: the switch stays pending until it is.
+    if (pending && pending.to === activeId && activeRig) {
       state.pendingSwitch = null;
       // This frame draws the new persona; the next animation frame is the first moment it is on screen.
       requestAnimationFrame(() => onSwitched?.(performance.now() - pending.at));
@@ -247,9 +309,7 @@ function Cast({ cast, activeId, liveRef, onReady, onSwitched }: CastProps) {
 
   return (
     <group ref={turntable}>
-      {models.map((model, i) => (
-        <primitive key={cast[i].id} object={model.scene} visible={i === activeIndex} />
-      ))}
+      {models.map((model, i) => model && <primitive key={cast[i].id} object={model.scene} visible={i === activeIndex} />)}
     </group>
   );
 }

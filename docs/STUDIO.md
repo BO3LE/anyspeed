@@ -696,3 +696,31 @@ Two points this phase raised about the coordinator's own documents were settled 
    decision on the reference voice first.
 7. Decide the open points of roadmap section 8: presentation date, account holder, Arabic
    recordings, which three personas get voices, avatar style, landing Phase 1.
+
+## 13. Phase 6: what was added and checked (20 December 2026)
+
+- **The real packages are installed** next to the Studio (`pip install -e ../../packages/maqam -e
+  ../../packages/visemes`). `/health` names them (`maqam 0.1.0`, `visemes 1.0.0`), and
+  `tests/test_real_stages.py` runs the pipeline through them; the other tests keep the stand-ins
+  through the `stand_in_stages` fixture.
+- **Demo pack.** `python -m studio.pack --out DIR [--from DIR] [--id ID …] [--origin …]
+  [--with-samples] [--with-pitch]` copies finished performances into a folder with an `index.json`
+  the website can read. It validates each manifest against the contract, leaves out mock results
+  and the built-in test tones unless asked, replaces only a pack it made earlier, and refuses a
+  folder that holds anything else. Twelve local-voice performances (four personas, as sung and two
+  maqamat each) made a pack of 1,636 KB; each took 1.2 s as sung and 2.9–3.3 s with a maqam, once the
+  song's separation was cached. Publishing a pack is not done here: it is derived audio.
+- **Website panel.** `apps/web/src/components/stage/StudioPanel.tsx` talks to this service from a
+  browser on the same machine (`STUDIO_CORS_ORIGINS` must name the website's address when it is
+  not `localhost:3000`). It shows the credit meter from `GET /v1/credits`, asks `POST /v1/estimate`
+  before a live request and shows the answer for confirmation, follows the job, and offers the
+  local voice when a request fails.
+- **Rehearsal with the network off.** Run against `tests/fake_elevenlabs.py` on a loopback port
+  (the Studio labels such results `mock`, never `live`): the estimate was 120 credits and the
+  ledger recorded the 138 the fake charged; the same request again came from the cache at no
+  cost; after the fake was stopped the cached request still played, and a new one was sung by the
+  local voice with the notice "ElevenLabs was not used (provider_unavailable): ElevenLabs could not
+  be reached (ConnectError)". Nothing in this run reached ElevenLabs.
+- **Wording.** The engine's tonic notice now ends "If that is wrong, set the tonic yourself."
+- **Still open:** everything in sections 11 and 12: a real conversion (needs the account and the
+  owner's go-ahead) and judging the results by ear.

@@ -21,7 +21,7 @@ export interface OriginNote {
 const NOTES: Record<Origin, Pick<OriginNote, "label" | "text" | "converted">> = {
   live: { label: "LIVE", text: "Voice converted just now.", converted: true },
   cached: { label: "CACHED", text: "Voice converted earlier and played back from the cache.", converted: true },
-  local: { label: "LOCAL", text: "Made on this computer without the voice service. This is not a voice conversion.", converted: false },
+  local: { label: "LOCAL", text: "Made by the Studio's own local voice processing, without the voice service. This is not a voice conversion.", converted: false },
   mock: { label: "MOCK", text: "Development sample from a synthesiser. This is not a voice conversion.", converted: false },
 };
 

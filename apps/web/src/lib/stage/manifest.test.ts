@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { MAX_PREVIEW_SECONDS, PERSONA_IDS } from "./contract";
-import { ManifestError, loadIndex, loadTracks, parseExpressionTrack, parseIndex, parsePerformance, parseVisemeTrack, performancesFor, resolveUrl, SAMPLES_INDEX_URL } from "./manifest";
+import { ManifestError, loadIndex, loadStageIndex, loadTracks, packIndexUrl, parseExpressionTrack, parseIndex, parsePerformance, parseVisemeTrack, performancesFor, resolveUrl, SAMPLES_INDEX_URL } from "./manifest";
 
 const PUBLIC = fileURLToPath(new URL("../../../public", import.meta.url));
 /** Reads the site's own files as the browser would fetch them. */
@@ -143,5 +143,55 @@ describe("the sample performances shipped with the site", () => {
       expect(Math.abs(tracks.expression!.energy.length * tracks.expression!.hop_s - p.duration_s)).toBeLessThan(0.1);
       expect(readFileSync(`${PUBLIC}${p.audio_src}`).byteLength).toBeGreaterThan(10_000);
     }
+  });
+});
+
+describe("the demo pack", () => {
+  it("accepts a path on this site or an https address, and nothing else", () => {
+    expect(packIndexUrl("/stage/pack/index.json")).toBe("/stage/pack/index.json");
+    expect(packIndexUrl(" https://store.example.com/stage/index.json ")).toBe("https://store.example.com/stage/index.json");
+    expect(packIndexUrl(undefined)).toBeNull();
+    expect(packIndexUrl("")).toBeNull();
+    expect(packIndexUrl("//evil.example.com/index.json")).toBeNull();
+    expect(packIndexUrl("http://store.example.com/index.json")).toBeNull();
+    expect(packIndexUrl("javascript:alert(1)")).toBeNull();
+  });
+
+  const PACK = "https://store.example.com/stage/index.json";
+  const packFiles: Record<string, unknown> = {
+    [PACK]: { schema: "anyspeed.performance-index/1", performances: ["a/performance.json"] },
+    "https://store.example.com/stage/a/performance.json": { ...valid(), id: "from-the-pack" },
+  };
+  const withPack = async (url: string): Promise<unknown> => (url in packFiles ? packFiles[url] : fromDisk(url));
+
+  it("plays the pack when one is configured and usable", async () => {
+    const stage = await loadStageIndex(PACK, withPack);
+    expect(stage.source).toBe("pack");
+    expect(stage.packProblem).toBeNull();
+    expect(stage.performances.map((p) => p.id)).toEqual(["from-the-pack"]);
+    expect(stage.performances[0].audio_src).toBe("https://store.example.com/stage/a/audio.mp3");
+  });
+
+  it("falls back to the shipped samples when the pack cannot be reached, and says why", async () => {
+    const stage = await loadStageIndex(PACK, async (url) => {
+      if (url.startsWith("https://")) throw new ManifestError("HTTP 503", url);
+      return fromDisk(url);
+    });
+    expect(stage.source).toBe("samples");
+    expect(stage.packProblem).toMatch(/could not be loaded: HTTP 503/);
+    expect(stage.performances.length).toBeGreaterThan(0);
+  });
+
+  it("falls back when the pack lists nothing usable", async () => {
+    const stage = await loadStageIndex(PACK, async (url) => (url === PACK ? { schema: "anyspeed.performance-index/1", performances: [] } : fromDisk(url)));
+    expect(stage.source).toBe("samples");
+    expect(stage.packProblem).toMatch(/no usable performance/);
+  });
+
+  it("plays the samples when no pack is configured", async () => {
+    const stage = await loadStageIndex(null, fromDisk);
+    expect(stage.source).toBe("samples");
+    expect(stage.packProblem).toBeNull();
+    expect(stage.failures).toEqual([]);
   });
 });

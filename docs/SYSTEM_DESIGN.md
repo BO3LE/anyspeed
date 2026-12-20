@@ -486,3 +486,50 @@ written.
   design of the calibration); clips shorter than 5 s are less reliable.
 - 500 tracks, no distractors: accuracy numbers are easier than the paper's.
 - The speed estimate needs ≥ 5 s of audio.
+
+## 17. The Stage and the Studio (personas and maqam)
+
+Added after the recognition system, and separate from it: nothing here runs in the recognition API.
+The plan is [`PERSONA_ROADMAP.md`](PERSONA_ROADMAP.md); the shared types and endpoints are
+[`STUDIO_CONTRACT.md`](STUDIO_CONTRACT.md); each part has its own document
+([`STUDIO.md`](STUDIO.md), [`AVATARS.md`](AVATARS.md), [`MAQAM_ENGINE.md`](MAQAM_ENGINE.md)).
+
+```
+ presenter's laptop only                              public website (static)
+ ┌──────────────────────────────────────────┐         ┌─────────────────────────────────┐
+ │ Studio  127.0.0.1:8100                   │  pack   │ /stage                          │
+ │ cut → separate → voice → maqam → mix     │ ──────▶ │ reads a performance index:      │
+ │        → mouth shapes                    │ (files) │   the demo pack, else the       │
+ │ voice: ElevenLabs (only if switched on   │         │   samples shipped with the site │
+ │        and confirmed) | cache | local    │ ◀─────  │ Studio panel only when the      │
+ │ ledger: monthly cap, reserve             │  HTTP   │ build names a loopback address  │
+ └──────────────────────────────────────────┘ (laptop)└─────────────────────────────────┘
+```
+
+- **A performance is a folder**: `performance.json` (who sings, which song and licence, maqam,
+  origin, provider, credits, notices), the audio, the mouth-shape track and the expression track.
+  The Stage plays any index of such folders, so the same page serves the shipped samples, a demo
+  pack and what the Studio has just made.
+- **The public site never needs the Studio.** `NEXT_PUBLIC_STUDIO_URL` is accepted only for
+  `http://127.0.0.1`, `localhost` or `[::1]`; unset, the panel is not rendered and no request leaves
+  for it. `NEXT_PUBLIC_STAGE_INDEX_URL` names a pack; if it cannot be read the page says so and
+  falls back to the shipped samples.
+- **Credit safety.** ElevenLabs is called only when the Studio was started with live conversion on
+  *and* the request asks for it; the website asks for it only after showing the estimate and
+  getting a confirmation. An identical request is served from the cache. The ledger enforces a
+  monthly cap and keeps a reserve for the demonstration. Any failure of the service ends in the
+  local voice with a notice, never in an error page.
+- **Honest labels.** Every performance shows its origin: `live` and `cached` are ElevenLabs
+  conversions and carry "Voice conversion: elevenlabs.io"; `local` is our signal processing and
+  `mock` a synthesiser, and both say that they are not a voice conversion.
+- **Licences.** The Studio refuses a song whose licence forbids changes or could not be verified,
+  and each performance carries the song's licence and link.
+- **Loading.** three.js and the models are loaded by `/stage` alone (the navigation link to it is
+  not prefetched). The persona on stage loads first; the other three follow and are drawn once off
+  screen, so a switch shows the new character in about 30 ms.
+- **Sound in Safari and on iPhones.** One `<audio>` element, never remounted; a new file is set and
+  played inside the same click or tap; `navigator.audioSession.type` is set to `playback` where it
+  exists. The mouth follows `audio.currentTime` from a precomputed track: no Web Audio node touches
+  the sound.
+- **Not verified:** a real ElevenLabs conversion, listening tests, Firefox, Safari itself and a
+  real iPhone ([`STATUS.md`](STATUS.md)).
