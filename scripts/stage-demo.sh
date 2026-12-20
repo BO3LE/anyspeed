@@ -16,8 +16,19 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 STUDIO="$ROOT/services/studio"
 WEB="$ROOT/apps/web"
 API="$ROOT/services/api"
-API_PYTHON="${ANYSPEED_PYTHON:-/Applications/anaconda3/envs/anyspeed/bin/python}"
 LOGS="$STUDIO/var/demo-logs"
+
+# A virtualenv keeps its python in bin/ (macOS, Linux) or Scripts/ (Windows).
+venv_python() {   # venv_python DIR -> prints the interpreter path, or nothing
+  for cand in "$1/bin/python" "$1/Scripts/python.exe" "$1/Scripts/python"; do
+    [ -x "$cand" ] && { echo "$cand"; return 0; }
+  done
+  return 1
+}
+# Recognition API interpreter: $ANYSPEED_PYTHON, else services/api/.venv, else the old conda env, else none.
+API_PYTHON="${ANYSPEED_PYTHON:-$(venv_python "$API/.venv" || true)}"
+[ -n "$API_PYTHON" ] || API_PYTHON="/Applications/anaconda3/envs/anyspeed/bin/python"
+STUDIO_PYTHON="$(venv_python "$STUDIO/.venv" || true)"
 
 LIVE=0
 DEV=0
@@ -29,14 +40,19 @@ for arg in "$@"; do
   esac
 done
 
+port_in_use() {
+  if command -v lsof >/dev/null 2>&1; then lsof -nP -iTCP:"$1" -sTCP:LISTEN >/dev/null 2>&1
+  elif command -v netstat >/dev/null 2>&1; then netstat -an 2>/dev/null | grep -E "[:.]$1[[:space:]].*LISTEN" >/dev/null
+  else (exec 3<>"/dev/tcp/127.0.0.1/$1") 2>/dev/null; fi
+}
 for port in 3000 8000 8100; do
-  if lsof -nP -iTCP:$port -sTCP:LISTEN >/dev/null 2>&1; then
+  if port_in_use $port; then
     echo "Port $port is already in use. The demo may already be running: open http://localhost:3000/stage"
     echo "Otherwise stop the program on that port first; this script stops only what it started."
     exit 1
   fi
 done
-[ -x "$STUDIO/.venv/bin/python" ] || { echo "The Studio's environment is missing: see services/studio/README.md"; exit 1; }
+[ -n "$STUDIO_PYTHON" ] || { echo "The Studio's environment is missing: see services/studio/README.md"; exit 1; }
 [ -d "$WEB/node_modules" ] || { echo "The website's packages are missing: run npm install in apps/web"; exit 1; }
 
 mkdir -p "$LOGS"
@@ -47,7 +63,15 @@ if command -v caffeinate >/dev/null 2>&1; then caffeinate -dims -w $$ & fi
 stop_all() {
   echo
   echo "Stopping the demo..."
-  for pid in "${PIDS[@]}"; do kill "$pid" 2>/dev/null; done
+  for pid in "${PIDS[@]}"; do
+    # Git Bash on Windows: a native process has a separate Windows id, and a venv's python or npx
+    # starts a child that plain kill leaves running; taskkill /T stops the whole tree.
+    if [ -r "/proc/$pid/winpid" ] && command -v taskkill >/dev/null 2>&1; then
+      taskkill //F //T //PID "$(cat "/proc/$pid/winpid")" >/dev/null 2>&1
+    else
+      kill "$pid" 2>/dev/null
+    fi
+  done
   wait 2>/dev/null
 }
 trap stop_all EXIT
@@ -66,10 +90,10 @@ wait_for() {   # wait_for URL NAME SECONDS
 if [ $LIVE -eq 1 ]; then
   echo "Studio: ElevenLabs conversion is ON for this run (each request still asks before it spends)."
   ( cd "$STUDIO" && exec env STUDIO_ELEVENLABS_LIVE=1 STUDIO_ELEVENLABS_BASE_URL=https://api.elevenlabs.io STUDIO_PRESENTATION=1 \
-      .venv/bin/python -m studio ) >"$LOGS/studio.log" 2>&1 &
+      "$STUDIO_PYTHON" -m studio ) >"$LOGS/studio.log" 2>&1 &
 else
   echo "Studio: ElevenLabs conversion is OFF. Nothing can be spent."
-  ( cd "$STUDIO" && exec env STUDIO_ELEVENLABS_LIVE=0 STUDIO_ELEVENLABS_BASE_URL= .venv/bin/python -m studio ) >"$LOGS/studio.log" 2>&1 &
+  ( cd "$STUDIO" && exec env STUDIO_ELEVENLABS_LIVE=0 STUDIO_ELEVENLABS_BASE_URL= "$STUDIO_PYTHON" -m studio ) >"$LOGS/studio.log" 2>&1 &
 fi
 PIDS+=($!)
 wait_for http://127.0.0.1:8100/health "The Studio" 30 || exit 1

@@ -119,6 +119,13 @@ def _int(name: str, value: str | None, default: int, *, minimum: int = 0) -> int
     return number
 
 
+def _default_separation_python() -> Path:
+    # a virtualenv keeps its interpreter in bin/ (macOS, Linux) or Scripts/ (Windows)
+    venv = STUDIO_DIR / ".venv-separation"
+    windows = venv / "Scripts" / "python.exe"
+    return windows if windows.exists() else venv / "bin" / "python"
+
+
 def _path(value: str | None, default: Path) -> Path:
     # absolute, but symlinks are kept: a virtualenv's python is a link, and following it would leave the virtualenv
     return Path(os.path.abspath(Path(value).expanduser())) if value and value.strip() else default
@@ -146,7 +153,7 @@ class Settings:
     max_long_seconds: float = MAX_LONG_SECONDS
     # --- pipeline ---
     separator: str = "auto"                  # "auto"/"demucs": Demucs when installed; "pass-through": never separate
-    separation_python: Path = STUDIO_DIR / ".venv-separation" / "bin" / "python"     # PyTorch and Demucs live here, not in .venv
+    separation_python: Path = _default_separation_python()     # PyTorch and Demucs live here, not in .venv
     models_dir: Path = STUDIO_DIR / "models"                                         # the Demucs weights, fetched once
     separation_model: str = "htdemucs"
     separation_threads: int = 4              # the contract's limit of four cores per phase
@@ -229,7 +236,7 @@ class Settings:
             credits_per_minute=_int("STUDIO_CREDITS_PER_MINUTE", get("STUDIO_CREDITS_PER_MINUTE"), DEFAULT_CREDITS_PER_MINUTE, minimum=1),
             max_upload_bytes=_int("STUDIO_MAX_UPLOAD_MB", get("STUDIO_MAX_UPLOAD_MB"), DEFAULT_MAX_UPLOAD_MB, minimum=1) * 1024 * 1024,
             separator=(get("STUDIO_SEPARATOR") or "auto").strip(),
-            separation_python=_path(get("STUDIO_SEPARATION_PYTHON"), STUDIO_DIR / ".venv-separation" / "bin" / "python"),
+            separation_python=_path(get("STUDIO_SEPARATION_PYTHON"), _default_separation_python()),
             models_dir=_path(get("STUDIO_MODELS_DIR"), STUDIO_DIR / "models"),
             separation_model=(get("STUDIO_SEPARATION_MODEL") or "htdemucs").strip(),
             separation_threads=_int("STUDIO_SEPARATION_THREADS", get("STUDIO_SEPARATION_THREADS"), 4, minimum=1),
