@@ -17,7 +17,7 @@ import pytest
 from studio import audio
 from studio.app import build_studio, create_app
 from studio.errors import StudioError
-from studio.pipeline import NOT_SEPARATED, PerformanceRequest, run_performance
+from studio.pipeline import NO_SINGING, NOT_SEPARATED, PerformanceRequest, run_performance, vocal_share
 from studio.separate import STEMS, WORKER, DemucsSeparator, SeparationError, label
 
 from .conftest import REPO_TRACKS, as_real, live
@@ -207,9 +207,10 @@ def test_health_and_estimates_follow_what_is_installed(settings, fake, sample):
         assert client.get("/health").json()["stages"]["separate"] == "pass-through"
         request = {"persona_id": "rashed", "duration_s": 3.0, "source": {"kind": "library", "track_id": row["id"]}}
         blocked = client.post("/v1/estimate", json=request).json()
-        assert (blocked["provider"], blocked["credits"], blocked["allowed"]) == ("local-dsp", 0, True) and "whole mix" in blocked["reason"]
+        assert (blocked["provider"], blocked["credits"], blocked["allowed"]) == ("local-dsp", 0, True)
+        assert "could not be separated" in blocked["reason"]
         strict = client.post("/v1/estimate", json={**request, "provider": "elevenlabs"}).json()
-        assert strict["allowed"] is False and "whole mix" in strict["reason"]
+        assert strict["allowed"] is False and "could not be separated" in strict["reason"]
         app.state.studio.separator = install_fake(settings)                 # as if the environment had just been installed
         assert client.get("/health").json()["stages"]["separate"] == "demucs htdemucs"
         before = client.post("/v1/estimate", json=request).json()
@@ -219,3 +220,103 @@ def test_health_and_estimates_follow_what_is_installed(settings, fake, sample):
         assert job["performance"]["origin"] == "live" and "warnings" not in job
         after = client.post("/v1/estimate", json=request).json()
         assert (after["credits"], after["cached"]) == (0, True)             # the stems and the conversion are both cached now
+
+
+# ---------------------------------------------------------------- credits are not spent on next to nothing
+
+def test_an_excerpt_with_almost_no_singing_is_never_sent_for_paid_conversion(settings, fake, sample):
+    row = library_track(settings, sample)
+    source = {"kind": "library", "track_id": row["id"]}
+    studio, personas, ledger = build_studio(live(settings, fake), as_real)  # live is on and rashed has a voice
+    studio.separator = install_fake(settings, "instrumental")              # the vocal stem is 1 % of the amplitude
+    quiet = perform(studio, personas, "1" * 32, source=source, provider="local-dsp")
+    assert len(quiet.warnings) == 1 and quiet.warnings[0].startswith(f"{NO_SINGING}: the vocal stem holds 0.0 % of its energy")
+    asked = perform(studio, personas, "2" * 32, source=source, allow_live=True)
+    assert (asked.origin, asked.provider) == ("local", "local-dsp")
+    assert asked.warnings[1] == "ElevenLabs was not used: there is almost no singing in this excerpt. The local-dsp voice was used instead."
+    with pytest.raises(StudioError) as refused:
+        perform(studio, personas, "3" * 32, source=source, provider="elevenlabs", allow_live=True)
+    assert refused.value.code == "provider_unavailable" and "almost no singing" in refused.value.message
+    assert fake.requests == [] and ledger.calls() == []                     # not a request, not a credit
+    assert len(calls(settings)) == 1                                        # and the song was separated once
+
+
+def test_the_share_of_singing_is_measured_on_the_stems(settings, sample):
+    mix = sample[: 2 * audio.SR]
+    assert abs(vocal_share(install_fake(settings).separate(mix, audio.SR), mix) - 0.25) < 1e-3              # half the amplitude
+    assert vocal_share(install_fake(settings, "instrumental").separate(mix[1000:], audio.SR), mix[1000:]) < 2e-4
+    assert vocal_share({"vocals": np.zeros(10, dtype=np.float32)}, np.zeros(10, dtype=np.float32)) == 0.0
+    assert settings.min_vocal_share == 0.01
+
+
+def test_a_silent_recording_is_not_sent_either(settings, fake):
+    studio, personas, ledger = build_studio(live(settings, fake), as_real)
+    hiss = (1e-4 * np.sin(np.arange(3 * audio.SR) / 7.0)).astype(np.float32)           # about -83 dBFS
+    meta = studio.sources.uploads.add(_wav(hiss), license_text="own recording", filename="empty-take.wav")
+    source = {"kind": "recording", "upload_id": meta["upload_id"]}
+    take = perform(studio, personas, "1" * 32, source=source, allow_live=True)
+    assert take.origin == "local" and fake.requests == []
+    assert take.warnings[0] == "The recording is almost silent." and "almost silent" in take.warnings[1]
+
+
+def test_an_estimate_knows_about_a_song_without_singing_once_it_is_separated(settings, fake, sample):
+    import httpx
+    row = library_track(settings, sample)
+    app = create_app(live(settings, fake), provider_factory=as_real)
+    app.state.studio.separator = install_fake(settings, "instrumental")
+    with Served(app) as served, httpx.Client(base_url=served.url, timeout=30, trust_env=False) as client:
+        request = {"persona_id": "rashed", "duration_s": 3.0, "source": {"kind": "library", "track_id": row["id"]}}
+        unknown = client.post("/v1/estimate", json=request).json()          # not separated yet: the estimate cannot know
+        assert (unknown["provider"], unknown["credits"], unknown["allowed"]) == ("elevenlabs", 60, True) and calls(settings) == []
+        job = client.post("/v1/performances", json={**request, "allow_live": True}).json()
+        assert job["performance"]["origin"] == "local" and fake.conversions == 0
+        known = client.post("/v1/estimate", json=request).json()
+        assert (known["provider"], known["credits"], known["allowed"]) == ("local-dsp", 0, True)
+        assert "almost no singing" in known["reason"]
+
+
+# ---------------------------------------------------------------- the real worker's own rules (standard library only: no PyTorch here)
+
+def _worker_module():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("separation_worker_under_test", WORKER)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_the_worker_notices_weights_that_were_changed(tmp_path):
+    worker = _worker_module()
+    models = tmp_path / "models"
+    (models / "htdemucs").mkdir(parents=True)
+    weights = models / "htdemucs" / "0123abcd.safetensors"
+    weights.write_bytes(b"A" * 64)
+    (models / "htdemucs.json").write_text(json.dumps({"files": [
+        {"path": "htdemucs/0123abcd.safetensors", "bytes": 64, "sha256": worker._sha256(weights)}]}))
+    assert worker._weights_problem(models, "htdemucs", verify=True) is None
+    weights.write_bytes(b"B" * 64)                                           # the same size, other bytes
+    assert worker._weights_problem(models, "htdemucs") is None              # the quick check sees nothing
+    assert "does not match its recorded SHA-256" in worker._weights_problem(models, "htdemucs", verify=True)
+    weights.unlink()
+    assert "missing or has changed" in worker._weights_problem(models, "htdemucs")
+    assert "run 'worker.py fetch' once" in worker._weights_problem(models, "other")
+    assert worker.ALLOWED_CLASSES == ("demucs.htdemucs.HTDemucs", "demucs.hdemucs.HDemucs", "demucs.demucs.Demucs")
+
+
+def test_the_worker_cannot_open_a_connection_while_separating():
+    code = ("import importlib.util, socket, sys\n"
+            f"spec = importlib.util.spec_from_file_location('w', {str(WORKER)!r}); w = importlib.util.module_from_spec(spec)\n"
+            "spec.loader.exec_module(w); w._no_network()\n"
+            "for attempt in (lambda: socket.create_connection(('127.0.0.1', 9), timeout=1), lambda: socket.getaddrinfo('localhost', 80),\n"
+            "                lambda: socket.socket().connect(('127.0.0.1', 9))):\n"
+            "    try:\n        attempt()\n    except OSError as exc:\n        assert 'does not use the network' in str(exc), exc\n"
+            "    else:\n        sys.exit('a connection was possible')\n"
+            "print('refused')\n")
+    done = subprocess.run([sys.executable, "-c", code], capture_output=True, text=True, timeout=30)
+    assert done.returncode == 0 and done.stdout.strip() == "refused", done.stderr
+
+
+def test_the_worker_takes_only_a_plain_model_name(tmp_path):
+    done = subprocess.run([sys.executable, str(WORKER), "separate", "--input", "x.wav", "--output-dir", str(tmp_path / "out"),
+                           "--models-dir", str(tmp_path), "--model", "../../etc"], capture_output=True, text=True, timeout=30)
+    assert done.returncode == 1 and "plain name" in json.loads(done.stdout.strip().splitlines()[-1])["error"]

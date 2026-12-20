@@ -67,6 +67,8 @@ def _write_json(path: Path, data: dict) -> None:
 
 _PASS_THROUGH = PassThroughSeparator()
 NOT_SEPARATED = "The song was not separated into stems"
+NO_SINGING = "Almost no singing was found in this excerpt"
+SILENT_DBFS = -50.0                                # a "vocal" quieter than this (RMS) is treated as silence
 
 
 def is_song(studio: Studio, source_kind: str) -> bool:
@@ -75,34 +77,66 @@ def is_song(studio: Studio, source_kind: str) -> bool:
     return source_kind == "library" or (source_kind == "recording" and studio.settings.separate_recordings)
 
 
-def prepare_vocal(studio: Studio, request: PerformanceRequest, warnings: list[str] | None = None, *, heavy: bool = True):
-    """Cut the excerpt and get its stems. Returns (excerpt, stems, clean).
+def _energy(x: np.ndarray) -> float:
+    return float(np.sum(np.asarray(x, dtype=np.float64) ** 2))
 
-    ``clean`` is False when the excerpt is a song that could not be separated, so that its "vocal"
-    is really the whole mix. With ``heavy=False`` nothing is computed: a song's stems come from the
-    cache or are None (estimates use this).
+
+def vocal_share(stems: dict[str, np.ndarray], mix: np.ndarray) -> float:
+    """The part of the excerpt's energy that sits in the vocal stem, 0..1."""
+    total = _energy(mix)
+    return _energy(stems["vocals"]) / total if total > 0 else 0.0
+
+
+def prepare_vocal(studio: Studio, request: PerformanceRequest, warnings: list[str] | None = None, *, heavy: bool = True):
+    """Cut the excerpt and get its stems. Returns (excerpt, stems, hold).
+
+    ``hold`` is None when the vocal may be sent for a paid conversion, otherwise the reason it may
+    not: the song could not be separated (its "vocal" is the whole mix), or there is next to
+    nothing to convert. Credits are never spent on either. With ``heavy=False`` nothing is
+    computed: a song's stems come from the cache or are None (estimates use this).
     """
     warnings = warnings if warnings is not None else []
     excerpt = studio.sources.cut(request.source, start_s=request.start_s, duration_s=request.duration_s, allow_long=request.allow_long)
+    mix = excerpt.samples
     if not is_song(studio, excerpt.source.kind):
-        return excerpt, _PASS_THROUGH.separate(excerpt.samples, audio.SR), True
+        stems = _PASS_THROUGH.separate(mix, audio.SR)
+        return excerpt, stems, _silence_hold(stems, warnings)
     separator = studio.separator
+    not_sent = "a song that could not be separated is not sent for conversion"
     if not separator.separates:
         warnings.append(f"{NOT_SEPARATED}: the whole mix was treated as the vocal.")
-        return excerpt, _PASS_THROUGH.separate(excerpt.samples, audio.SR), False
+        return excerpt, _PASS_THROUGH.separate(mix, audio.SR), not_sent
     reason = separator.unavailable_reason()
     if reason is None:
         if not heavy:
-            return excerpt, separator.cached(excerpt.samples, audio.SR), True
+            stems = separator.cached(mix, audio.SR)
+            return excerpt, stems, (_singing_hold(studio, stems, mix, []) if stems is not None else None)
         try:
-            stems = separator.separate(excerpt.samples, audio.SR)
+            stems = separator.separate(mix, audio.SR)
             if any(name not in stems for name in ("vocals", "drums", "bass", "other")):
                 raise SeparationError("the separator did not return all four stems")
-            return excerpt, stems, True
+            return excerpt, stems, _singing_hold(studio, stems, mix, warnings)
         except SeparationError as exc:
             reason = str(exc)
     warnings.append(f"{NOT_SEPARATED} ({reason}); the whole mix was treated as the vocal.")
-    return excerpt, _PASS_THROUGH.separate(excerpt.samples, audio.SR), False
+    return excerpt, _PASS_THROUGH.separate(mix, audio.SR), not_sent
+
+
+def _silence_hold(stems: dict[str, np.ndarray], warnings: list[str]) -> str | None:
+    vocal = stems["vocals"]
+    rms = float(np.sqrt(_energy(vocal) / max(1, len(vocal))))
+    if rms >= 10 ** (SILENT_DBFS / 20):
+        return None
+    warnings.append("The recording is almost silent.")
+    return "the recording is almost silent"
+
+
+def _singing_hold(studio: Studio, stems: dict[str, np.ndarray], mix: np.ndarray, warnings: list[str]) -> str | None:
+    share = vocal_share(stems, mix)
+    if share >= studio.settings.min_vocal_share:
+        return _silence_hold(stems, warnings)
+    warnings.append(f"{NO_SINGING}: the vocal stem holds {100 * share:.1f} % of its energy, so the persona has little to sing.")
+    return "there is almost no singing in this excerpt"
 
 
 def _drone(maqam, spec, tonic_hz: float, length: int, warnings: list[str]) -> np.ndarray | None:
@@ -136,23 +170,21 @@ def run_performance(studio: Studio, request: PerformanceRequest, performance_id:
     work = Path(tempfile.mkdtemp(prefix=f"job-{performance_id[:8]}-", dir=settings.work_dir))
     try:
         progress("separate")
-        excerpt, stems, clean = prepare_vocal(studio, request, warnings)
+        excerpt, stems, hold = prepare_vocal(studio, request, warnings)
         vocal = np.ascontiguousarray(stems["vocals"], dtype=np.float32)
         vocal_path = work / "vocal.wav"
         audio.write_wav(vocal_path, vocal)
 
         progress("voice")
-        # A whole mix is never sent for conversion: ElevenLabs needs a clean vocal, and the credits would be wasted.
-        if not clean and request.provider == "elevenlabs":
-            raise StudioError("provider_unavailable", "The song could not be separated, and a whole mix is not sent to ElevenLabs: "
-                                                      "it converts a clean vocal only.")
+        # Credits are never spent on a whole mix (ElevenLabs converts a clean vocal) or on next to nothing.
+        if hold is not None and request.provider == "elevenlabs":
+            raise StudioError("provider_unavailable", f"Nothing was sent to ElevenLabs: {hold}.")
         outcome = studio.voice.convert(str(vocal_path), request.persona, seed=request.seed, provider=request.provider,
-                                       allow_live=request.allow_live and clean)
+                                       allow_live=request.allow_live and hold is None)
         conversion = outcome.conversion
         if request.allow_live and conversion.provider != "elevenlabs":  # live was asked for and did not happen: say why
-            if not clean:
-                warnings.append("ElevenLabs was not used: a song that could not be separated is not sent for conversion. "
-                                f"The {conversion.provider} voice was used instead.")
+            if hold is not None:
+                warnings.append(f"ElevenLabs was not used: {hold}. The {conversion.provider} voice was used instead.")
             elif outcome.fallback is not None:
                 warnings.append(f"ElevenLabs was not used ({outcome.fallback.code}): {outcome.fallback.message} "
                                 f"The {conversion.provider} voice was used instead.")

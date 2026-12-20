@@ -153,6 +153,7 @@ class Settings:
     separation_timeout_s: float = 600.0
     separation_device: str = "cpu"           # "mps" can be tried on Apple Silicon
     separate_recordings: bool = False        # uploads are clean vocals unless this says they are full songs
+    min_vocal_share: float = 0.01            # below this part of a song's energy in the vocal stem, nothing is sent for paid conversion
     output_format: str = "wav"               # "wav" (exact timing) or "mp3"
     extra_allowed_licenses: tuple[str, ...] = ()   # licence URL prefixes the team has cleared by hand
     inline_jobs: bool = False                # run jobs inside the request (tests)
@@ -166,6 +167,8 @@ class Settings:
             raise ValueError("STUDIO_SEPARATOR is 'auto', 'demucs' or 'pass-through'")
         if self.separation_device not in ("cpu", "mps"):
             raise ValueError("STUDIO_SEPARATION_DEVICE is 'cpu' or 'mps'")
+        if not 0.0 <= self.min_vocal_share < 1.0:
+            raise ValueError("STUDIO_MIN_VOCAL_SHARE is a fraction between 0 and 1")
         if not 1 <= self.separation_threads <= 64:
             raise ValueError("STUDIO_SEPARATION_THREADS is a small whole number")
 
@@ -233,6 +236,7 @@ class Settings:
             separation_timeout_s=float(get("STUDIO_SEPARATION_TIMEOUT_S") or 600.0),
             separation_device=(get("STUDIO_SEPARATION_DEVICE") or "cpu").strip(),
             separate_recordings=_flag(get("STUDIO_SEPARATE_RECORDINGS")),
+            min_vocal_share=float(get("STUDIO_MIN_VOCAL_SHARE") or 0.01),
             output_format=(get("STUDIO_OUTPUT_FORMAT") or "wav").strip(),
             extra_allowed_licenses=tuple(p.strip() for p in extra.split(",") if p.strip()) if extra else (),
         )

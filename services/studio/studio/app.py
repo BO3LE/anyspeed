@@ -289,11 +289,11 @@ def create_app(settings: Settings | None = None, *, provider_factory: ProviderFa
                     "cached": False, "allowed": False, "reason": exc.message}
         # With a source (contract 1.1) the excerpt is cut here so that `cached` is exact.
         source = body.get("source")
-        stems, clean = None, True
+        stems, hold = None, None
         if source is not None:                                 # an estimate computes nothing heavy: a song's stems come from the cache
             probe = PerformanceRequest(persona=persona, source=dict(source) if isinstance(source, dict) else source, start_s=start_s,
                                        duration_s=duration_s, allow_long=allow_long, seed=seed)
-            excerpt, stems, clean = prepare_vocal(studio, probe, heavy=False)
+            excerpt, stems, hold = prepare_vocal(studio, probe, heavy=False)
             duration_s = excerpt.source.duration_s
         if stems is None:                                      # no source, or a song that has not been separated yet
             plan = studio.voice.plan(persona, provider=provider, seconds=duration_s, seed=seed, allow_live=allow_live)
@@ -303,15 +303,17 @@ def create_app(settings: Settings | None = None, *, provider_factory: ProviderFa
                 vocal_path = Path(tmp) / "vocal.wav"
                 audio.write_wav(vocal_path, stems["vocals"])
                 plan = studio.voice.plan(persona, provider=provider, seconds=duration_s, vocal_path=str(vocal_path),
-                                         seed=seed, allow_live=allow_live and clean)
-        if not clean and provider in (AUTO, "elevenlabs") and not plan.cached:
-            # the song cannot be separated here, and a whole mix is never sent for conversion
-            note = "The song could not be separated, and a whole mix is not sent to ElevenLabs."
+                                         seed=seed, allow_live=allow_live and hold is None)
+        eleven_label = "mock" if eleven.simulated else "elevenlabs"
+        served_from_cache = plan.cached and plan.provider == eleven_label      # an earlier conversion would simply be served
+        if hold is not None and provider in (AUTO, "elevenlabs") and not served_from_cache:
+            # credits are never spent on a whole mix or on next to nothing
+            note = f"Nothing would be sent to ElevenLabs: {hold}."
             if provider == "elevenlabs":
                 return {"provider": label, "credits": eleven.estimate_credits(duration_s), "cached": False, "allowed": False, "reason": note}
-            local = studio.voice.plan(persona, provider="local-dsp", seconds=duration_s, seed=seed)
-            return {"provider": local.provider, "credits": local.credits, "cached": local.cached, "allowed": local.allowed,
-                    "reason": f"{note} The local timbre change would be used instead." if local.allowed else local.reason}
+            # `plan` was made without leave to go live, so it already is the local plan for this very vocal
+            return {"provider": plan.provider, "credits": plan.credits, "cached": plan.cached, "allowed": plan.allowed,
+                    "reason": f"{note} The local timbre change would be used instead." if plan.allowed else plan.reason}
         return {"provider": plan.provider, "credits": plan.credits, "cached": plan.cached, "allowed": plan.allowed, "reason": plan.reason}
 
     # ------------------------------------------------------------ uploads

@@ -1,7 +1,8 @@
 """A stand-in for separation/worker.py with the same command line and the same JSON answer.
 
 It needs no PyTorch: it "separates" by scaling its input (vocals 0.5, drums 0.2, bass 0.2, other 0.1),
-so the stems add up to the mix. A file ``fake-mode.txt`` next to the weights marker picks a failure;
+so the stems add up to the mix. A file ``fake-mode.txt`` next to the weights marker picks a failure,
+or ``instrumental``: a song with next to no vocal (vocals 0.01, drums 0.5, bass 0.3, other 0.19);
 every call is appended to ``calls.log`` there, with the names of the environment variables it was given.
 """
 import argparse
@@ -30,6 +31,8 @@ mode = (models / "fake-mode.txt").read_text().strip() if (models / "fake-mode.tx
 with open(models / "calls.log", "a") as log:
     log.write(json.dumps({"command": args.command, "model": args.model, "threads": args.threads, "device": args.device,
                           "env": sorted(os.environ)}) + "\n")
+if mode == "instrumental":
+    GAINS = {"vocals": 0.01, "drums": 0.5, "bass": 0.3, "other": 0.19}
 if mode == "fail":
     print(json.dumps({"ok": False, "error": "RuntimeError: the model fell over"}))
     sys.exit(1)
