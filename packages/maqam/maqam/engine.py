@@ -111,7 +111,10 @@ def _tonic_warnings(estimate: tonic_mod.TonicEstimate) -> list[str]:
     if estimate.close_call:
         out.append(f"The tonic is uncertain: {estimate.runner_up[0]:.1f} Hz in {estimate.runner_up[1]} fits almost as well.")
     elif estimate.poor_fit:
-        out.append(f"The tonic is uncertain: the melody fits no scale closely, as when it does not come to rest on its tonic. "
+        out.append(f"The tonic is uncertain: the melody fits no scale closely, as when it does not come to rest on its tonic "
+                   f"or other instruments are still in the vocal. The next candidate is {estimate.runner_up[0]:.1f} Hz in {estimate.runner_up[1]}.")
+    elif estimate.little_evidence:
+        out.append(f"The tonic is uncertain: only {estimate.evidence_s:.1f} s of held notes to go on. "
                    f"The next candidate is {estimate.runner_up[0]:.1f} Hz in {estimate.runner_up[1]}.")
     return out
 

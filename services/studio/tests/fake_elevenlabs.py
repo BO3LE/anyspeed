@@ -11,7 +11,13 @@ December 2026, and docs/PERSONA_ROADMAP.md section 3.1):
   "message"}}``; ``error_body`` builds either;
 - a 422 carries ``{"detail": [{"loc", "msg", "type"}]}``;
 - copyrighted audio is answered with a 400 and the status ``copyrighted_material_detected`` (the
-  Voice Changer capability page). The page does not show the body, so its shape here is an assumption.
+  Voice Changer capability page). The page does not show the body, so its shape here is an assumption;
+- a successful answer carries the ``request-id`` and ``character-cost`` headers (API reference, introduction);
+- ``POST /v1/text-to-voice/design`` takes ``voice_description``, ``text``, ``model_id`` ... and answers
+  ``{"previews": [{"audio_base_64", "generated_voice_id", "media_type", "duration_secs", "language"}], "text"}``,
+  charging the text's characters once for three previews; ``POST /v1/text-to-voice`` saves one
+  preview as a voice (``voice_name``, ``voice_description``, ``generated_voice_id``) and answers
+  ``{"voice_id", ...}``, taking a voice slot and no credits (API reference, Text to Voice).
 
 A test can script any answer at all (``post_response``, ``subscription_response``), so the
 Studio's handling does not depend on these shapes being right.
@@ -22,6 +28,7 @@ Studio's estimate, so a test can tell a measured charge from an estimated one.
 from __future__ import annotations
 
 import asyncio
+import base64
 import io
 import math
 import time
@@ -61,6 +68,12 @@ class FakeAccount:
     requests: list = field(default_factory=list)
     subscription_reads: int = 0
     conversions: int = 0
+    voice_slots_used: int = 0
+    voice_limit: int = 3
+    design_response: object = None            # a scripted answer for the voice-design call
+    designs: int = 0
+    saved_voices: list = field(default_factory=list)
+    seen_keys: list = field(default_factory=list)   # every xi-api-key the fake was sent (the redaction tests look for leaks elsewhere)
 
     def reset(self) -> None:
         fresh = FakeAccount()
@@ -71,8 +84,8 @@ class FakeAccount:
             "tier": self.tier, "character_count": self.character_count, "character_limit": self.character_limit,
             "max_character_limit_extension": None, "max_credit_limit_extension": self.max_credit_limit_extension,
             "can_extend_character_limit": False, "allowed_to_extend_character_limit": False,
-            "voice_slots_used": 2, "professional_voice_slots_used": 0, "professional_voice_slots_used_in_workspace": 0,
-            "voice_limit": 3, "voice_add_edit_counter": 2, "professional_voice_limit": 0, "can_extend_voice_limit": False,
+            "voice_slots_used": self.voice_slots_used, "professional_voice_slots_used": 0, "professional_voice_slots_used_in_workspace": 0,
+            "voice_limit": self.voice_limit, "voice_add_edit_counter": 2, "professional_voice_limit": 0, "can_extend_voice_limit": False,
             "can_use_instant_voice_cloning": False, "can_use_professional_voice_cloning": False,
             "current_overage": {"amount": "0", "currency": "usd"}, "status": self.status, "open_invoices": [],
             "has_open_invoices": self.has_open_invoices, "next_character_count_reset_unix": self.next_reset_unix,
@@ -121,7 +134,47 @@ def build_fake(account: FakeAccount) -> FastAPI:
     app = FastAPI(docs_url=None, redoc_url=None, openapi_url=None)
 
     def authorised(request: Request) -> bool:
+        account.seen_keys.append(request.headers.get("xi-api-key"))
         return request.headers.get("xi-api-key") == account.api_key
+
+    def receipt(cost: int) -> dict:
+        return {"request-id": f"req_fake_{len(account.requests):04d}", "character-cost": str(cost)}
+
+    @app.post("/v1/text-to-voice/design")
+    async def design(request: Request):
+        body = await request.json()
+        account.requests.append(("POST", "/v1/text-to-voice/design", dict(request.query_params), body))
+        account.designs += 1
+        if not authorised(request):
+            return _detail(401, "invalid_api_key", "Invalid API key")
+        if account.design_response is not None:
+            return await _scripted(account, account.design_response)
+        text = body.get("text") or ""
+        if not isinstance(body.get("voice_description"), str) or not 100 <= len(text) <= 1000:
+            return JSONResponse(status_code=422, content={"detail": [{"loc": ["body", "text"], "msg": "100 to 1000 characters", "type": "value_error"}]})
+        cost = len(text)
+        account.character_count += cost
+        tone = io.BytesIO()
+        sf.write(tone, (0.2 * np.sin(np.arange(4410) * 2 * np.pi * 220 / 44100)).astype(np.float32), 44100, format="MP3",
+                 subtype="MPEG_LAYER_III")
+        previews = [{"audio_base_64": base64.b64encode(tone.getvalue()).decode("ascii"), "generated_voice_id": f"gen-{account.designs}-{n}",
+                     "media_type": "audio/mpeg", "duration_secs": 0.1, "language": "ar"} for n in range(1, 4)]
+        return JSONResponse(content={"previews": previews, "text": text}, headers=receipt(cost))
+
+    @app.post("/v1/text-to-voice")
+    async def save_voice(request: Request):
+        body = await request.json()
+        account.requests.append(("POST", "/v1/text-to-voice", dict(request.query_params), body))
+        if not authorised(request):
+            return _detail(401, "invalid_api_key", "Invalid API key")
+        if account.voice_slots_used >= account.voice_limit:
+            return _detail(400, "voice_limit_reached", "You have reached your maximum amount of custom voices")
+        if not all(isinstance(body.get(k), str) and body.get(k) for k in ("voice_name", "voice_description", "generated_voice_id")):
+            return JSONResponse(status_code=422, content={"detail": [{"loc": ["body"], "msg": "Field required", "type": "missing"}]})
+        account.voice_slots_used += 1
+        voice_id = f"voice-designed-{len(account.saved_voices) + 1}"
+        account.saved_voices.append((voice_id, body))
+        return {"voice_id": voice_id, "name": body["voice_name"], "category": "generated"}
 
     @app.get("/v1/user/subscription")
     async def subscription(request: Request):
@@ -155,7 +208,7 @@ def build_fake(account: FakeAccount) -> FastAPI:
             return JSONResponse(status_code=422, content={"detail": [{"loc": ["body", "audio"], "msg": "Field required", "type": "missing"}]})
         if account.fail == "validation" or "model_id" not in fields:
             return JSONResponse(status_code=422, content={"detail": [{"loc": ["body", "model_id"], "msg": "Field required", "type": "missing"}]})
-        if voice_id not in KNOWN_VOICES:
+        if voice_id not in KNOWN_VOICES and voice_id not in {v for v, _ in account.saved_voices}:
             return _detail(404, "voice_not_found", "A voice with that id does not exist")
         samples, rate = sf.read(io.BytesIO(await upload.read()), dtype="float32", always_2d=True)
         mono = samples.mean(axis=1)
@@ -189,6 +242,6 @@ def build_fake(account: FakeAccount) -> FastAPI:
             mono = np.concatenate([np.zeros(int(0.040 * rate), dtype=np.float32), mono])
         out = io.BytesIO()
         sf.write(out, np.clip(0.9 * mono, -1, 1), rate, format="MP3", subtype="MPEG_LAYER_III")
-        return Response(content=out.getvalue(), media_type="audio/mpeg")
+        return Response(content=out.getvalue(), media_type="audio/mpeg", headers=receipt(charge))
 
     return app

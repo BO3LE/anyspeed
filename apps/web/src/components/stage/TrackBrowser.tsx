@@ -52,7 +52,7 @@ export function TrackBrowser({ list, selectedId, onSelect }: { list: StudioTrack
           {list.tracks.length === 0 ? "The Studio has no song that may be changed." : `No song that may be changed matches “${query.trim()}”.`}
         </p>
       ) : (
-        <ul className="grid max-h-64 gap-1.5 overflow-y-auto rounded-xl border border-ink bg-mist p-1.5" aria-label="Songs that may be changed" data-testid="track-list">
+        <ul className="grid max-h-64 grid-cols-[minmax(0,1fr)] gap-1.5 overflow-y-auto rounded-xl border border-ink bg-mist p-1.5" aria-label="Songs that may be changed" data-testid="track-list">
           {shown.map((track) => {
             const selected = track.id === selectedId;
             return (
@@ -71,7 +71,7 @@ export function TrackBrowser({ list, selectedId, onSelect }: { list: StudioTrack
                       {track.genre ? ` · ${track.genre}` : ""}
                     </span>
                   </span>
-                  <span className={`num flex-none text-right text-xs ${selected ? "text-paper/75" : "text-ink-soft"}`}>
+                  <span className={`num max-w-[45%] flex-none break-words text-right text-xs ${selected ? "text-paper/75" : "text-ink-soft"}`}>
                     {track.license}
                     {littleSinging(track) && <span className="block">little singing</span>}
                   </span>

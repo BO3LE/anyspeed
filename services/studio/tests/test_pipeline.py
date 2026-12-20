@@ -15,6 +15,7 @@ from anyspeed_contracts import (ELEVENLABS_ATTRIBUTION, MAQAM_IDS, ExpressionTra
 from studio import audio
 from studio.app import build_studio
 from studio.mix import mix
+from studio.provenance import StudioPerformance
 from studio.pipeline import STAGE_NAMES, PerformanceRequest, run_performance
 from studio.separate import STEMS, DemucsSeparator, PassThroughSeparator, Separator, build_separator, label
 from studio.stages import load_maqam, load_visemes
@@ -40,8 +41,10 @@ def test_the_stages_run_in_the_contracts_order_and_write_every_file(settings):
     folder = settings.performances_dir / ID
     assert sorted(p.name for p in folder.iterdir()) == ["audio.wav", "expression.json", "original.wav", "performance.json", "pitch.json",
                                                         "visemes.json"]
-    manifest = Performance.from_dict(json.loads((folder / "performance.json").read_text()))
-    assert manifest == performance
+    on_disk = json.loads((folder / "performance.json").read_text())
+    Performance.from_dict(on_disk)                                        # a contract reader takes it as it is
+    manifest = StudioPerformance.from_dict(on_disk)
+    assert manifest == performance and manifest.provenance["label"] == "mock"
     assert (manifest.origin, manifest.provider, manifest.attribution, manifest.maqam_id) == ("mock", "mock", None, None)
     assert (manifest.audio_url, manifest.audio_mime, manifest.visemes_url) == ("audio.wav", "audio/wav", "visemes.json")
     assert manifest.source.kind == "sample" and manifest.source.license and manifest.source.duration_s == 3.0

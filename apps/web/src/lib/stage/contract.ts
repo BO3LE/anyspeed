@@ -10,9 +10,10 @@
 /**
  * 1.1 and 1.2 only add to 1.0: everything written for 1.0 still type-checks and reads the same.
  * 1.2 adds the list of library songs the Studio may change (`GET /v1/tracks`) and a performance's
- * `original_url`, the unchanged excerpt to compare it with.
+ * `original_url`, the unchanged excerpt to compare it with. 1.3 lets a performance request name its
+ * tonic as a note (`tonic_note`, one of TONIC_NOTES) instead of in Hz.
  */
-export const CONTRACT_VERSION = "1.2";
+export const CONTRACT_VERSION = "1.3";
 
 /** The built-in personas. */
 export const PERSONA_IDS = ["rashed", "layan", "zayn", "nova"] as const;
@@ -31,6 +32,13 @@ export function isPersonaId(value: unknown): value is PersonaId {
 
 export const MAQAM_IDS = ["nahawand", "hijaz", "rast", "bayati", "saba"] as const;
 export type MaqamId = (typeof MAQAM_IDS)[number];
+
+/**
+ * Contract 1.3: the twelve names a tonic may be chosen by, C first (the same list as TONIC_NOTES in
+ * the Python mirror). A tonic is a pitch class, so the Studio may put it in any octave.
+ */
+export const TONIC_NOTES = ["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"] as const;
+export type TonicNote = (typeof TONIC_NOTES)[number];
 
 /** Oculus viseme set. A model's morph targets are named `viseme_${id}`. */
 export const VISEME_IDS = ["sil", "PP", "FF", "TH", "DD", "kk", "CH", "SS", "nn", "RR", "aa", "E", "I", "O", "U"] as const;
@@ -160,6 +168,23 @@ export interface Performance {
    * manifest, so the performance can be compared with what it was made from. Absent or null when there is none.
    */
   original_url?: string | null;
+  /**
+   * Studio field (docs/STUDIO.md section 15, not yet in contract 1.2): where the voice really came from.
+   * Optional; absent in older performances and packs. `label` is the one field the Stage reads.
+   */
+  provenance?: Provenance | null;
+}
+
+export const PROVENANCE_LABELS = ["elevenlabs-live", "elevenlabs-cached", "local-dsp", "mock"] as const;
+export type ProvenanceLabel = (typeof PROVENANCE_LABELS)[number];
+
+export interface Provenance {
+  label: ProvenanceLabel;
+  provider?: string | null;
+  origin?: string | null;
+  /** True for output of a test server on the laptop, never of ElevenLabs. */
+  simulated?: boolean;
+  [key: string]: unknown;
 }
 
 /** A folder of performances the site can play without the Studio service (index.json). */
@@ -244,6 +269,8 @@ export interface StudioPerformanceRequest {
   allow_live?: boolean;
   allow_long?: boolean;
   tonic_hz?: number | null;
+  /** Contract 1.3: the tonic as a note name; send it or `tonic_hz`, not both. */
+  tonic_note?: TonicNote | null;
   seed?: number;
 }
 

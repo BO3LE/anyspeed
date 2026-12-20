@@ -40,6 +40,7 @@ result.warnings             # read these: a doubtful tonic is reported here
 analysis = maqam.analyse(vocal, 44100)
 previews = {m.id: maqam.apply(analysis, m.id) for m in maqam.list_maqamat()}
 fixed = maqam.retonic(analysis, tonic_hz=146.8)        # the user corrected the tonic: no second analysis
+fixed = maqam.retonic(analysis, tonic_hz=maqam.parse_tonic("D"))   # or by note name (any octave); "146.8" works too
 ```
 
 ## Command line
@@ -49,6 +50,7 @@ fixed = maqam.retonic(analysis, tonic_hz=146.8)        # the user corrected the 
 .venv/bin/python -m maqam demo --out out/demo.wav                                  # a synthesised test vocal
 .venv/bin/python -m maqam retune out/demo.wav --maqam rast --out out/rast.wav --drone out/drone.wav
 .venv/bin/python -m maqam retune out/demo.wav --maqam bayati --flavour egyptian --tonic-hz 146.83 --out out/bayati.wav
+.venv/bin/python -m maqam retune out/demo.wav --maqam rast --tonic D --out out/rast.wav       # the tonic by name
 .venv/bin/python -m maqam report out/rast.wav --maqam rast                          # where every note centre lies
 ```
 

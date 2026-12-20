@@ -1,0 +1,133 @@
+{
+ "schema": "anyspeed.maqam.tonic-eval/1",
+ "label": "before",
+ "synthetic": [
+  {
+   "group": "clean, major and minor",
+   "vocals": 48,
+   "right": 40,
+   "unsure": 8,
+   "unsure_when_right": 0,
+   "unsure_when_wrong": 8,
+   "sure_and_wrong": 0,
+   "errors": [
+    694,
+    694,
+    697,
+    699,
+    699,
+    700,
+    701,
+    702
+   ]
+  },
+  {
+   "group": "clean, sung in a maqam",
+   "vocals": 20,
+   "right": 20,
+   "unsure": 0,
+   "unsure_when_right": 0,
+   "unsure_when_wrong": 0,
+   "sure_and_wrong": 0,
+   "errors": []
+  },
+  {
+   "group": "out of tune 25 c",
+   "vocals": 24,
+   "right": 20,
+   "unsure": 10,
+   "unsure_when_right": 6,
+   "unsure_when_wrong": 4,
+   "sure_and_wrong": 0,
+   "errors": [
+    697,
+    713,
+    714,
+    718
+   ]
+  },
+  {
+   "group": "leak -20 dB",
+   "vocals": 24,
+   "right": 20,
+   "unsure": 4,
+   "unsure_when_right": 0,
+   "unsure_when_wrong": 4,
+   "sure_and_wrong": 0,
+   "errors": [
+    697,
+    701,
+    701,
+    704
+   ]
+  },
+  {
+   "group": "not separated (0 dB)",
+   "vocals": 24,
+   "right": 5,
+   "unsure": 23,
+   "unsure_when_right": 4,
+   "unsure_when_wrong": 19,
+   "sure_and_wrong": 0,
+   "errors": [
+    298,
+    483,
+    675,
+    679,
+    681,
+    682,
+    684,
+    686,
+    686,
+    687,
+    690,
+    691,
+    694,
+    697,
+    812,
+    884,
+    891,
+    892,
+    1174
+   ]
+  },
+  {
+   "group": "out of tune + leak",
+   "vocals": 24,
+   "right": 19,
+   "unsure": 10,
+   "unsure_when_right": 6,
+   "unsure_when_wrong": 4,
+   "sure_and_wrong": 1,
+   "errors": [
+    681,
+    684,
+    692,
+    717,
+    1174
+   ]
+  }
+ ],
+ "library": {
+  "songs": 122,
+  "windows": 244,
+  "unsure": 240,
+  "named_a_maqam": 182,
+  "score_p10_p50_p90": [
+   0.502,
+   0.681,
+   0.787
+  ],
+  "window_pairs": 122,
+  "pairs_same_tonic": 60,
+  "pairs_both_sure": 0,
+  "pairs_both_sure_same_tonic": 0,
+  "reference_key_stable_songs": 59,
+  "reference_key_pairs_same": 59,
+  "reference_windows": 118,
+  "agree_with_reference": 39,
+  "sure_windows": 1,
+  "sure_and_agree": 0,
+  "unsure_and_agree": 39
+ }
+}

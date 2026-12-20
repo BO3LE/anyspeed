@@ -21,12 +21,14 @@ __all__ = [
     "SOURCE_KINDS", "STUDIO_ERROR_CODES", "VOCAL_SAMPLE_RATE", "MAX_PREVIEW_SECONDS", "ELEVENLABS_ATTRIBUTION",
     "ContractError", "Persona", "PitchTrack", "Note", "MaqamSpec", "MaqamResult", "VisemeCue", "VisemeTrack",
     "ExpressionTrack", "Conversion", "Source", "Performance", "VoiceProvider", "cents", "is_persona_id",
+    "TONIC_NOTES", "tonic_note_hz",
 ]
 
 # 1.1 only adds to 1.0, and 1.2 only adds to 1.1: everything written for an earlier version still reads and validates.
 # 1.2: the Studio lists the library tracks a persona may sing (GET /v1/tracks) and a performance may
 # name the unchanged excerpt it was made from (`Performance.original_url`).
-CONTRACT_VERSION = "1.2"
+# 1.3: a performance request may name its tonic as a note (`tonic_note`, one of TONIC_NOTES) instead of in Hz.
+CONTRACT_VERSION = "1.3"
 
 # The built-in personas. A persona id is a lower-case slug and the name of its folder under
 # personas/, so a new character is a new folder: PERSONA_ID_PATTERN says what an id may be.
@@ -48,6 +50,11 @@ STUDIO_ERROR_CODES = ("bad_request", "not_found", "unknown_persona", "unknown_ma
 VOCAL_SAMPLE_RATE = 44100                   # vocals between stages: mono float32 at this rate
 MAX_PREVIEW_SECONDS = 15.0                  # longer input is refused unless a request says otherwise
 ELEVENLABS_ATTRIBUTION = "Voice conversion: elevenlabs.io"   # required on anything made with the Free plan
+# Contract 1.3: the twelve names a tonic may be chosen by, C first. Sharps and flats of the same pitch
+# ("Db" for "C#") are accepted too; a tonic is a pitch class, so any octave gives the same retuning.
+TONIC_NOTES = ("C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B")
+_NOTE_STEPS = {"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}
+_ACCIDENTALS = {"": 0, "#": 1, "\u266f": 1, "b": -1, "\u266d": -1}
 
 
 class ContractError(ValueError):
@@ -76,6 +83,21 @@ def is_persona_id(value: Any) -> bool:
 def cents(f_hz: float, reference_hz: float) -> float:
     """Interval from ``reference_hz`` up to ``f_hz``, in cents."""
     return 1200.0 * math.log2(f_hz / reference_hz)
+
+
+def tonic_note_hz(name: str, octave: int = 3) -> float:
+    """Frequency of a tonic named as a note (contract 1.3), equal temperament with A4 = 440 Hz.
+
+    ``name`` is a letter A to G with an optional sharp or flat (``#``, ``b``, or the signs), e.g.
+    ``"D"``, ``"F#"``, ``"Eb"``; case of the letter is ignored. ``octave`` is scientific pitch
+    notation (C3 = 130.81 Hz). Raises ContractError for anything else."""
+    _need(isinstance(name, str), "a tonic note is a string such as 'D' or 'Eb'")
+    text = name.strip()
+    _need(1 <= len(text) <= 2 and text[:1].upper() in _NOTE_STEPS and text[1:] in _ACCIDENTALS,
+          f"unknown tonic note {name!r}; use one of {', '.join(TONIC_NOTES)}")
+    _need(isinstance(octave, int) and not isinstance(octave, bool) and 0 <= octave <= 8, "octave must be 0..8")
+    semitones_from_a4 = _NOTE_STEPS[text[0].upper()] + _ACCIDENTALS[text[1:]] - 9 + 12 * (octave - 4)
+    return 440.0 * 2.0 ** (semitones_from_a4 / 12.0)
 
 
 @dataclass(frozen=True)

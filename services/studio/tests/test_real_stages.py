@@ -20,6 +20,7 @@ from anyspeed_contracts import MAQAM_IDS, VISEME_IDS, ExpressionTrack, Performan
 from studio import audio  # noqa: E402
 from studio.app import build_studio  # noqa: E402
 from studio.pipeline import PerformanceRequest, run_performance  # noqa: E402
+from studio.provenance import StudioPerformance  # noqa: E402
 from studio.stages import load_maqam, load_visemes  # noqa: E402
 from studio.standins import maqam_standin  # noqa: E402
 
@@ -62,7 +63,7 @@ def test_every_maqam_of_the_contract_is_applied_and_named(settings):
         assert len(retuned) == len(original) == int(SECONDS * audio.SR)
         assert not np.allclose(retuned, original, atol=1e-4)                  # the notes moved
         on_disk = json.loads((settings.performances_dir / performance.id / "performance.json").read_text())
-        assert Performance.from_dict(on_disk) == performance and on_disk["maqam_id"] == maqam_id
+        assert StudioPerformance.from_dict(on_disk) == performance and on_disk["maqam_id"] == maqam_id
 
 
 def test_the_engines_warnings_reach_the_performance_and_a_given_tonic_settles_them(settings):

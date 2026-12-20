@@ -22,6 +22,7 @@ from . import audio
 from .config import Settings
 from .errors import StudioError
 from .mix import mix as mix_stage
+from .provenance import StudioPerformance
 from .separate import PassThroughSeparator, SeparationError, Separator
 from .sources import SourceResolver
 from .stages import Stage
@@ -241,14 +242,15 @@ def run_performance(studio: Studio, request: PerformanceRequest, performance_id:
         _write_json(work / "expression.json", expression.to_dict())
         _write_json(work / "pitch.json", pitch.to_dict())
 
-        performance = Performance(
+        performance = StudioPerformance(
             id=performance_id, persona_id=request.persona.id, source=excerpt.source, audio_url=audio_name, audio_mime=audio_mime,
             duration_s=len(mixed) / audio.SR, visemes_url="visemes.json", expression_url="expression.json", pitch_url="pitch.json",
             origin=conversion.origin, provider=conversion.provider, maqam_id=applied_maqam,
             credits_estimated=conversion.credits_estimated, credits_charged=conversion.credits_charged,
             attribution=ELEVENLABS_ATTRIBUTION if conversion.provider == "elevenlabs" else None,
             created_at=datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-            warnings=tuple(dict.fromkeys(w.strip() for w in warnings if w and w.strip())), original_url=original_url)
+            warnings=tuple(dict.fromkeys(w.strip() for w in warnings if w and w.strip())), original_url=original_url,
+            provenance=outcome.provenance)
         (work / "performance.json").write_text(json.dumps(performance.to_dict(), ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
         folder = settings.performances_dir / performance_id
@@ -263,6 +265,6 @@ def load_performance(settings: Settings, performance_id: str) -> Performance | N
     """A finished performance from its folder, or None."""
     manifest = settings.performances_dir / performance_id / "performance.json"
     try:
-        return Performance.from_dict(json.loads(manifest.read_text(encoding="utf-8")))
+        return StudioPerformance.from_dict(json.loads(manifest.read_text(encoding="utf-8")))
     except (OSError, ValueError, KeyError):
         return None

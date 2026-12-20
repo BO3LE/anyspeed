@@ -9,6 +9,7 @@ questions.
 | AI build log | <https://anyspeed-ai-logs.vercel.app> |
 | API reference | <https://anyspeed-api.vercel.app/docs> |
 | Full results | [`RESULTS.md`](RESULTS.md) |
+| Slide plan and notes | [below](#slide-deck-updated-20-december-2026-phase-7) |
 | System design | [`SYSTEM_DESIGN.md`](SYSTEM_DESIGN.md) |
 
 ---
@@ -182,3 +183,161 @@ count, with the exact instructions each agent received and what it returned.
 **What would you do next?** Retrain the network with pitch augmentation (our
 pitch search works around the published weights; the paper leaves pitch as
 future work), real-device microphone tests, a bigger library with distractors.
+
+---
+
+## Slide deck (updated 20 December 2026, Phase 7)
+
+The deck is built from this plan. There is no `.pptx` in the repository and no generator script, so the
+slides are made by hand from the table below (the previous version of this page is kept as
+`PRESENTATION_backup_2026-12-20.md`). **Rule for every slide: one picture, at most three short lines.** The
+detail goes in the speaker notes. Everything marked **OURS** is our work; everything marked **PAPER** is the
+authors' (Cortès-Sebastià et al., ISMIR 2025) or Wang's (2003/2006).
+
+| # | Slide | Picture on the slide | Source of the picture |
+|---|---|---|---|
+| 1 | AnySpeed: song recognition at any speed | The Speed Lab dial at 1.35x | live site |
+| 2 | The problem | A spectrogram stretched by 1.35x next to the original | Speed Lab |
+| 3 | PAPER: PeakNetFP | The paper's pipeline figure (cite it) | the paper |
+| 4 | PAPER: architecture | Peaks -> point cloud -> PointNet++ -> 128 numbers | draw it |
+| 5 | PAPER: fingerprinting method | Classic: pair of peaks -> (f1, f2, dt) hash; PeakNetFP: 256 peaks per second | `About` page plots |
+| 6 | Dataset | 500 FMA clips, 4.17 hours, licence per track | Library page |
+| 7 | Speed and pitch recognition | Tilted match line: slope = speed | Identify result |
+| 8 | OURS: what we added | Two columns: PAPER (network, weights) / OURS (everything else) | below |
+| 9 | Methodology | 15 speeds x 5 clip lengths x 2,000 queries, the paper's own stretched files | RESULTS.md section 1 |
+| 10 | Benchmark: speed | Line chart, identified % against speed, two engines | RESULTS.md section 1 |
+| 11 | Benchmark: pitch | Heat map, speed x semitones (OURS pitch search) | RESULTS.md section 7 |
+| 12 | Integration: ElevenLabs | One arrow: sung vocal -> voice service -> persona voice. Badge: **READY, NOT RUN** | `/stage` origin badge |
+| 13 | **PLACEHOLDER: the first real conversion** | Empty frame, text "RESULT PENDING: no real ElevenLabs conversion has been made" | fill in after the run |
+| 14 | Vocal separation | Mix -> Demucs -> vocal + backing. Badge: **NOT RUN ON THIS MACHINE** | `STUDIO.md` |
+| 15 | Maqam mathematics: cents | The cents table of the five maqamat | `MAQAM_ENGINE.md` 2.2 |
+| 16 | Maqam retuning | Pitch curve before and after, notes snapped to degrees | `evaluate.py` plots |
+| 17 | Tonic estimation and its limits | 60 of 68 right on test vocals; 236 of 244 library excerpts still "unsure" | `tonic-after.md` |
+| 18 | 3D avatars and lip sync | Four characters; the mouth shapes (visemes) | `/stage` |
+| 19 | System architecture | Box diagram below | below |
+| 20 | Limitations | Five icons, one line each | below |
+| 21 | Future work | A short list | below |
+| 22 | Live demo workflow | Numbered strip, with the offline branch | below |
+| 23 | How we used AI | Timeline of agents | [`AI_USAGE.md`](AI_USAGE.md), log site |
+
+### What goes on slide 8: paper against ours
+
+| PAPER (not ours) | OURS |
+|---|---|
+| Classic peak-pair hashing (Wang) | The side-by-side app, Speed Lab, evaluation dashboard, library, history |
+| The PeakNetFP network and its trained weights | The NumPy port of the forward pass (verified against the authors' TensorFlow code) and the Faiss song search with speed read-out from a fitted line |
+| The 500-song test set and stretched files | The calibrated found / not-found rule; the speed x pitch benchmark; the pitch search around the unchanged network |
+| | The persona Studio: Demucs cut, maqam engine, local voice, mouth shapes, four generated characters, the Stage |
+| | ElevenLabs integration with credit gates and provenance labels |
+
+### Speaker notes
+
+**1. Title.** One sentence: Shazam cannot recognise a song played at 1.35x; a 2025 paper can; we built both and
+put them side by side, and then built a stage where invented performers sing a song in a maqam.
+
+**2. The problem.** Speeding a song up shrinks every time gap and moves every pitch. Classic hashes contain
+the time gap between two peaks, so they stop matching. Show the diagonal tilting.
+
+**3-5. The paper (PAPER).** Name the paper and authors on the slide. Classic: peaks, pairs, hash
+(f1, f2, dt), vote for a common time offset. PeakNetFP: each second becomes 256 peaks (frequency, time,
+loudness); a PointNet++ network (169,296 parameters) maps the point cloud to a 128-number fingerprint that
+barely moves under time stretch. We did not train anything; we use the authors' published weights.
+
+**6. Dataset.** The paper's own test set: 500 Free Music Archive clips, 4.17 hours, each with its licence.
+The paper hides these among 100,000 distractors; we do not, so our top-1 numbers are not comparable with
+theirs. Say it before anyone asks.
+
+**7. Speed and pitch.** Matches are found second by second; plotting clip time against song time gives a
+line whose slope is the speed. Pitch: the paper leaves it as future work and the network saw time-stretch
+only. OURS: the pitch search undoes a trial shift and asks the network again.
+
+**8. Ours against paper.** Walk the table. The pitch search is never presented as part of the paper, and
+Classic has no pitch search.
+
+**9. Methodology.** 15 speeds (0.5x to 2x) x 5 clip lengths (2, 3, 5, 6, 10 s) x 2,000 queries per cell, both
+engines, 300,000 answers, on the paper's published files (checksum verified). "Identified" means ranked first
+and confident; the threshold is calibrated so about 1 % of unknown songs would be accepted.
+
+**10. Benchmark (numbers from `RESULTS.md`, 10 s clips).** Identified at 1.2x: Classic 59.6 %, PeakNetFP 100 %.
+At 1.4x: 13.5 % against 100 %. At 2x: 9.9 % against 100 %. At 0.5x: 4.0 % against 100 %. Hardest case (2 s
+clips, worst speed): 1.3 % against 90.0 %. Classic works inside about +-10 % of the original speed. Unknown
+songs are reported as found 0.9-2.2 % of the time by PeakNetFP.
+
+**11. Pitch (OURS).** 500 queries per cell, software-shifted copies of the library. Inside the network's
+0.5x-2x range 97.1 % identified on average; outside it 67.6 %; worst cell 16.8 % (2x with -6 semitones).
+Say it was not measured through a microphone.
+
+**12. ElevenLabs integration.** Status, said plainly: the code is complete and tested against a fake server;
+the account, the restricted key and the designed voices are the owner's to make; every credit-spending step
+asks first (dry run, cost shown, typed yes). Planned run about 350 credits of the Free plan's 10,000. **No
+real conversion has been made.** Every performance the audience hears today is local DSP and the badge says
+"Local DSP", never ElevenLabs. The label comes from the Studio's provenance field and a test server's output
+is labelled MOCK.
+
+**13. PLACEHOLDER.** Leave this slide as it is until the owner runs `studio.trial` with the real key. Then
+replace the frame with the real result: the label `ElevenLabs (live)`, credits charged, and a short audio
+clip. If the run does not happen before the talk, delete the slide or keep it with the pending text; do not
+fill it with a local voice sample.
+
+**14. Vocal separation.** Demucs splits a song into vocal and backing so only the vocal is retuned and
+re-voiced. The worker and its integration exist and are tested with a stand-in; the three tests with the
+real model are skipped because the separation environment (810 MB plus 86 MB of weights) was not installed on
+this machine for lack of disk. Without it the whole mix is treated as the vocal and every performance
+carries a warning.
+
+**15. Cents.** cents = 1200 x log2(f2/f1); an octave is 1200, a semitone 100, a quarter tone 50. Table of the
+engine's degrees: Nahawand 0 200 300 500 700 800 1100; Hijaz 0 100 400 500 700 800 1000; Rast 0 200 350 500
+700 900 1050; Bayati 0 150 300 500 700 800 1000; Saba 0 150 300 400 700 800 1000. These are nominal values;
+real performance departs from them, and each row is only one form of its maqam.
+
+**16. Retuning.** Find the pitch curve, group it into notes, find the tonic, give each note a degree and an
+octave, move it to the target maqam's degree, keep vibrato around the new centre, rebuild the voice with the
+WORLD vocoder with the spectral envelope untouched so the timbre stays. Measured on synthetic vocals with
+known notes: 100 % of note centres within 15 cents of the target degree for all five maqamat (116 results).
+It changes interval sizes only: not phrases, not modulations.
+
+**17. Tonic and its limits.** On 68 synthetic vocals the tonic was right on 60 (within 25 cents); all eight
+misses are one melody that ends on its fifth, and the engine said "unsure" on all eight. On real songs it
+used to say "unsure" on 240 of 244 excerpts because the fit bar had been set on near-perfect vocals; after the
+fix it is 236 of 244. That is still mostly unsure, and the truthful answer on whole mixes: the tonic agrees
+between two halves of a song only half the time. It has not been measured on separated vocals (no Demucs
+here). A wrong tonic breaks everything, so the user can name the tonic by hand. Nobody has judged the result
+by ear: a listener who knows the maqamat is needed ([`LISTENING_EVAL.md`](LISTENING_EVAL.md)).
+
+**18. Avatars and lip sync.** Four invented performers (Rashed, Layan, Zayn, Nova), generated by Blender
+scripts, no downloaded asset, no real person's likeness. Mouth shapes are classified from the vocal's sound
+(NumPy only) and played in time with the audio. Lip sync has not been judged against sound by a person.
+
+**19. Architecture.**
+
+```text
+ browser (Next.js, Vercel) --- /identify ---> Recognition API (FastAPI, NumPy + Faiss, Vercel)
+        |                                         Classic + PeakNetFP + pitch search, 500-song index
+        | /stage (laptop only)
+        v
+ Studio (FastAPI, 127.0.0.1:8100, never deployed)
+   cut -> licence check -> separate (Demucs, optional) -> voice (ElevenLabs | local DSP | mock)
+       -> maqam retune -> mix -> mouth shapes -> performance.json (+ provenance label)
+        |
+        +-- credit ledger and cap, cache, demo pack for the public site
+```
+
+**20. Limitations.** No distractor songs; pitch search weak at extreme speed plus pitch; no real
+ElevenLabs result yet; Demucs not run here and tonic unsure on mixes; nobody has listened; microphone only
+tested with synthetic sources; Safari, Firefox and iPhone not tested on real devices.
+
+**21. Future work.** Retrain the network with pitch augmentation; a bigger library with distractors; the first
+real ElevenLabs run and designed voices; Demucs on a machine with disk; a listening study with maqam
+listeners; Seed-VC as a second voice converter; real-device tests.
+
+**22. Live demo workflow.**
+1. Before: `bash scripts/stage-demo.sh` (add `--live` only if the owner approves spending), open `/stage`, play one performance to warm up.
+2. Speed Lab at 1.35x: Classic fails, PeakNetFP finds it and reads the speed.
+3. Stage: pick a song and persona, choose a maqam, Generate, then switch to the original and back.
+4. Show the origin badge: it says what the voice really is.
+5. **Offline fallback:** with the Studio stopped or the network off, the Stage still plays the prepared pack and says the Studio is not running; a new request is sung by the local voice with a notice. If the site itself is down, use the screenshots on the slides.
+
+**23. How we used AI.** Claude Code agents wrote and reviewed code and documents; every prompt and response
+is captured automatically in a separate repository and website. This phase's work is listed in
+[`AI_USAGE.md`](AI_USAGE.md). Say what the AI did not do: it did not listen to any audio, did not spend any
+ElevenLabs credit, and did not run Demucs.

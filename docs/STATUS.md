@@ -55,14 +55,14 @@ which is generated from the result files.
 - [x] Redaction of paths, e-mail addresses, tokens, account ids, with a leak self-check and 35 tests.
 - [x] Separate repository and separate website: overview, conversations, agents and their timeline, search, raw downloads.
 
-### Personas, maqam and the Stage (phases 1–6 merged into `main` on 20 December 2026; contract 1.2 and the items marked "new" are on the branch `persona/phase-6-integration`)
+### Personas, maqam and the Stage (phases 1–6 merged into `main` on 20 December 2026; the Phase 7 work below is on the branch `phase-7-completion`, not yet merged)
 
 Plan and scope: [`PERSONA_ROADMAP.md`](PERSONA_ROADMAP.md). Details and measurements of each part:
 [`STUDIO.md`](STUDIO.md), [`AVATARS.md`](AVATARS.md), [`MAQAM_ENGINE.md`](MAQAM_ENGINE.md).
 
-- [x] Shared contract 1.2 (`STUDIO_CONTRACT.md`), in Python (`packages/contracts`) and TypeScript.
+- [x] Shared contract 1.3 (1.3 adds the tonic chosen by note name; `STUDIO_CONTRACT.md`), in Python (`packages/contracts`) and TypeScript.
 - [x] Four invented personas (Rashed, Layan, Zayn, Nova) with a generated 3D character each. No real person's voice or likeness.
-- [x] Studio (`services/studio`, local only): cut → separate (Demucs) → voice → maqam → mix → mouth shapes; cache, credit ledger with a monthly cap and a reserve, licence check, local voice as fall-back. ElevenLabs is wired and tested against a fake server only: **no live call has been made and no credit spent.**
+- [x] Studio (`services/studio`, local only): cut → separate (Demucs) → voice → maqam → mix → mouth shapes; cache, credit ledger with a monthly cap and a reserve, licence check, local voice as fall-back. ElevenLabs is wired, live-ready and tested against a fake server only: **no live call has been made, no credit spent, and no real conversion exists yet.** Every performance on this machine is local DSP (or a synthesiser sample), labelled so.
 - [x] Maqam engine (`packages/maqam`): Nahawand, Hijaz, Rast, Bayati, Saba with quarter tones; it tells the user when it is unsure of the tonic, and the tonic can be set by hand.
 - [x] Stage (`/stage`): persona picker, songs, maqam versions, player, origin badge (live, cached, local, mock), song licence with its link, the ElevenLabs credit on converted voices, the engine's notices in plain words.
 - [x] Studio panel on the Stage (laptop only): library song, own recording or test tone; maqam and tonic; credit meter; a cost shown and confirmed before anything is sent; "use the local voice" on every failure.
@@ -74,7 +74,18 @@ Plan and scope: [`PERSONA_ROADMAP.md`](PERSONA_ROADMAP.md). Details and measurem
 - [x] Checked on the production build in Chromium and in WebKit (Safari's engine), desktop, phone size and reduced motion: sound starts on the click or tap, switching persona keeps singing (25–31 ms to the new character), no sideways scroll at 375 and 390 px, every control reachable by keyboard with a visible focus ring.
 - [x] Time to the first playable performance, cold: 1.1–1.4 s in Chromium and 0.24 s in WebKit on this machine; 2.1 s in Chromium on a simulated 10 Mbit/s line with 40 ms delay. First character on screen: 2.2–2.5 s, 1.1 s and 3.7 s. (Headless browsers, 20 December 2026.)
 - [x] Rehearsal of the live demo against the fake ElevenLabs on this machine: cost confirmed → converted → the same request again is served from the cache and costs nothing → with the fake stopped ("network off") the cached one still plays and a new request is sung by the local voice with a notice. No error; the page contacted this machine only.
-- [x] Tests: website 275, Studio 306 (3 skipped), recognition API 93, maqam 81, mouth shapes 27, contract 21, avatars 20.
+- [x] Tests (final run on Windows, 20 December 2026, [`TEST_REPORT.md`](TEST_REPORT.md)): website 282, Studio 329 (3 skipped), recognition API 93, maqam 99, mouth shapes 27, contract 22, avatars 20.
+
+### Phase 7 (branch `phase-7-completion`, 20 December 2026)
+
+- [x] Portable setup for Windows and macOS ([`SETUP.md`](SETUP.md)); `scripts/stage-demo.sh` runs in Git Bash. Handover assessment: [`HANDOVER.md`](HANDOVER.md).
+- [x] **Maqam tonic fix** ([`MAQAM_ENGINE.md`](MAQAM_ENGINE.md) section 4.6.1): the acceptance bar for the tonic fit had been set on near-perfect synthetic vocals, so real songs were all called uncertain. It now falls with the measured looseness of the notes; on synthetic vocals sung 25 cents out of tune false alarms fell from 6 of 20 right answers to 1. Library excerpts reported uncertain: 236 of 244, down from 240. **Still uncertain on full mixes:** Demucs is not installed on this machine (disk), so the library songs reach the engine as whole mixes, and there the tonic agrees between two halves of a song only about half the time. Not yet measured on separated vocals.
+- [x] Tonic can be named by hand (contract 1.3, `tonic_note`).
+- [x] 36 performances regenerated locally with the local DSP voice (3 songs x 4 personas x 3 versions), in the git-ignored demo pack. Not ElevenLabs.
+- [x] ElevenLabs **live-ready, not run**: voice design, trial and account scripts, key-redaction tests, a runbook ([`ELEVENLABS_RUNBOOK.md`](ELEVENLABS_RUNBOOK.md)). All four personas still have `voice_id: null` until the owner designs the voices.
+- [x] Provenance label on every performance (`performance.provenance.label`); the Stage prefers it and never shows ElevenLabs unless it says so.
+- [x] Stage fixes: Git Bash pack path, song list on narrow screens, honest audio-source labels.
+- [x] Listening form and samples for the maqam output ([`LISTENING_EVAL.md`](LISTENING_EVAL.md)); nobody has listened yet.
 
 ### Documentation
 - [x] System design, API contract, design brief, implementation plan, results, presentation pack.
@@ -92,7 +103,7 @@ Plan and scope: [`PERSONA_ROADMAP.md`](PERSONA_ROADMAP.md). Details and measurem
 | The Stage on Firefox, on Safari itself and on an iPhone | Firefox is not installed here; WebKit is Safari's engine but not Safari, and a real phone adds the lock screen and the silent switch | 15 minutes with the devices |
 | Publishing a demo pack, merging and deploying the new work | Derived audio and deployment are the owner's decisions | — |
 | Licence for the character models and posters | For the team to choose | `NOTICE.md` |
-| Slide deck and AI log for the persona work | The deck generator overwrites the `.pptx`; the log is read before it is published | — |
+| Slide deck and AI log for the persona work | The deck is the slide plan in [`PRESENTATION.md`](PRESENTATION.md) (no `.pptx` is in the repository); the AI usage for this phase is in [`AI_USAGE.md`](AI_USAGE.md); the published log site is read before it is published | — |
 | A pitch-robust model | The pitch search finds pitch-shifted clips by trying shifts around the unchanged network ([RESULTS.md](RESULTS.md) §7); the network itself still saw time-stretch only. Retraining it with pitch augmentation is the real fix | Training data and compute |
 | Distractor tracks (a larger database) | Would make top-1 numbers comparable with the paper; needs tens of GB of audio | — |
 
@@ -100,7 +111,7 @@ Plan and scope: [`PERSONA_ROADMAP.md`](PERSONA_ROADMAP.md). Details and measurem
 
 - A song outside the library is wrongly reported as found about 1–2 % of the time (measured: 0.85–2.2 % for PeakNetFP, of which the pitch search adds up to 0.5; 0.35–1.45 % for Classic). That rate is a design choice of the calibration, not a bug.
 - The speed read-out needs at least 5 s of audio.
-- A maqam version moves each sung note onto the maqam's intervals; the melody's path, phrases and modulations stay the original song's. On four library songs the retuned notes lie on average 5–25 cents from the degrees asked for, and the engine called the tonic uncertain on every one; nobody has judged the result by ear.
+- A maqam version moves each sung note onto the maqam's intervals; the melody's path, phrases and modulations stay the original song's. On four library songs the retuned notes lie on average 5–25 cents from the degrees asked for, and the engine called the tonic uncertain on every one (these were whole mixes, since Demucs is not installed here; after the tonic fix 236 of 244 library excerpts are still uncertain); nobody has judged the result by ear.
 - The local voice changes the timbre of the separated vocal with signal processing. It is not a voice conversion and is never labelled as one.
 - The Studio works from the 30-second preview of a library song, and only on the 213 of 500 tracks whose licence allows changes.
 - The browser remembers which performances the Studio made (the last 12). A Studio restart forgets its job list, so they are no longer listed on the Stage; their files stay on disk and can be put in a pack.

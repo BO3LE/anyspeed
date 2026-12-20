@@ -2,7 +2,7 @@
 
     python -m maqam list [--flavour egyptian]
     python -m maqam demo --out demo.wav                       # a synthesised vocal to try things on
-    python -m maqam retune in.wav --maqam rast --out out.wav [--tonic-hz 146.8] [--flavour egyptian] [--drone drone.wav]
+    python -m maqam retune in.wav --maqam rast --out out.wav [--tonic-hz 146.8 | --tonic D] [--flavour egyptian] [--drone drone.wav]
     python -m maqam report out.wav [--maqam rast] [--tonic-hz 146.8]
 """
 from __future__ import annotations
@@ -17,6 +17,7 @@ from anyspeed_contracts import MAQAM_IDS
 
 from . import engine, report as report_mod, specs, synth
 from .drone import drone as make_drone
+from .tonic import parse_tonic
 
 
 def _read(path: str) -> tuple[np.ndarray, int]:
@@ -30,6 +31,13 @@ def _write(path: str, audio: np.ndarray, rate: int, *, float32: bool = False) ->
     import soundfile as sf
 
     sf.write(path, np.clip(audio, -1.0, 1.0), rate, subtype="FLOAT" if float32 else "PCM_16")
+
+
+def _tonic(text: str) -> float:
+    try:
+        return parse_tonic(text)
+    except ValueError as exc:
+        raise argparse.ArgumentTypeError(str(exc)) from None
 
 
 def _list(args: argparse.Namespace) -> int:
@@ -110,7 +118,8 @@ def build_parser() -> argparse.ArgumentParser:
     p.add_argument("input")
     p.add_argument("--maqam", required=True, choices=MAQAM_IDS)
     p.add_argument("--out", required=True)
-    p.add_argument("--tonic-hz", type=float, default=None, help="the tonic, if the detected one is wrong (any octave)")
+    p.add_argument("--tonic-hz", "--tonic", dest="tonic_hz", type=_tonic, default=None,
+                   help="the tonic, if the detected one is wrong: Hz or a note name such as D or Eb (any octave)")
     p.add_argument("--flavour", default=specs.DEFAULT_FLAVOUR, choices=flavours)
     p.add_argument("--drone", default=None, help="also write a tonic-and-fifth drone to this file")
     p.add_argument("--report", default=None, help="also write the notes before and after to this JSON file")
@@ -120,7 +129,7 @@ def build_parser() -> argparse.ArgumentParser:
     p = sub.add_parser("report", help="print a vocal's note centres against a scale")
     p.add_argument("input")
     p.add_argument("--maqam", default=None, choices=MAQAM_IDS, help="measure against this maqam instead of the detected mode")
-    p.add_argument("--tonic-hz", type=float, default=None)
+    p.add_argument("--tonic-hz", "--tonic", dest="tonic_hz", type=_tonic, default=None)
     p.add_argument("--flavour", default=specs.DEFAULT_FLAVOUR, choices=flavours)
     p.add_argument("--json", action="store_true")
     p.set_defaults(run=_report)

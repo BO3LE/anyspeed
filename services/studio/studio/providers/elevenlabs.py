@@ -1,12 +1,17 @@
 """The ElevenLabs provider: singing voice conversion with Voice Changer v2. It ships switched off.
 
 Written from the public API reference and docs/PERSONA_ROADMAP.md section 3.1; it has never been
-run against ElevenLabs. It is tested only against a fake server on localhost.
+run against ElevenLabs. It is tested only against a fake server on localhost. Re-checked against
+the current reference on 20 December 2026 (docs/ELEVENLABS_RUNBOOK.md, "Sources"):
+``eleven_voice_changer_v2`` is the current Voice Changer model and ``voice_changer_mode=singing``
+"keeps the sung key and uses the singing model"; a request without ``model_id`` falls back to the
+deprecated English model, which is why the model is always sent.
 
     POST {base}/v1/voice-changer/{voice_id}?output_format=mp3_44100_128
         header  xi-api-key
         form    audio (file), model_id, voice_changer_mode, seed, [pitch_shift_semitones], [remove_background_noise]
-        200     the converted audio
+        200     the converted audio; headers ``request-id`` and ``character-cost`` (documented in the
+                API introduction) are kept as provenance
     GET  {base}/v1/user/subscription
         200     tier, character_count, character_limit, next_character_count_reset_unix,
                 max_credit_limit_extension, ...
@@ -87,6 +92,8 @@ class Subscription:
     has_open_invoices: bool
     overage_amount: str | None
     read_at: float
+    voice_slots_used: int | None = None        # custom voices saved in the account
+    voice_limit: int | None = None             # custom voice slots the plan allows (3 on Free)
 
     @classmethod
     def from_json(cls, data: Any) -> "Subscription":
@@ -107,7 +114,7 @@ class Subscription:
                    status=data.get("status") if isinstance(data.get("status"), str) else None,
                    has_open_invoices=bool(data.get("has_open_invoices", False)),
                    overage_amount=str(overage.get("amount")) if isinstance(overage, dict) and overage.get("amount") is not None else None,
-                   read_at=time.time())
+                   read_at=time.time(), voice_slots_used=_whole(data.get("voice_slots_used")), voice_limit=_whole(data.get("voice_limit")))
 
     @property
     def remaining(self) -> int:
@@ -138,6 +145,22 @@ class Subscription:
         if self.status == "free_disabled":
             return "the account is disabled (status free_disabled)"
         return None
+
+
+def _whole(value: Any) -> int | None:
+    return int(value) if isinstance(value, (int, float)) and not isinstance(value, bool) else None
+
+
+def receipt_of(response: httpx.Response) -> dict:
+    """What ElevenLabs says about one call in its response headers: ``request-id`` and ``character-cost``
+    (API reference, introduction). Absent headers are None. Nothing secret is in either."""
+    cost = response.headers.get("character-cost")
+    try:
+        cost_value: int | None = int(float(cost)) if cost is not None and cost.strip() else None
+    except ValueError:
+        cost_value = None
+    request_id = response.headers.get("request-id")
+    return {"request_id": request_id.strip()[:128] if request_id else None, "character_cost": cost_value}
 
 
 def _error_ids(body: Any) -> list[str]:
@@ -216,6 +239,7 @@ class ElevenLabsClient:
         self._key = api_key
         self._live = bool(live)
         self._timeout = timeout_s
+        self.last_receipt: dict | None = None     # the headers of the last voice-changer answer (provenance)
 
     @property
     def is_loopback(self) -> bool:
@@ -232,6 +256,11 @@ class ElevenLabsClient:
         if not is_elevenlabs_url(self.base_url):
             return "the base URL is neither a local test server nor an https host under elevenlabs.io"
         return None
+
+    def request(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
+        """One request to the configured server, under the same target and key rules as every other call.
+        Used by the account and voice-design scripts. Never retried."""
+        return self._send(method, path, **kwargs)
 
     def _send(self, method: str, path: str, **kwargs: Any) -> httpx.Response:
         problem = self.target_problem()
@@ -270,6 +299,7 @@ class ElevenLabsClient:
         with open(vocal_path, "rb") as handle:
             response = self._send("POST", f"/v1/voice-changer/{voice_id}", params={"output_format": output_format},
                                   data=form, files={"audio": ("vocal.wav", handle, "audio/wav")})
+        self.last_receipt = receipt_of(response)
         if response.status_code != 200:
             raise classify_error(response.status_code, response.text)
         if not response.content:
@@ -299,6 +329,7 @@ class ElevenLabsProvider:
         self._call_lock = threading.Lock()
         self._billing_refusal: str | None = None
         self._last_subscription: Subscription | None = None
+        self._receipts: dict[str, dict] = {}
 
     # ------------------------------------------------------------------ state
 
@@ -361,6 +392,10 @@ class ElevenLabsProvider:
         return VoiceSignature("elevenlabs", str(entry.get("model_id") or DEFAULT_MODEL), str(entry["voice_id"]),
                               str(entry.get("voice_changer_mode") or "singing"), parameters)
 
+    def receipt(self, cache_key: str) -> dict | None:
+        """The provenance of the conversion stored under ``cache_key`` by this process (taken once)."""
+        return self._receipts.pop(cache_key, None)
+
     @contextmanager
     def permit(self) -> Iterator[None]:
         """Allow this thread to make a paid call until the block ends. Given only for ``allow_live`` requests."""
@@ -422,6 +457,7 @@ class ElevenLabsProvider:
             after: Subscription | None = None
             try:
                 try:
+                    self._client.last_receipt = None
                     payload = self._client.voice_changer(
                         signature.voice_id or "", vocal_path, model_id=signature.model or DEFAULT_MODEL, mode=signature.mode or "singing",
                         seed=int(seed), pitch_shift_semitones=signature.parameters["pitch_shift_semitones"],
@@ -456,11 +492,15 @@ class ElevenLabsProvider:
         self._work_dir.mkdir(parents=True, exist_ok=True)
         path = self._work_dir / f"elevenlabs-{uuid.uuid4().hex}.mp3"
         path.write_bytes(payload)
-        log.info("conversion done: persona=%s seconds=%.2f estimated=%d charged=%s", persona.id, out_seconds, estimate, charged)
+        receipt = dict(self._client.last_receipt or {"request_id": None, "character_cost": None})
+        receipt.update({"mode": signature.mode, "generated_at": time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())})
+        self._receipts[key] = receipt
+        log.info("conversion done: persona=%s seconds=%.2f estimated=%d charged=%s request=%s", persona.id, out_seconds, estimate,
+                 charged, receipt.get("request_id"))
         return Conversion(audio_path=str(path), provider="elevenlabs", origin="live", seconds=out_seconds, cache_key=key,
                           credits_estimated=estimate, credits_charged=charged, model=signature.model, voice_id=signature.voice_id,
                           seed=int(seed))
 
 
-__all__ = ["ElevenLabsClient", "ElevenLabsProvider", "Subscription", "classify_error", "BudgetExceeded",
+__all__ = ["ElevenLabsClient", "ElevenLabsProvider", "Subscription", "classify_error", "receipt_of", "BudgetExceeded",
            "DEFAULT_MODEL", "FREE_OUTPUT_FORMAT", "REAL_ACCOUNT", "SIMULATED_ACCOUNT"]

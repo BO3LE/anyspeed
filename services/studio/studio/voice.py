@@ -15,11 +15,12 @@ import logging
 import os
 import threading
 from dataclasses import dataclass, replace
+from datetime import datetime, timezone
 from pathlib import Path
 
 from anyspeed_contracts import PROVIDERS, Conversion, Persona
 
-from . import audio
+from . import audio, provenance
 from .cache import CacheEntry, ConversionCache
 from .errors import StudioError
 from .ledger import BudgetExceeded, Ledger
@@ -44,6 +45,7 @@ class Refusal:
 class VoiceOutcome:
     conversion: Conversion
     fallback: Refusal | None = None            # set when "auto" fell through from ElevenLabs
+    provenance: dict | None = None             # studio.provenance: what the page shows as the voice's label
 
 
 @dataclass(frozen=True)
@@ -89,6 +91,14 @@ class VoiceService:
             return replace(conversion, provider="mock", origin="mock")
         return conversion
 
+    def _outcome(self, provider, persona: Persona, conversion: Conversion, fallback: Refusal | None = None) -> VoiceOutcome:
+        """The conversion with its provenance, read from the cache entry it now lives in."""
+        entry = self.cache.get(conversion.cache_key)
+        signature = provider.signature(persona) if conversion.provider == provider.name else None
+        meta = dict(entry.meta) if entry is not None else {}
+        return VoiceOutcome(conversion, fallback,
+                            provenance.build(conversion, mode=signature.mode if signature is not None else None, meta=meta))
+
     def _from_cache(self, provider, entry: CacheEntry) -> Conversion:
         meta = entry.meta
         name = meta.get("provider", provider.name)
@@ -103,10 +113,17 @@ class VoiceService:
     def _store(self, provider, conversion: Conversion, persona: Persona) -> Conversion:
         """Move a fresh conversion into the cache and point the result at the cached file."""
         produced = Path(conversion.audio_path)
+        take_receipt = getattr(provider, "receipt", None)
+        receipt = (take_receipt(conversion.cache_key) if callable(take_receipt) else None) or {}
+        signature = provider.signature(persona)
         entry = self.cache.put(conversion.cache_key, produced, {
             "provider": conversion.provider, "model": conversion.model, "voice_id": conversion.voice_id, "seed": conversion.seed,
             "seconds": conversion.seconds, "persona_id": persona.id, "credits_estimated": conversion.credits_estimated,
             "credits_charged": conversion.credits_charged, "simulated": bool(getattr(provider, "simulated", False)),
+            # provenance (studio/provenance.py): ElevenLabs' request-id and character-cost headers, the mode, the time
+            "mode": receipt.get("mode") or (signature.mode if signature is not None else None),
+            "generated_at": receipt.get("generated_at") or datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
+            "request_id": receipt.get("request_id"), "character_cost": receipt.get("character_cost"),
         })
         try:
             os.remove(produced)
@@ -192,22 +209,24 @@ class VoiceService:
 
     def convert(self, vocal_path: str, persona: Persona, *, seed: int = 0, provider: str = AUTO, allow_live: bool = False) -> VoiceOutcome:
         with self._lock:
+            eleven = self.providers["elevenlabs"]
             if provider == AUTO:
                 try:
-                    return VoiceOutcome(self._convert_elevenlabs(vocal_path, persona, seed=seed, allow_live=allow_live))
+                    return self._outcome(eleven, persona, self._convert_elevenlabs(vocal_path, persona, seed=seed, allow_live=allow_live))
                 except _Refused as refused:
                     refusal = refused.refusal
                     log.info("falling through to %s: %s (%s)", FALLBACK, refusal.code, refusal.message)
                     self.ledger.event("fall_through", persona_id=persona.id, code=refusal.code, message=refusal.message, to=FALLBACK)
-                    return VoiceOutcome(self._convert_local(FALLBACK, vocal_path, persona, seed=seed), fallback=refusal)
+                    return self._outcome(self.providers[FALLBACK], persona,
+                                         self._convert_local(FALLBACK, vocal_path, persona, seed=seed), fallback=refusal)
             if provider == "elevenlabs":
                 try:
-                    return VoiceOutcome(self._convert_elevenlabs(vocal_path, persona, seed=seed, allow_live=allow_live))
+                    return self._outcome(eleven, persona, self._convert_elevenlabs(vocal_path, persona, seed=seed, allow_live=allow_live))
                 except _Refused as refused:
                     self.ledger.event("refused", persona_id=persona.id, code=refused.refusal.code, message=refused.refusal.message)
                     raise StudioError(refused.refusal.code, refused.refusal.message) from None
-            self._require(provider)
-            return VoiceOutcome(self._convert_local(provider, vocal_path, persona, seed=seed))
+            chosen = self._require(provider)
+            return self._outcome(chosen, persona, self._convert_local(provider, vocal_path, persona, seed=seed))
 
     def _convert_elevenlabs(self, vocal_path: str, persona: Persona, *, seed: int, allow_live: bool) -> Conversion:
         provider = self.providers["elevenlabs"]

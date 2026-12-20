@@ -16,7 +16,7 @@ import { TrackPicker } from "@/components/speed/TrackPicker";
 import { Skeleton, Spinner } from "@/components/ui/States";
 import type { Track } from "@/lib/api/types";
 import { formatInt } from "@/lib/format";
-import { MAQAM_IDS, MAX_PREVIEW_SECONDS, type MaqamId, type Persona, type PersonaId, type SourceKind, type StudioEstimate, type StudioPerformanceRequest, type StudioTrack } from "@/lib/stage/contract";
+import { MAQAM_IDS, MAX_PREVIEW_SECONDS, type MaqamId, type Persona, type PersonaId, type SourceKind, type StudioEstimate, type StudioPerformanceRequest, type StudioTrack, type TonicNote } from "@/lib/stage/contract";
 import type { StagePerformance } from "@/lib/stage/manifest";
 import {
   MIN_FORM_SECONDS,
@@ -39,6 +39,7 @@ import {
 } from "@/lib/stage/studio";
 import { maqamName } from "@/lib/stage/variants";
 import { ExcerptChooser, TrackBrowser } from "./TrackBrowser";
+import { TonicPicker } from "./TonicPicker";
 
 type Phase =
   | { name: "idle" }
@@ -91,6 +92,7 @@ export function StudioPanel({
   const [durationS, setDurationS] = useState(String(DEFAULT_EXCERPT.lengthS));
   const [maqamId, setMaqamId] = useState<MaqamId | null>(null);
   const [tonicHz, setTonicHz] = useState("");
+  const [tonicNote, setTonicNote] = useState<TonicNote | "">("");
   const [spend, setSpend] = useState(false);
   const [phase, setPhase] = useState<Phase>({ name: "idle" });
   const [last, setLast] = useState<{ seconds: number; origin: string } | null>(null);
@@ -182,6 +184,7 @@ export function StudioPanel({
         durationS: browsing && chosen ? String(chosen.length) : durationS,
         maqamId,
         tonicHz,
+        tonicNote,
         voice: "auto",
         spend: spend && liveReady,
       });
@@ -344,16 +347,11 @@ export function StudioPanel({
                 ))}
               </select>
             </label>
-            {maqamId && (
-              <label className="grid gap-1 text-sm">
-                <span className="font-medium">Tonic (Hz), optional</span>
-                <input type="text" inputMode="decimal" className="field num" value={tonicHz} onChange={(event) => setTonicHz(event.target.value)} placeholder="detected" aria-describedby={`${ids}-tonic`} />
-              </label>
-            )}
+            {maqamId && <TonicPicker note={tonicNote} hz={tonicHz} onNote={setTonicNote} onHz={setTonicHz} describedBy={`${ids}-tonic`} />}
           </div>
           {maqamId && (
             <p id={`${ids}-tonic`} className="text-sm text-ink-soft">
-              Leave the tonic empty and the Studio finds it. If it says the tonic is uncertain, type the right one and generate it again.
+              The Studio finds the tonic unless you choose it. If it says the tonic is uncertain, choose the home note you hear (any octave) and generate it again.
               {chosenMaqam?.backing === "reduced" ? ` ${chosenMaqam.name} has quarter tones the recorded harmony does not play, so the Studio mutes the harmony and adds a drone on the tonic.` : ""}
             </p>
           )}

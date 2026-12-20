@@ -28,8 +28,9 @@ KEY_NAME = "ELEVENLABS_API_KEY"
 # which leaves 8,500 for the Studio; 1,800 of those are the live reserve for the presentation.
 DEFAULT_MONTH_CAP = 8500
 DEFAULT_LIVE_RESERVE = 1800
-# Voice Changer is documented at 1,000 credits per minute on the pricing page and at about 1,200 on
-# the API pricing page (roadmap 3.1). Estimates use the higher figure until a real call measures it.
+# Voice Changer is documented at 1,000 credits per minute on the pricing page (read again on 20 December
+# 2026; the API pricing page now gives $0.12 a minute and no credit figure). Estimates keep the older,
+# higher planning figure of 1,200 until a real call measures it: an estimate errs on the safe side.
 DEFAULT_CREDITS_PER_MINUTE = 1200
 # Documented input limits of the Voice Changer (roadmap 3.1): under 50 MB, up to 5 minutes.
 DEFAULT_MAX_UPLOAD_MB = 50
@@ -119,6 +120,13 @@ def _int(name: str, value: str | None, default: int, *, minimum: int = 0) -> int
     return number
 
 
+def _default_separation_python() -> Path:
+    # a virtualenv keeps its interpreter in bin/ (macOS, Linux) or Scripts/ (Windows)
+    venv = STUDIO_DIR / ".venv-separation"
+    windows = venv / "Scripts" / "python.exe"
+    return windows if windows.exists() else venv / "bin" / "python"
+
+
 def _path(value: str | None, default: Path) -> Path:
     # absolute, but symlinks are kept: a virtualenv's python is a link, and following it would leave the virtualenv
     return Path(os.path.abspath(Path(value).expanduser())) if value and value.strip() else default
@@ -146,7 +154,7 @@ class Settings:
     max_long_seconds: float = MAX_LONG_SECONDS
     # --- pipeline ---
     separator: str = "auto"                  # "auto"/"demucs": Demucs when installed; "pass-through": never separate
-    separation_python: Path = STUDIO_DIR / ".venv-separation" / "bin" / "python"     # PyTorch and Demucs live here, not in .venv
+    separation_python: Path = _default_separation_python()     # PyTorch and Demucs live here, not in .venv
     models_dir: Path = STUDIO_DIR / "models"                                         # the Demucs weights, fetched once
     separation_model: str = "htdemucs"
     separation_threads: int = 4              # the contract's limit of four cores per phase
@@ -229,7 +237,7 @@ class Settings:
             credits_per_minute=_int("STUDIO_CREDITS_PER_MINUTE", get("STUDIO_CREDITS_PER_MINUTE"), DEFAULT_CREDITS_PER_MINUTE, minimum=1),
             max_upload_bytes=_int("STUDIO_MAX_UPLOAD_MB", get("STUDIO_MAX_UPLOAD_MB"), DEFAULT_MAX_UPLOAD_MB, minimum=1) * 1024 * 1024,
             separator=(get("STUDIO_SEPARATOR") or "auto").strip(),
-            separation_python=_path(get("STUDIO_SEPARATION_PYTHON"), STUDIO_DIR / ".venv-separation" / "bin" / "python"),
+            separation_python=_path(get("STUDIO_SEPARATION_PYTHON"), _default_separation_python()),
             models_dir=_path(get("STUDIO_MODELS_DIR"), STUDIO_DIR / "models"),
             separation_model=(get("STUDIO_SEPARATION_MODEL") or "htdemucs").strip(),
             separation_threads=_int("STUDIO_SEPARATION_THREADS", get("STUDIO_SEPARATION_THREADS"), 4, minimum=1),

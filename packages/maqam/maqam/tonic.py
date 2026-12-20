@@ -16,12 +16,12 @@ from dataclasses import dataclass
 
 import numpy as np
 
-from anyspeed_contracts import PitchTrack
+from anyspeed_contracts import ContractError, PitchTrack, tonic_note_hz
 
 from .notes import REF_HZ, Segment, cents_curve, find_segments
 from .specs import SourceMode, ghammaz_degree, source_modes
 
-__all__ = ["TonicEstimate", "analyse", "detect_tonic", "histogram"]
+__all__ = ["TonicEstimate", "analyse", "detect_tonic", "histogram", "parse_tonic"]
 
 BIN_CENTS = 5.0
 N_BINS = int(1200 / BIN_CENTS)
@@ -33,8 +33,19 @@ PHRASE_GAP_S = 0.25          # a silence this long ends a phrase
 CADENCE_CENTS = 35.0
 MELODY_ABOVE_TONIC = 350.0   # the middle of a melody usually sits about this far above its tonic
 MIN_MARGIN = 0.05            # the best tonic must beat every other tonic by this much
-MIN_SCORE = 0.85             # and fit its scale this well. Set from the test vocals: melodies whose tonic was found
-                             # scored 0.92 and above, a melody that never rests on its tonic 0.78 (docs/MAQAM_ENGINE.md, 4.6)
+# How well the melody must fit its scale. The bar was 0.85 whatever the singing; it was set on test vocals sung within
+# about 8 cents of their notes, and a real singer's spread of 20 to 30 cents alone pulls a correct fit down to 0.7 to
+# 0.85, so every real song was reported as uncertain. The bar now falls with the spread of the notes around the
+# singer's own pitch grid (docs/MAQAM_ENGINE.md, 4.6).
+MIN_SCORE = 0.85             # for a singer within SPREAD_FREE_CENTS of the grid
+SPREAD_FREE_CENTS = 10.0
+SCORE_PER_SPREAD_CENT = 0.008
+MIN_SCORE_FLOOR = 0.70       # never lower than this, however loose the singing
+MIN_EVIDENCE_S = 2.0         # less held-note time than this is too little to name a tonic with confidence
+# Rast, Bayati and Saba as *source* scales have neutral (quarter-tone) degrees. Their templates are wider in effect than
+# a 12-tone scale's and fitted 75% of the library songs (12-tone Western music) better than major or minor did, often
+# with a twin 50 cents away as the runner-up. They now have to beat the 12-tone scales by this much to be chosen.
+QUARTER_TONE_PRIOR = 0.03
 
 
 @dataclass(frozen=True)
@@ -44,6 +55,14 @@ class TonicEstimate:
     score: float                         # correlation with the template plus the cadence bonus
     runner_up: tuple[float, str, float]  # the best estimate with a different tonic pitch class: (Hz, mode, score)
     margin: float                        # score minus the runner-up's score; small means unsure
+    spread_cents: float = 0.0            # RMS distance of the notes from the singer's own pitch grid (semitones, or
+                                         # quarter tones for a maqam with neutral degrees), weighted by length
+    evidence_s: float = math.inf         # held-note time the estimate rests on
+
+    @property
+    def min_score(self) -> float:
+        """The fit this estimate needs, given how loosely the notes sit on their grid."""
+        return max(MIN_SCORE_FLOOR, MIN_SCORE - SCORE_PER_SPREAD_CENT * max(0.0, self.spread_cents - SPREAD_FREE_CENTS))
 
     @property
     def close_call(self) -> bool:
@@ -53,11 +72,31 @@ class TonicEstimate:
     @property
     def poor_fit(self) -> bool:
         """The melody matches no scale closely at any tonic: typically it never rests on its tonic."""
-        return self.score < MIN_SCORE
+        return self.score < self.min_score
+
+    @property
+    def little_evidence(self) -> bool:
+        """Too few held notes to go on."""
+        return self.evidence_s < MIN_EVIDENCE_S
 
     @property
     def confident(self) -> bool:
-        return not (self.close_call or self.poor_fit)
+        return not (self.close_call or self.poor_fit or self.little_evidence)
+
+
+def _has_neutral_degrees(mode: SourceMode) -> bool:
+    return any(abs(c / 100.0 - round(c / 100.0)) > 0.2 for c in mode.degrees_cents)
+
+
+def spread_around_grid(centres: np.ndarray, weights: np.ndarray, step_cents: float = 100.0) -> float:
+    """Weighted RMS distance of note centres from the nearest point of an equal grid of ``step_cents``,
+    the grid itself placed where it fits the notes best (a singer need not be tuned to A = 440 Hz)."""
+    if len(centres) == 0 or float(np.sum(weights)) <= 0:
+        return 0.0
+    phase = 2.0 * np.pi * np.mod(centres, step_cents) / step_cents
+    offset = float(np.angle(np.sum(weights * np.exp(1j * phase)))) * step_cents / (2.0 * np.pi)
+    dev = np.mod(centres - offset + step_cents / 2.0, step_cents) - step_cents / 2.0
+    return float(math.sqrt(np.sum(weights * dev ** 2) / np.sum(weights)))
 
 
 def _circular_gauss(sigma: float) -> np.ndarray:
@@ -138,8 +177,14 @@ def analyse(pitch: PitchTrack, *, segments: list[Segment] | None = None, tonic_h
         t = _template(table[mode_id])
         # correlation of the histogram with the template shifted to every tonic position at once
         scores[m] = np.real(np.fft.ifft(np.fft.fft(h0) * np.conj(np.fft.fft(t)))) + CADENCE_WEIGHT * cadence
+        if modes is None and _has_neutral_degrees(table[mode_id]):
+            scores[m] -= QUARTER_TONE_PRIOR
 
     median_cents = float(np.sum(centres * weights) / np.sum(weights))
+    evidence_s = float(np.sum(weights)) if segments else 0.0
+
+    def spread(mode_id: str) -> float:
+        return spread_around_grid(centres, weights, 50.0 if _has_neutral_degrees(table[mode_id]) else 100.0)
 
     def to_hz(position_cents: float) -> float:
         octave = round((median_cents - MELODY_ABOVE_TONIC - position_cents) / 1200.0)
@@ -153,7 +198,7 @@ def analyse(pitch: PitchTrack, *, segments: list[Segment] | None = None, tonic_h
         best = wanted[order[0]]
         second = order[1] if len(order) > 1 else order[0]
         s0, s1 = float(scores[order[0], b]), float(scores[second, b])
-        return TonicEstimate(float(tonic_hz), best, s0, (float(tonic_hz), wanted[second], s1), s0 - s1)
+        return TonicEstimate(float(tonic_hz), best, s0, (float(tonic_hz), wanted[second], s1), s0 - s1, spread(best), evidence_s)
 
     m, b = np.unravel_index(int(np.argmax(scores)), scores.shape)
     # refine the position between grid points with a parabola through the peak
@@ -167,10 +212,34 @@ def analyse(pitch: PitchTrack, *, segments: list[Segment] | None = None, tonic_h
     rm, rb = np.unravel_index(int(np.argmax(masked)), masked.shape)
     best_score = float(scores[m, b])
     runner = (to_hz(rb * BIN_CENTS), wanted[rm], float(scores[rm, rb]))
-    return TonicEstimate(to_hz(position), wanted[m], best_score, runner, best_score - runner[2])
+    return TonicEstimate(to_hz(position), wanted[m], best_score, runner, best_score - runner[2], spread(wanted[m]), evidence_s)
 
 
 def detect_tonic(pitch: PitchTrack) -> tuple[float, str]:
     """(tonic in Hz, source mode) of a vocal's pitch track. The mode is ``major``, ``minor`` or a maqam id."""
     estimate = analyse(pitch)
     return estimate.tonic_hz, estimate.mode
+
+
+def parse_tonic(value: float | int | str) -> float:
+    """A tonic given by hand, as Hz or as a note name: ``146.83``, ``"146.83"``, ``"D"``, ``"Eb"``,
+    ``"F#3"``. A name without an octave is put in octave 3; the engine treats every octave alike."""
+    if isinstance(value, (int, float)) and not isinstance(value, bool):
+        hz = float(value)
+    elif isinstance(value, str):
+        text = value.strip()
+        try:
+            hz = float(text.replace(",", "."))
+        except ValueError:
+            octave = 3
+            if text[-1:].isdigit():
+                text, octave = text[:-1], int(text[-1])
+            try:
+                hz = tonic_note_hz(text, octave)
+            except ContractError as exc:
+                raise ValueError(str(exc)) from None
+    else:
+        raise ValueError("a tonic is a frequency in Hz or a note name such as 'D' or 'Eb'")
+    if not (math.isfinite(hz) and 20.0 <= hz <= 2000.0):
+        raise ValueError("a tonic must lie between 20 and 2000 Hz")
+    return hz

@@ -18,7 +18,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
-from anyspeed_contracts import PROVIDERS, ContractError
+from anyspeed_contracts import PROVIDERS, TONIC_NOTES, ContractError, tonic_note_hz
 
 from . import __version__, audio
 from .cache import ConversionCache
@@ -122,6 +122,14 @@ def parse_performance_request(body: Any, studio: Studio, personas: PersonaStore)
     tonic_hz = _optional_number(body, "tonic_hz")
     if tonic_hz is not None and not 20.0 <= tonic_hz <= 2000.0:
         raise StudioError("bad_request", "tonic_hz must be between 20 and 2000.")
+    tonic_note = body.get("tonic_note")
+    if tonic_note is not None:                                   # contract 1.3: the tonic by name; any octave retunes the same
+        if tonic_hz is not None:
+            raise StudioError("bad_request", "Send tonic_hz or tonic_note, not both.")
+        try:
+            tonic_hz = tonic_note_hz(tonic_note)
+        except ContractError:
+            raise StudioError("bad_request", f"tonic_note must be one of {', '.join(TONIC_NOTES)}.") from None
     source = body.get("source")
     studio.sources.validate(source)
     return PerformanceRequest(persona=persona, source=dict(source), maqam_id=maqam_id, start_s=start_s, duration_s=duration_s,

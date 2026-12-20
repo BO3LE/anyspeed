@@ -286,6 +286,15 @@ describe("buildRequest", () => {
     expect(requestOf({ maqamId: null }).maqam_id).toBeNull();
   });
 
+  it("sends a tonic chosen by name in place of a typed frequency (contract 1.3)", () => {
+    const named = requestOf({ tonicNote: "D", tonicHz: "220" });
+    expect(named.tonic_note).toBe("D");
+    expect("tonic_hz" in named).toBe(false);
+    expect("tonic_note" in requestOf({ tonicNote: "" })).toBe(false);
+    expect("tonic_note" in requestOf({ maqamId: null, tonicNote: "Eb" })).toBe(false);
+    expect(requestOf({ tonicNote: "", tonicHz: "220" }).tonic_hz).toBe(220);
+  });
+
   it("asks for the built-in sample from its beginning", () => {
     expect(requestOf({ kind: "sample", trackId: null, startS: "45" })).toMatchObject({ source: { kind: "sample" }, start_s: 0 });
   });
