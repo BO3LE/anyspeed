@@ -494,7 +494,7 @@ body. Each failure becomes one of three codes:
 
 | ElevenLabs says | The Studio's code |
 |---|---|
-| the audio is copyrighted material (HTTP 400) | `copyrighted_material` |
+| the audio is copyrighted material (HTTP 400, `copyrighted_material_detected`) | `copyrighted_material` |
 | the account's credits are used up (`insufficient_credits`, `quota_exceeded`) | `budget_exceeded` |
 | everything else: a key that is not accepted or lacks a permission, a plan or account refusal, "unusual activity", a voice or model that does not exist, a request it will not take, busy or rate-limited (HTTP 429), a server error, a redirect, a timeout, a broken connection, a 200 that is not audio | `provider_unavailable` |
 
@@ -596,13 +596,15 @@ open change requests.
 | The drone | `maqam.drone(tonic_hz, duration_s, sample_rate, *, maqam=None, level=0.2)` | section 5; optional, with a warning when it cannot be made |
 | Presentation mode | a server-side switch, reported read-only in the credits | `STUDIO_PRESENTATION=1`; `ledger.presentation` |
 
-Two notes for the coordinator's own documents, which this phase does not edit:
+Two points this phase raised about the coordinator's own documents were settled on 20 December
+2026, and those documents are merged here as they now stand:
 
-- the contract's section 1 puts PyTorch and Demucs at "a download of about 3 GB". Measured here:
-  810 MB for the environment on disk and 86 MB for the weights;
-- the roadmap's section 3.1 records the copyright refusal as HTTP 400 with the identifier
-  `copyrighted_material_detected`. The re-read on 20 December found the 400 documented but not
-  that identifier. The Studio recognises the refusal either way (section 11).
+- the contract's section 1 gives the size of PyTorch and Demucs as measured in section 5 (an
+  810 MB environment and 86 MB of weights, about 0.9 GB to download);
+- the roadmap's section 3.1 was right about the copyright refusal, and an earlier version of this
+  document was wrong to say its identifier could not be found. The Voice Changer capability
+  page, under "Key facts", says a request whose audio matches copyrighted material "returns a
+  400 error with the status `copyrighted_material_detected`" (read again on 20 December 2026).
 
 ## 10. For Phase 6
 
@@ -655,12 +657,12 @@ Two notes for the coordinator's own documents, which this phase does not edit:
 ## 11. What is assumed, and what only a real call can settle
 
 - **Error bodies.** The two formats in section 7 are documented. Two error pages could not be
-  read (HTTP 403 to the page reader). Three things are documented only in part: the copyright
-  refusal (the HTTP 400 is; an identifier was not found on the pages read, and the roadmap
-  records `copyrighted_material_detected`), the "unusual activity" block (its message is; its
-  status and identifier are not), and a missing key permission in the older format. The provider
-  matches all of them by identifier **and** by status or wording, and the tests feed it each
-  variant. An error it does not recognise is treated as a failure and, with `auto`, falls
+  read (HTTP 403 to the page reader). The copyright refusal is documented on the Voice Changer
+  capability page as HTTP 400 with the status `copyrighted_material_detected`; the page does not
+  show the body, so which of the two formats carries it is not known. Two things are documented
+  only in part: the "unusual activity" block (its message is; its status and identifier are
+  not) and a missing key permission in the older format. The provider matches all three by
+  identifier **and** by status or wording, and the tests feed it each variant. An error it does not recognise is treated as a failure and, with `auto`, falls
   through to `local-dsp`.
 - **The key's permissions.** Which permission each of the two calls needs is not documented. The
   setup guide gives the closest match by name and says it is unverified.

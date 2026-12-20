@@ -40,14 +40,17 @@ then `STUDIO_ELEVENLABS_LIVE` stays `0` (section 6).
    - do not add a card;
    - do not buy "Pay As You Go" credits (they are prepaid, and the documentation says a card
      has to be added first);
-   - do not switch on "Auto Top Up" (the documentation says it charges a saved card).
+   - check that "Auto Top Up" is off, and leave it off (the documentation says it charges a
+     saved card; it does not say whether it starts switched off).
 
    Where the payment settings sit in the website's menus was not recorded: look in the
    account's subscription or billing page.
 
-What is and is not established: the roadmap records "a Free account with no card cannot be
-billed" as documented. The re-read on 20 December found the three statements above on the
-Pay As You Go page, but no sentence that says so outright. The Studio does not rely on it. Before
+What is and is not established: the Pay As You Go page (read again on 20 December 2026) says
+that it is prepaid, with no postpaid billing or debt, and that a payment method has to be added
+before a first top-up. That an account with no card on file therefore cannot be charged is an
+inference, and the roadmap (section 3.1) marks it as one: the page does not say so outright. The
+Studio does not rely on it. Before
 every paid call it reads the account and refuses live conversion unless the tier is `free`, no
 credit-limit extension is set, there are no open invoices, no overage is shown and the account
 is not disabled (`Subscription.billing_refusal` in `studio/providers/elevenlabs.py`).
@@ -225,7 +228,7 @@ presentation itself.
    Expect `"credits":100` and `"allowed":true`. If `allowed` is `false`, `reason` says why.
 
 4. **The first conversion: five seconds of the team's own unaccompanied recording.** Not a
-   library song (ElevenLabs checks singing uploads for copyrighted music and may refuse them)
+   library song (ElevenLabs checks uploads for copyrighted music and may refuse them)
    and not the built-in test tone (it would spend credits on a synthetic sound). Hand the
    recording over, then ask for the performance with the `upload_id` from the first answer:
 
@@ -393,8 +396,8 @@ What the Studio does with the key, so that it can be checked in the code:
 3. whether a designed voice works with the Voice Changer on the Free plan;
 4. the real cost of a conversion, how short excerpts are rounded, and whether a failed call is
    charged;
-5. whether the documentation anywhere states outright that a Free account without a card cannot
-   be charged;
+5. whether a Free account without a card can be charged at all (inferred from the Pay As You
+   Go page, not stated there), and whether Auto Top Up starts switched off;
 6. the website's exact labels for the permissions and for the payment settings.
 
 **Pages read** (public, no account; 19 and 20 December 2026). `D` stands for

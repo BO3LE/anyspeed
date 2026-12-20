@@ -61,7 +61,7 @@ SIMULATED_ACCOUNT = "simulated"
 # {"detail": {"type", "code", "message", "status", "request_id", "param"}}, the older one
 # {"detail": {"status", "message"}}, and a 422 carries a list of {"loc", "msg", "type"}.
 # Names marked "not documented" were not on a page that could be read; they are matched in case they exist.
-_COPYRIGHT_IDS = ("copyrighted_material_detected",)                     # not documented; the 400 for copyrighted audio is
+_COPYRIGHT_IDS = ("copyrighted_material_detected",)                     # the Voice Changer capability page: a 400 with this status
 _QUOTA_IDS = ("quota_exceeded", "insufficient_credits", "credit_limit")
 _PERMISSION_IDS = ("insufficient_permissions", "missing_permissions")   # the second is not documented
 _KEY_IDS = ("invalid_api_key", "missing_api_key", "unauthorized")
@@ -166,8 +166,8 @@ def classify_error(status_code: int, text: str) -> ProviderError:
     """Turn an error response into one of the Studio's failure kinds.
 
     The body is searched rather than trusted to have one shape: ElevenLabs documents two error
-    formats and the copyright refusal without an identifier, and a gateway in front of it may answer
-    with something else entirely. The message names the HTTP status and, when the body carries one,
+    formats, gives the copyright refusal's status and identifier but not its body, and a gateway in
+    front of it may answer with something else entirely. The message names the HTTP status and, when the body carries one,
     its identifier; it never repeats free text from the body.
     """
     try:

@@ -10,8 +10,8 @@ December 2026, and docs/PERSONA_ROADMAP.md section 3.1):
   current format, in which ``status`` repeats ``code``) or the older ``{"detail": {"status",
   "message"}}``; ``error_body`` builds either;
 - a 422 carries ``{"detail": [{"loc", "msg", "type"}]}``;
-- copyrighted audio is answered with a 400. Its identifier is not documented; the name
-  ``copyrighted_material_detected`` used by the ``copyright`` mode is an assumption.
+- copyrighted audio is answered with a 400 and the status ``copyrighted_material_detected`` (the
+  Voice Changer capability page). The page does not show the body, so its shape here is an assumption.
 
 A test can script any answer at all (``post_response``, ``subscription_response``), so the
 Studio's handling does not depend on these shapes being right.

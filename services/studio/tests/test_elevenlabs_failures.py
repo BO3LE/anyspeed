@@ -98,8 +98,8 @@ SCENARIOS = [
     Scenario("free-tier-disabled-message-only", "provider_unavailable",
              post=(403, {"detail": {"message": f"Unusual activity detected. Free Tier usage disabled. {MARK}"}}), says="unusual activity"),
 
-    # ---- copyrighted audio (documented: a 400; the identifier is not documented)
-    Scenario("copyright-with-the-assumed-identifier", "copyrighted_material", post=old(400, "copyrighted_material_detected"), says="copyrighted"),
+    # ---- copyrighted audio (documented: a 400 with the status copyrighted_material_detected; the body is not shown)
+    Scenario("copyright-with-the-documented-identifier", "copyrighted_material", post=old(400, "copyrighted_material_detected"), says="copyrighted"),
     Scenario("copyright-said-only-in-the-message", "copyrighted_material",
              post=cur(400, "invalid_audio", "The audio matches copyrighted material."), says="copyrighted"),
     Scenario("copyright-as-plain-text", "copyrighted_material", post=(400, f"The uploaded audio matches copyrighted material. {MARK}"), says="copyrighted"),
