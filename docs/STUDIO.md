@@ -3,7 +3,7 @@
 The Studio is the local service that turns a short vocal excerpt into a persona's performance:
 audio, lip-sync cues, expression cues, pitch and a manifest. It runs on the presenter's laptop
 only, binds to `127.0.0.1`, and is never deployed. It implements `docs/STUDIO_CONTRACT.md`
-(version 1.1) sections 4 to 6; the reasons behind the design are in `docs/PERSONA_ROADMAP.md`
+(version 1.2) sections 4 to 6; the reasons behind the design are in `docs/PERSONA_ROADMAP.md`
 sections 3.1 and 5.
 
 **State on 20 December 2026:**
@@ -724,3 +724,32 @@ Two points this phase raised about the coordinator's own documents were settled 
 - **Wording.** The engine's tonic notice now ends "If that is wrong, set the tonic yourself."
 - **Still open:** everything in sections 11 and 12: a real conversion (needs the account and the
   owner's go-ahead) and judging the results by ear.
+
+## 14. Contract 1.2 and the presenter's tools (20 December 2026)
+
+Contract 1.2 only adds to 1.1 (`docs/STUDIO_CONTRACT.md` has the exact shapes):
+
+- **`GET /v1/tracks`** lists the library songs the Studio may change: the licence check of section 6
+  accepts them and their preview file is in the library folder. Against the real library it
+  answered `eligible: 213, total: 500`, in 0.24 s the first time and 0.013 s after that. The
+  website searches this list in the browser.
+- **`GET /v1/tracks/{id}/audio`** serves that song's 30-second preview from this laptop, with
+  `Range` support, so the original can be heard with the network off. An unknown or refused id,
+  and anything that is not an id from the list, is a 404.
+- **`original_url`** in a performance manifest names `original.mp3` (or `.wav`) next to it: the
+  unchanged excerpt, same start and length, cut before separation. The Stage plays it for the
+  comparison with the converted version. Performances made before 1.2 have none. `studio.pack`
+  copies it into a pack.
+- **`python -m studio.account`** is a read-only look at the ElevenLabs account behind the key:
+  plan, credits left, the voices saved in the account and which persona has one. It sends GET
+  requests only, and prints nothing of the key. A key that lacks the permission to read the
+  account (`user_read`) cannot pass the Free-plan check, so the Studio will not spend with it;
+  listing voices needs `voices_read`. It has been tested against the stand-in server only.
+- **`scripts/stage-demo.sh`** starts the Studio, the recognition API and the website together and
+  stops them on Ctrl+C. `--live` switches ElevenLabs on for that run; a request still needs its
+  tick-box and the confirmation.
+- **Voices.** The documentation, read again on 20 December 2026, says that default voices are closed
+  to accounts created after March 2026 and that Voice Library voices cannot be used through the
+  API on the Free plan. A persona can therefore be converted only with a voice designed in the
+  team's own account (section 5 of `services/studio/ELEVENLABS_SETUP.md`), and Free has three
+  slots for four personas.

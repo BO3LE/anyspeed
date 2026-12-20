@@ -54,6 +54,8 @@ export interface StagePerformance extends Performance {
   audio_src: string;
   visemes_src: string;
   expression_src: string | null;
+  /** The unchanged excerpt this was made from (contract 1.2), or null when the manifest has none. */
+  original_src: string | null;
 }
 
 export interface PerformanceTracks {
@@ -124,6 +126,8 @@ export function parsePerformance(value: unknown, manifestUrl: string): StagePerf
     fail("warnings must be a list of sentences");
   }
 
+  if (value.original_url !== undefined && value.original_url !== null && typeof value.original_url !== "string") fail("original_url must be a link or null");
+
   const performance = value as unknown as Performance;
   return {
     ...performance,
@@ -131,6 +135,8 @@ export function parsePerformance(value: unknown, manifestUrl: string): StagePerf
     audio_src: resolveUrl(performance.audio_url, manifestUrl),
     visemes_src: resolveUrl(performance.visemes_url, manifestUrl),
     expression_src: performance.expression_url ? resolveUrl(performance.expression_url, manifestUrl) : null,
+    // Older manifests (contract 1.0 and 1.1) have no original; the performance then plays without the comparison.
+    original_src: performance.original_url ? resolveUrl(performance.original_url, manifestUrl) : null,
   };
 }
 

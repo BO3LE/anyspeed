@@ -107,7 +107,7 @@ def retonic(analysis: Analysis, *, tonic_hz: float | None = None, source_mode: s
 
 
 def _tonic_warnings(estimate: tonic_mod.TonicEstimate) -> list[str]:
-    out = [f"Tonic detected as {estimate.tonic_hz:.1f} Hz in {estimate.mode}. If that is wrong, set the tonic yourself."]
+    out = [f"Tonic detected as {estimate.tonic_hz:.1f} Hz; the original melody reads closest to {estimate.mode}. If that is wrong, set the tonic yourself."]
     if estimate.close_call:
         out.append(f"The tonic is uncertain: {estimate.runner_up[0]:.1f} Hz in {estimate.runner_up[1]} fits almost as well.")
     elif estimate.poor_fit:
@@ -157,7 +157,7 @@ def apply(analysis: Analysis, maqam_id: str, *, flavour: str = specs.DEFAULT_FLA
     far = sum(1 for a in assignments if abs(a.deviation) > mapping.FAR_FROM_DEGREE)
     if far:
         warnings.append(f"{far} of {len(assignments)} notes lay more than {mapping.FAR_FROM_DEGREE:.0f} cents from any degree of the "
-                        f"{estimate.mode} scale on this tonic and were sent to the nearest one. The tonic may be out of tune with the singer.")
+                        f"original's {estimate.mode} scale on this tonic and were sent to the nearest one. The tonic may be out of tune with the singer.")
 
     voiced = analysis.frames.f0 > 0
     largest = float(np.max(np.abs(shift[voiced]))) if np.any(voiced) else 0.0

@@ -15,7 +15,10 @@ What goes in is decided here, not by hand:
 * ``mock`` performances and the built-in test tones are left out unless asked for: a demo pack is for
   listening;
 * only the files the manifest names are copied, and ``pitch.json`` (which the Stage does not read) is
-  dropped unless asked for.
+  dropped unless asked for;
+* the unchanged excerpt a performance was made from (``original_url``, contract 1.2) is copied when
+  the manifest names one, so the pack can play the original against the performance. It is part of
+  the same licensed track, cut to the same seconds.
 
 Building a pack never contacts ElevenLabs and never changes the Studio's own data. Publishing one is
 a separate step that a person decides on.
@@ -45,7 +48,7 @@ class PackError(RuntimeError):
 @dataclass
 class PackReport:
     out_dir: Path
-    included: list[dict] = field(default_factory=list)      # {"id", "folder", "persona_id", "maqam_id", "origin", "title", "bytes"}
+    included: list[dict] = field(default_factory=list)      # {"id", "folder", "persona_id", "maqam_id", "origin", "title", "bytes", "original"}
     skipped: list[dict] = field(default_factory=list)       # {"id", "reason"}
 
     @property
@@ -79,6 +82,21 @@ def _files_of(performance: Performance, *, with_pitch: bool) -> list[str]:
         if not _PLAIN_NAME.match(name):
             raise PackError(f"{name!r} is not a plain file name")
     return names
+
+
+def _original_of(performance: Performance, folder: Path) -> str | None:
+    """The file name of the performance's original excerpt when there is one to copy, else None.
+
+    The comparison is an extra: a manifest without one, or whose file has gone, still makes a good
+    pack entry, and its ``original_url`` is then null. A name that is not a plain file name is refused
+    like any other.
+    """
+    name = performance.original_url
+    if name is None:
+        return None
+    if not _PLAIN_NAME.match(name) or name == "performance.json":
+        raise PackError(f"{name!r} is not a plain file name")
+    return name if (folder / name).is_file() else None
 
 
 def _old_folders(out_dir: Path) -> list[Path]:
@@ -117,12 +135,13 @@ def build_pack(performances_dir: Path, out_dir: Path, *, ids: Sequence[str] | No
     report = PackReport(out_dir=out_dir)
     explicit = ids is not None
     wanted = list(dict.fromkeys(ids)) if explicit else sorted(p.name for p in performances_dir.iterdir() if p.is_dir()) if performances_dir.is_dir() else []
-    chosen: list[tuple[Performance, Path, list[str]]] = []
+    chosen: list[tuple[Performance, Path, list[str], str | None]] = []
     for performance_id in wanted:
         folder = performances_dir / performance_id
         reason: str | None = None
         performance: Performance | None = None
         files: list[str] = []
+        original: str | None = None
         try:
             if not _PLAIN_NAME.match(performance_id):
                 raise PackError("not a performance id")
@@ -131,6 +150,7 @@ def build_pack(performances_dir: Path, out_dir: Path, *, ids: Sequence[str] | No
             missing = [name for name in files if not (folder / name).is_file()]
             if missing:
                 raise PackError(f"its {', '.join(missing)} is missing")
+            original = _original_of(performance, folder)
         except OSError:
             reason = "there is no such finished performance"
         except (ContractError, ValueError, KeyError, TypeError) as exc:
@@ -147,7 +167,7 @@ def build_pack(performances_dir: Path, out_dir: Path, *, ids: Sequence[str] | No
                 raise PackError(f"{performance_id}: {reason}")
             report.skipped.append({"id": performance_id, "reason": reason})
             continue
-        chosen.append((performance, folder, files))
+        chosen.append((performance, folder, files, original))
     if not chosen:
         raise PackError("no performance qualifies, so there is nothing to pack" + (f" ({len(report.skipped)} left out)" if report.skipped else ""))
 
@@ -159,22 +179,24 @@ def build_pack(performances_dir: Path, out_dir: Path, *, ids: Sequence[str] | No
     (out_dir / "index.json").unlink(missing_ok=True)
 
     listed: list[str] = []
-    for performance, folder, files in chosen:
+    for performance, folder, files, original in chosen:
         name = _folder_name(performance)
         target = out_dir / name
         target.mkdir()
         size = 0
-        for file_name in files:
+        for file_name in dict.fromkeys([*files, *([original] if original else [])]):
             shutil.copyfile(folder / file_name, target / file_name)
             size += (target / file_name).stat().st_size
         manifest = performance.to_dict()
         if not with_pitch:
             manifest["pitch_url"] = None
+        manifest["original_url"] = original                    # null when there was none to copy
         (target / "performance.json").write_text(json.dumps(manifest, ensure_ascii=False, indent=1) + "\n", encoding="utf-8")
         size += (target / "performance.json").stat().st_size
         listed.append(f"{name}/performance.json")
         report.included.append({"id": performance.id, "folder": name, "persona_id": performance.persona_id, "maqam_id": performance.maqam_id,
-                                "origin": performance.origin, "title": performance.source.title, "bytes": size})
+                                "origin": performance.origin, "title": performance.source.title, "bytes": size,
+                                "original": original is not None})
     (out_dir / "index.json").write_text(json.dumps({"schema": INDEX_SCHEMA, "performances": listed}, indent=1) + "\n", encoding="utf-8")
     return report
 
@@ -199,7 +221,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"No pack was written: {exc}", file=sys.stderr)
         return 1
     for item in report.included:
-        print(f"  {item['folder']}  [{item['origin']}]  {item['bytes'] / 1024:.0f} KB")
+        print(f"  {item['folder']}  [{item['origin']}]  {item['bytes'] / 1024:.0f} KB" + ("" if item["original"] else "  (no original to compare)"))
     for item in report.skipped:
         print(f"  left out {item['id']}: {item['reason']}")
     print(f"{len(report.included)} performances, {report.total_bytes / 1024:.0f} KB, in {report.out_dir}")

@@ -10,9 +10,11 @@ import { loadStageIndex, loadTracks, type PerformanceTracks, type StagePerforman
 import { safeLink } from "@/lib/stage/origin";
 import { STAGE_PERSONAS } from "@/lib/stage/personas";
 import { startInTap, toggleInTap } from "@/lib/stage/playback";
-import { STUDIO_URL, performanceOfJob, studioClient } from "@/lib/stage/studio";
-import { groupBySource, maqamName, retuningNote, sourceKey, type SourceGroup, variantLabel } from "@/lib/stage/variants";
+import { STAGE_SOUND } from "@/lib/stage/solo";
+import { STUDIO_URL, performanceOfJob, sameExcerptFor, studioClient } from "@/lib/stage/studio";
+import { groupBySource, maqamName, retuningNote, sameExcerptIn, sourceKey, type SourceGroup, variantLabel } from "@/lib/stage/variants";
 import { MOUTH_LEAD_S, mouthAt, opennessOf } from "@/lib/stage/visemes";
+import { CompareSwitch } from "./CompareSwitch";
 import { useOnScreen, usePageVisible, useReducedMotion } from "./hooks";
 import { OriginBadge, OriginNote, PerformanceWarnings } from "./OriginBadge";
 import { PerformancePlayer } from "./PerformancePlayer";
@@ -87,6 +89,7 @@ async function loadMade(): Promise<Show[]> {
 }
 
 const CAST: readonly CastMember[] = STAGE_PERSONAS.map(({ persona, avatar }) => ({ id: persona.id, modelUrl: avatar.model_url, preset: avatar.expression }));
+const SINGERS = STAGE_PERSONAS.map(({ persona }) => persona);
 
 /** What a song with a single version says under its title. */
 const maqamLine = (performance: StagePerformance, style: string) => (performance.maqam_id ? `Maqam ${maqamName(performance.maqam_id)}` : style);
@@ -97,6 +100,10 @@ export function StageExperience() {
   const [chosen, setChosen] = useState<Partial<Record<PersonaId, string>>>({});
   const [made, setMade] = useState<Show[]>([]);
   const [playing, setPlaying] = useState(false);
+  /** The id of the performance whose original excerpt is being heard, for comparison. */
+  const [originalOf, setOriginalOf] = useState<string | null>(null);
+  /** With the Studio: the performance the presenter made or chose last. It is the song that follows them from persona to persona. */
+  const [focus, setFocus] = useState<StagePerformance | null>(null);
   const [canvas, setCanvas] = useState<"loading" | "ready" | "failed">("loading");
 
   const stage = useRef<HTMLDivElement>(null);
@@ -119,6 +126,18 @@ export function StageExperience() {
   };
   const { mine: shows, songs, current: show } = stageFor(personaId);
   const song = show ? (songs.find((group) => group.key === sourceKey(show.performance)) ?? null) : null;
+  const originalPlaying = show !== null && originalOf === show.performance.id;
+  /** What another persona has of the song in focus and this one has not: the Studio panel offers to generate it. */
+  const carry =
+    STUDIO && focus && focus.persona_id !== personaId && sameExcerptFor(focus, personaId) !== null && sameExcerptIn(shows.map((entry) => entry.performance), focus).exact === null
+      ? focus
+      : null;
+
+  // The performance's player joins the page's other sounds (the original excerpt, the song preview): one at a time.
+  useEffect(() => {
+    const audio = live.current!.audio;
+    return audio ? STAGE_SOUND.join(audio) : undefined;
+  }, []);
 
   // Bring back what the Studio made before this page was reloaded.
   useEffect(() => {
@@ -161,10 +180,18 @@ export function StageExperience() {
     if (id === personaId) return;
     live.current!.pendingSwitch = { to: id, at: performance.now() };
     const audio = live.current!.audio;
-    const next = stageFor(id).current;
-    // A persona that steps in mid-song carries on singing.
-    if (audio && playing && next) void startInTap(audio, { src: next.performance.audio_src });
-    else audio?.pause();
+    const theirs = stageFor(id);
+    // With the Studio the song in focus follows the presenter: the new persona's version of it, when there is one.
+    const reference = STUDIO ? (focus ?? show?.performance ?? null) : null;
+    const same = reference ? sameExcerptIn(theirs.mine.map((entry) => entry.performance), reference).any : null;
+    const next = same ?? theirs.current?.performance ?? null;
+    // A persona that steps in mid-song carries on singing; in the same excerpt, from the same place.
+    if (audio && playing && next) {
+      const position = audio.currentTime;
+      void startInTap(audio, { src: next.audio_src, at: same && position < same.duration_s - 1 ? position : undefined });
+    } else audio?.pause();
+    if (reference) setFocus(reference);
+    if (same) setChosen((before) => ({ ...before, [id]: same.id }));
     setPersonaId(id);
   };
   const pickPerformance = (target: StagePerformance, at?: number) => {
@@ -172,6 +199,7 @@ export function StageExperience() {
     const audio = live.current!.audio;
     if (audio) void startInTap(audio, { src: target.audio_src, at });
     setChosen((before) => ({ ...before, [target.persona_id]: target.id }));
+    setFocus(target);
   };
   /** Another song: its version in the maqam being heard now when it has one, otherwise its first. */
   const pickSong = (group: SourceGroup<StagePerformance>) => {
@@ -204,6 +232,7 @@ export function StageExperience() {
     if (performance.persona_id !== personaId) live.current!.pendingSwitch = { to: performance.persona_id, at: window.performance.now() };
     setPersonaId(performance.persona_id);
     setChosen((before) => ({ ...before, [performance.persona_id]: performance.id }));
+    setFocus(performance);
     const audio = live.current!.audio;
     if (audio) void startInTap(audio, { src: performance.audio_src });
   };
@@ -220,7 +249,8 @@ export function StageExperience() {
     const target = event.target instanceof HTMLElement ? event.target : null;
     const tag = target?.tagName ?? "";
     const range = tag === "INPUT" && (target as HTMLInputElement).type === "range";
-    if (target?.isContentEditable || tag === "TEXTAREA" || tag === "SELECT" || (tag === "INPUT" && !range)) return;
+    // A focused <audio controls> has keys of its own (the song preview in the Studio panel).
+    if (target?.isContentEditable || tag === "TEXTAREA" || tag === "SELECT" || tag === "AUDIO" || (tag === "INPUT" && !range)) return;
     const number = Number(event.key);
     if (event.key.length === 1 && Number.isInteger(number) && number >= 1 && number <= STAGE_PERSONAS.length) {
       event.preventDefault();
@@ -252,6 +282,146 @@ export function StageExperience() {
 
   const licenseLink = safeLink(show?.performance.source.license_url);
 
+  /* The parts of the right-hand column. With the Studio connected they are laid out so that generating comes
+     right after the stage; without it the page is as it always was. The player is in the same place either
+     way for the whole life of the page: its <audio> element must never be remounted (lib/stage/playback.ts). */
+  const status = (
+    <>
+          {isLoading && <LoadingBlock label="Loading the performances…" />}
+          {error !== undefined && <ErrorState error={error} onRetry={() => void mutate()} title="The performances could not be loaded" compact />}
+          {data && shows.length === 0 && (
+            <p className="text-ink-soft">
+              There is no performance for {persona.name} yet{STUDIO ? ". Generate one below." : "."}
+            </p>
+          )}
+    </>
+  );
+  const songList =
+    song && show ? (
+              <ul className="flex flex-col gap-2" aria-label="Songs">
+                {songs.map((group) => {
+                  const current = group.key === song.key;
+                  const first = group.variants[0];
+                  return (
+                    <li key={group.key}>
+                      <button
+                        type="button"
+                        aria-pressed={current}
+                        onClick={() => pickSong(group)}
+                        className={`flex w-full items-center justify-between gap-3 rounded-xl border border-ink px-3.5 py-2.5 text-left transition-colors ${
+                          current ? "bg-lime" : "bg-paper hover:bg-mist"
+                        }`}
+                      >
+                        <span className="min-w-0">
+                          <span className="block truncate font-medium">{group.title}</span>
+                          <span className="block truncate text-sm text-ink-soft">
+                            {group.variants.length === 1 ? maqamLine(first, persona.style) : `${group.variants.length} versions`}
+                            {group.artist ? ` · ${group.artist}` : ""}
+                          </span>
+                        </span>
+                        <span className="num flex-none text-sm text-ink-soft">{formatClock(first.duration_s)}</span>
+                      </button>
+                    </li>
+                  );
+                })}
+              </ul>
+    ) : null;
+  const versions =
+    song && show ? (
+              <div role="group" aria-label="Maqam" data-testid="maqam-picker" className="flex flex-col gap-2">
+                <p className="eyebrow text-ink-soft">Maqam</p>
+                <div className="flex flex-wrap gap-2">
+                  {song.variants.map((variant) => {
+                    const current = variant.id === show.performance.id;
+                    return (
+                      <button
+                        key={variant.id}
+                        type="button"
+                        aria-pressed={current}
+                        data-maqam={variant.maqam_id ?? "none"}
+                        onClick={() => pickVariant(variant)}
+                        className={`rounded-xl border border-ink px-3 py-1.5 text-sm transition-colors ${current ? "bg-ink text-paper" : "bg-paper hover:bg-mist"}`}
+                      >
+                        {variantLabel(variant, song)}
+                      </button>
+                    );
+                  })}
+                </div>
+                {song.variants.length === 1 && (
+                  <p className="text-sm text-ink-soft">
+                    This excerpt exists in one version{STUDIO ? ". Generate another maqam of it below." : "."}
+                  </p>
+                )}
+                {retuningNote(show.performance) && (
+                  <p className="text-sm text-ink-soft" data-testid="retuning-note">
+                    {retuningNote(show.performance)}
+                  </p>
+                )}
+              </div>
+    ) : null;
+  const playerBlock = (
+    <div className={show ? "mt-4 flex flex-col gap-4" : undefined}>
+            <PerformancePlayer
+              performance={show?.performance ?? null}
+              onElement={(element) => {
+                live.current!.audio = element;
+              }}
+              onPlayingChange={setPlaying}
+              onSeek={() => live.current!.redraw?.()}
+            />
+      {show?.performance.original_src && (
+        <CompareSwitch
+          key={show.performance.id}
+          personaName={persona.name}
+          title={show.performance.source.title}
+          originalSrc={show.performance.original_src}
+          durationS={show.performance.duration_s}
+          stageAudio={() => live.current!.audio}
+          stagePlaying={playing}
+          onOriginalPlaying={(now) => setOriginalOf((before) => (now ? show.performance.id : before === show.performance.id ? null : before))}
+        />
+      )}
+            {show && (
+              <div className="flex flex-col gap-1.5 border-t border-line pt-3" data-testid="performance-credits">
+                <div className="flex flex-wrap items-center gap-2">
+                  <OriginBadge performance={show.performance} />
+                  <OriginNote performance={show.performance} />
+                </div>
+                <PerformanceWarnings performance={show.performance} />
+                <p className="text-sm text-ink-soft">
+                  Source: {show.performance.source.title}
+                  {show.performance.source.artist ? `, ${show.performance.source.artist}` : ""}
+                  {show.performance.source.kind === "library" ? ` (${formatClock(show.performance.source.start_s)}–${formatClock(show.performance.source.start_s + show.performance.source.duration_s)} of its preview clip)` : ""}
+                  . Licence:{" "}
+                  {licenseLink ? (
+                    <a className="link" href={licenseLink} rel="noreferrer">
+                      {show.performance.source.license}
+                    </a>
+                  ) : (
+                    show.performance.source.license
+                  )}
+                  .
+                </p>
+              </div>
+            )}
+    </div>
+  );
+  const notes = (
+    <>
+          {data && data.failures.length > 0 && (
+            <p role="alert" className="mt-3 text-sm text-fail">
+              {data.failures.length === 1 ? "One performance" : `${data.failures.length} performances`} could not be read and {data.failures.length === 1 ? "is" : "are"} left out.
+            </p>
+          )}
+          {data?.packProblem && (
+            <p role="status" data-testid="pack-problem" className="mt-3 text-sm text-ink-soft">
+              {data.packProblem} These are the samples that come with the site.
+            </p>
+          )}
+    </>
+  );
+
+
   return (
     <div className="container-page grid gap-6 pb-16 lg:grid-cols-[minmax(0,1.2fr)_minmax(0,0.8fr)] lg:items-start">
       <section
@@ -277,7 +447,7 @@ export function StageExperience() {
           />
         ))}
 
-        <div role="img" aria-label={`${avatar.description}${playing ? " Singing." : ""}`} className="absolute inset-0">
+        <div role="img" aria-label={`${avatar.description}${playing ? " Singing." : originalPlaying ? " Resting while the original plays." : ""}`} className="absolute inset-0">
           {canvas !== "failed" && (
             <StageCanvas
               cast={CAST}
@@ -322,7 +492,7 @@ export function StageExperience() {
             }`}
           >
             <span aria-hidden className={`size-2 rounded-full ${playing ? "animate-pulse bg-ink" : "bg-paper/50"}`} />
-            {playing ? "SINGING" : "RESTING"}
+            {playing ? "SINGING" : originalPlaying ? "ORIGINAL PLAYING" : "RESTING"}
           </span>
         </div>
         <div className="pointer-events-none absolute inset-x-0 bottom-0 flex items-end justify-between gap-4 p-5 md:p-7">
@@ -345,122 +515,37 @@ export function StageExperience() {
           <PersonaPicker personas={STAGE_PERSONAS} activeId={personaId} onPick={pickPersona} />
         </section>
 
-        <section aria-label="Performance" className="card p-5 md:p-6">
-          <p className="eyebrow mb-3 text-ink-soft">{persona.name}&rsquo;s performances</p>
-          {isLoading && <LoadingBlock label="Loading the performances…" />}
-          {error !== undefined && <ErrorState error={error} onRetry={() => void mutate()} title="The performances could not be loaded" compact />}
-          {data && shows.length === 0 && (
-            <p className="text-ink-soft">
-              There is no performance for {persona.name} yet{STUDIO ? ". Make one in the Studio below." : "."}
-            </p>
-          )}
-          {song && show && (
-            <div className="flex flex-col gap-4">
-              <ul className="flex flex-col gap-2" aria-label="Songs">
-                {songs.map((group) => {
-                  const current = group.key === song.key;
-                  const first = group.variants[0];
-                  return (
-                    <li key={group.key}>
-                      <button
-                        type="button"
-                        aria-pressed={current}
-                        onClick={() => pickSong(group)}
-                        className={`flex w-full items-center justify-between gap-3 rounded-xl border border-ink px-3.5 py-2.5 text-left transition-colors ${
-                          current ? "bg-lime" : "bg-paper hover:bg-mist"
-                        }`}
-                      >
-                        <span className="min-w-0">
-                          <span className="block truncate font-medium">{group.title}</span>
-                          <span className="block truncate text-sm text-ink-soft">
-                            {group.variants.length === 1 ? maqamLine(first, persona.style) : `${group.variants.length} versions`}
-                            {group.artist ? ` · ${group.artist}` : ""}
-                          </span>
-                        </span>
-                        <span className="num flex-none text-sm text-ink-soft">{formatClock(first.duration_s)}</span>
-                      </button>
-                    </li>
-                  );
-                })}
-              </ul>
-              <div role="group" aria-label="Maqam" data-testid="maqam-picker" className="flex flex-col gap-2">
-                <p className="eyebrow text-ink-soft">Maqam</p>
-                <div className="flex flex-wrap gap-2">
-                  {song.variants.map((variant) => {
-                    const current = variant.id === show.performance.id;
-                    return (
-                      <button
-                        key={variant.id}
-                        type="button"
-                        aria-pressed={current}
-                        data-maqam={variant.maqam_id ?? "none"}
-                        onClick={() => pickVariant(variant)}
-                        className={`rounded-xl border border-ink px-3 py-1.5 text-sm transition-colors ${current ? "bg-ink text-paper" : "bg-paper hover:bg-mist"}`}
-                      >
-                        {variantLabel(variant, song)}
-                      </button>
-                    );
-                  })}
-                </div>
-                {song.variants.length === 1 && (
-                  <p className="text-sm text-ink-soft">
-                    This excerpt exists in one version{STUDIO ? ". Make another maqam of it in the Studio below." : "."}
-                  </p>
-                )}
-                {retuningNote(show.performance) && (
-                  <p className="text-sm text-ink-soft" data-testid="retuning-note">
-                    {retuningNote(show.performance)}
-                  </p>
-                )}
-              </div>
-            </div>
-          )}
-          <div className={show ? "mt-4 flex flex-col gap-4" : undefined}>
-            <PerformancePlayer
-              performance={show?.performance ?? null}
-              onElement={(element) => {
-                live.current!.audio = element;
-              }}
-              onPlayingChange={setPlaying}
-              onSeek={() => live.current!.redraw?.()}
-            />
-            {show && (
-              <div className="flex flex-col gap-1.5 border-t border-line pt-3" data-testid="performance-credits">
-                <div className="flex flex-wrap items-center gap-2">
-                  <OriginBadge performance={show.performance} />
-                  <OriginNote performance={show.performance} />
-                </div>
-                <PerformanceWarnings performance={show.performance} />
-                <p className="text-sm text-ink-soft">
-                  Source: {show.performance.source.title}
-                  {show.performance.source.artist ? `, ${show.performance.source.artist}` : ""}
-                  {show.performance.source.kind === "library" ? ` (${formatClock(show.performance.source.start_s)}–${formatClock(show.performance.source.start_s + show.performance.source.duration_s)} of its preview clip)` : ""}
-                  . Licence:{" "}
-                  {licenseLink ? (
-                    <a className="link" href={licenseLink} rel="noreferrer">
-                      {show.performance.source.license}
-                    </a>
-                  ) : (
-                    show.performance.source.license
-                  )}
-                  .
-                </p>
+        {STUDIO ? (
+          <>
+            <section aria-label="Performance" className="card p-5 md:p-6">
+              <p className="eyebrow mb-3 text-ink-soft">On stage · {persona.name}</p>
+              {status}
+              {versions}
+              {playerBlock}
+            </section>
+
+            <StudioPanel client={STUDIO} persona={persona} cast={SINGERS} onPickPersona={pickPersona} onMade={(performance) => void onMade(performance)} carry={carry} />
+
+            <section aria-label="More performances" className="card p-5 md:p-6" data-testid="more-performances">
+              <p className="eyebrow mb-3 text-ink-soft">{persona.name}&rsquo;s performances</p>
+              {songList ?? <p className="text-ink-soft">Nothing yet. What is generated above is kept here.</p>}
+              {notes}
+            </section>
+          </>
+        ) : (
+          <section aria-label="Performance" className="card p-5 md:p-6">
+            <p className="eyebrow mb-3 text-ink-soft">{persona.name}&rsquo;s performances</p>
+            {status}
+            {song && show && (
+              <div className="flex flex-col gap-4">
+                {songList}
+                {versions}
               </div>
             )}
-          </div>
-          {data && data.failures.length > 0 && (
-            <p role="alert" className="mt-3 text-sm text-fail">
-              {data.failures.length === 1 ? "One performance" : `${data.failures.length} performances`} could not be read and {data.failures.length === 1 ? "is" : "are"} left out.
-            </p>
-          )}
-          {data?.packProblem && (
-            <p role="status" data-testid="pack-problem" className="mt-3 text-sm text-ink-soft">
-              {data.packProblem} These are the samples that come with the site.
-            </p>
-          )}
-        </section>
-
-        {STUDIO && <StudioPanel client={STUDIO} persona={persona} onMade={(performance) => void onMade(performance)} />}
+            {playerBlock}
+            {notes}
+          </section>
+        )}
 
         <section aria-label="How the stage works" className="card-flat bg-mist p-5 text-sm leading-relaxed text-ink-soft">
           <p>

@@ -48,6 +48,17 @@ describe("parsing", () => {
     expect(parsePerformance({ ...valid(), expression_url: null }, "/m.json").expression_src).toBeNull();
   });
 
+  it("resolves the original excerpt next to the manifest, and does without one", () => {
+    // Contract 1.2: `original_url` is optional. Manifests written before it still read the same.
+    expect(parsePerformance(valid(), "/stage/pack/x/performance.json").original_src).toBeNull();
+    expect(parsePerformance({ ...valid(), original_url: null }, "/stage/pack/x/performance.json").original_src).toBeNull();
+    expect(parsePerformance({ ...valid(), original_url: "original.mp3" }, "/stage/pack/x/performance.json").original_src).toBe("/stage/pack/x/original.mp3");
+    const made = parsePerformance({ ...valid(), original_url: "original.mp3" }, "http://127.0.0.1:8100/v1/performances/abc/files/performance.json");
+    expect(made.original_src).toBe("http://127.0.0.1:8100/v1/performances/abc/files/original.mp3");
+    expect(() => parsePerformance({ ...valid(), original_url: "javascript:alert(1)" }, "/m.json")).toThrow(/not an http/);
+    expect(() => parsePerformance({ ...valid(), original_url: 7 }, "/m.json")).toThrow(/original_url/);
+  });
+
   it("takes a performance for a persona the code has never heard of", () => {
     // Contract 1.1: a persona id is any lower-case slug. Who is in the cast comes from the persona data.
     const p = parsePerformance({ ...valid(), persona_id: "guest-five" }, "/stage/samples/x/performance.json");

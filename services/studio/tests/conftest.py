@@ -20,6 +20,7 @@ for _name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "VECLIB_MAXIMUM_THREADS
 import pytest  # noqa: E402
 
 from studio import audio  # noqa: E402
+from studio import config as _config  # noqa: E402
 from studio.config import Secret, Settings  # noqa: E402
 from studio.providers import ElevenLabsClient, ElevenLabsProvider, build_providers  # noqa: E402
 from studio.sources import synthesize_sample  # noqa: E402
@@ -30,6 +31,24 @@ from .serving import Served  # noqa: E402
 REPO = Path(__file__).resolve().parents[3]
 REPO_PERSONAS = REPO / "personas"
 REPO_TRACKS = REPO / "services" / "api" / "data" / "tracks.json"
+
+# ---------------------------------------------------------------- the developer's .env is not read
+
+_real_read_env_file = _config.read_env_file
+
+
+def _read_env_file_but_not_the_real_one(path):
+    """``services/studio/.env`` may hold a real key and real settings. No test reads it: code that would
+    load it during a test gets an empty file instead. A test that wants a ``.env`` writes its own."""
+    try:
+        if Path(path).resolve() == _config.ENV_FILE.resolve():
+            return {}
+    except OSError:
+        return {}
+    return _real_read_env_file(path)
+
+
+_config.read_env_file = _read_env_file_but_not_the_real_one
 
 # ---------------------------------------------------------------- nothing leaves this machine
 

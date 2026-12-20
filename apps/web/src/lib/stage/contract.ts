@@ -7,8 +7,12 @@
  * Conventions: times in seconds, pitch in Hz, intervals in cents (1200 per octave), levels 0..1.
  */
 
-/** 1.1 only adds to 1.0: everything written for 1.0 still type-checks and reads the same. */
-export const CONTRACT_VERSION = "1.1";
+/**
+ * 1.1 and 1.2 only add to 1.0: everything written for 1.0 still type-checks and reads the same.
+ * 1.2 adds the list of library songs the Studio may change (`GET /v1/tracks`) and a performance's
+ * `original_url`, the unchanged excerpt to compare it with.
+ */
+export const CONTRACT_VERSION = "1.2";
 
 /** The built-in personas. */
 export const PERSONA_IDS = ["rashed", "layan", "zayn", "nova"] as const;
@@ -151,6 +155,11 @@ export interface Performance {
   created_at: string;
   /** In plain words, what could not be done (a skipped step, a fall-back). Absent when there is nothing to say. */
   warnings?: string[];
+  /**
+   * Contract 1.2: the unchanged excerpt of the source (same start, same length), a file next to the
+   * manifest, so the performance can be compared with what it was made from. Absent or null when there is none.
+   */
+  original_url?: string | null;
 }
 
 /** A folder of performances the site can play without the Studio service (index.json). */
@@ -236,6 +245,31 @@ export interface StudioPerformanceRequest {
   allow_long?: boolean;
   tonic_hz?: number | null;
   seed?: number;
+}
+
+/**
+ * Contract 1.2, `GET /v1/tracks`: one library song the Studio may change. Songs whose licence forbids
+ * changed versions, or could not be verified, are never listed.
+ */
+export interface StudioTrack {
+  id: string;
+  title: string;
+  artist: string | null;
+  genre: string | null;
+  license: string;
+  license_url: string | null;
+  /** Length of the song's preview clip, the only audio the Studio has of it. */
+  duration_s: number;
+  /** The preview clip, a path relative to the Studio's address (`/v1/tracks/{id}/audio`). Served from the laptop. */
+  audio_url: string;
+}
+
+export interface StudioTrackList {
+  tracks: StudioTrack[];
+  /** How many songs may be changed: the length of `tracks`. */
+  eligible: number;
+  /** How many songs the library holds, eligible or not. */
+  total: number;
 }
 
 export interface StudioJob {

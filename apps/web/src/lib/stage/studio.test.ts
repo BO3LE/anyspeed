@@ -18,6 +18,12 @@ import {
   type StudioForm,
   costQuestion,
   sentence,
+  excerptLabel,
+  excerptWindow,
+  parseTrackList,
+  sameExcerptFor,
+  searchTracks,
+  trackAudioUrl,
 } from "./studio";
 
 const BASE = "http://127.0.0.1:8100";
@@ -343,5 +349,138 @@ describe("the cost question", () => {
   it("ends a sentence once", () => {
     expect(sentence("live conversion is off")).toBe("live conversion is off.");
     expect(sentence("Done. ")).toBe("Done.");
+  });
+});
+
+const track = (over: Record<string, unknown> = {}) => ({
+  id: "005026", title: "Styrienne", artist: "Selma Kurz", genre: "Classical", license: "CC BY-NC 3.0 US",
+  license_url: "https://creativecommons.org/licenses/by-nc/3.0/us/", duration_s: 30, audio_url: "/v1/tracks/005026/audio",
+  ...over,
+});
+
+describe("the library songs the Studio may change (contract 1.2)", () => {
+  it("reads the list with its counts", async () => {
+    const { fetcher, asked } = fake({ "GET /v1/tracks": () => reply(200, { tracks: [track(), track({ id: "010360", title: "Rainbow", artist: "Ada Jones and Billy Murray" })], eligible: 213, total: 500 }) });
+    const list = await studioClient(BASE, fetcher).tracks();
+    expect(asked[0].url).toBe(`${BASE}/v1/tracks`);
+    expect(list?.tracks.map((t) => t.id)).toEqual(["005026", "010360"]);
+    expect(list).toMatchObject({ eligible: 213, total: 500 });
+  });
+
+  it("is null for an older Studio that has no such list, so the page can fall back", async () => {
+    const missing = fake({ "GET /v1/tracks": () => reply(404, { detail: "Not Found" }) });
+    expect(await studioClient(BASE, missing.fetcher).tracks()).toBeNull();
+    const odd = fake({ "GET /v1/tracks": () => reply(200, { hello: "world" }) });
+    expect(await studioClient(BASE, odd.fetcher).tracks()).toBeNull();
+  });
+
+  it("still reports a Studio that is down or broken as an error", async () => {
+    await expect(studioClient(BASE, fake({}).fetcher).tracks()).rejects.toBeInstanceOf(StudioUnreachableError);
+    const broken = fake({ "GET /v1/tracks": () => reply(500, { error: { code: "internal_error", message: "The library could not be read." } }) });
+    await expect(studioClient(BASE, broken.fetcher).tracks()).rejects.toMatchObject({ status: 500, message: "The library could not be read." });
+  });
+
+  it("leaves out entries it cannot use and never counts fewer songs than it lists", () => {
+    const list = parseTrackList({ tracks: [track(), { id: "x" }, null, track({ id: "2", artist: "", genre: 7, license_url: null, duration_s: "30" })], eligible: 1, total: 0 });
+    expect(list?.tracks).toHaveLength(2);
+    expect(list?.tracks[1]).toMatchObject({ id: "2", artist: null, genre: null, license_url: null, duration_s: 0 });
+    expect(list).toMatchObject({ eligible: 2, total: 2 });
+    expect(parseTrackList(null)).toBeNull();
+    expect(parseTrackList({ tracks: "none" })).toBeNull();
+  });
+
+  it("plays a song's preview from the Studio's own address and nowhere else", () => {
+    expect(trackAudioUrl(BASE, track())).toBe(`${BASE}/v1/tracks/005026/audio`);
+    expect(trackAudioUrl(BASE, { audio_url: "v1/tracks/1/audio" })).toBe(`${BASE}/v1/tracks/1/audio`);
+    expect(trackAudioUrl(BASE, { audio_url: `${BASE}/v1/tracks/1/audio` })).toBe(`${BASE}/v1/tracks/1/audio`);
+    expect(trackAudioUrl(BASE, { audio_url: "https://example.com/song.mp3" })).toBeNull();
+    expect(trackAudioUrl(BASE, { audio_url: "//example.com/song.mp3" })).toBeNull();
+    expect(trackAudioUrl("not a url", track())).toBeNull();
+  });
+});
+
+describe("searchTracks", () => {
+  const songs = [
+    track(),
+    track({ id: "010360", title: "Rainbow", artist: "Ada Jones and Billy Murray" }),
+    track({ id: "020086", title: "Young Men Lodgers", artist: "Alice Lloyd" }),
+    track({ id: "000134", title: "Street Music", artist: null }),
+    track({ id: "9", title: "Über den Wolken", artist: "José Núñez" }),
+  ];
+  const ids = (query: string) => searchTracks(songs, query).map((song) => song.id);
+
+  it("returns every song, in order, for an empty query", () => {
+    expect(ids("")).toEqual(["005026", "010360", "020086", "000134", "9"]);
+    expect(ids("   ")).toHaveLength(5);
+    expect(searchTracks(songs, "")).not.toBe(songs);
+  });
+  it("matches the title or the artist, whatever the case", () => {
+    expect(ids("rainbow")).toEqual(["010360"]);
+    expect(ids("SELMA")).toEqual(["005026"]);
+    expect(ids("street")).toEqual(["000134"]);
+  });
+  it("needs every word, in any order, across title and artist", () => {
+    expect(ids("jones rainbow")).toEqual(["010360"]);
+    expect(ids("lloyd  young")).toEqual(["020086"]);
+    expect(ids("rainbow kurz")).toEqual([]);
+    expect(ids("a")).toEqual(["005026", "010360", "020086"]);
+  });
+  it("finds accented names typed without accents, and the other way round", () => {
+    expect(ids("uber nunez")).toEqual(["9"]);
+    expect(ids("sélma")).toEqual(["005026"]);
+  });
+  it("finds nothing for a word no song has", () => {
+    expect(ids("zzz")).toEqual([]);
+  });
+});
+
+describe("the excerpt of a preview clip", () => {
+  it("keeps a window that fits", () => {
+    expect(excerptWindow(30, 8, 15)).toEqual({ start: 8, length: 15, end: 23, maxStart: 15 });
+    expect(excerptLabel(excerptWindow(30, 8, 15))).toBe("0:08–0:23");
+  });
+  it("pulls the start back so the excerpt ends inside the clip", () => {
+    expect(excerptWindow(30, 22, 15)).toMatchObject({ start: 15, end: 30 });
+    expect(excerptWindow(30, -4, 15).start).toBe(0);
+    expect(excerptWindow(30, 20, 5)).toMatchObject({ start: 20, end: 25, maxStart: 25 });
+  });
+  it("keeps the length between the shortest and the longest the Studio takes", () => {
+    expect(excerptWindow(30, 0, 40).length).toBe(15);
+    expect(excerptWindow(30, 0, 1).length).toBe(3);
+    expect(excerptWindow(30, 0, Number.NaN).length).toBe(15);
+  });
+  it("copes with a clip shorter than the longest excerpt, and with an unknown length", () => {
+    expect(excerptWindow(10, 4, 15)).toEqual({ start: 0, length: 10, end: 10, maxStart: 0 });
+    expect(excerptWindow(29.7, 20, 15)).toMatchObject({ start: 14.5, maxStart: 14.5 });
+    expect(excerptWindow(0, 3, 15)).toMatchObject({ start: 0, length: 15 });
+  });
+  it("shows half seconds, because the slider moves in them", () => {
+    expect(excerptLabel({ start: 8.5, end: 23.5 })).toBe("0:08.5–0:23.5");
+    expect(excerptLabel({ start: 0, end: 75 })).toBe("0:00–1:15");
+  });
+});
+
+describe("the same excerpt for another persona", () => {
+  it("asks for the same song, place, length and maqam, and cannot spend anything", () => {
+    const made = performance();
+    expect(sameExcerptFor(made as never, "rashed")).toEqual({ persona_id: "rashed", maqam_id: "bayati", source: { kind: "library", track_id: "000134" }, start_s: 20, duration_s: 10 });
+    const request = sameExcerptFor(performance({ maqam_id: null }) as never, "nova");
+    expect(request?.maqam_id).toBeNull();
+    expect(request && "allow_live" in request).toBe(false);
+    expect(request && "provider" in request).toBe(false);
+  });
+  it("repeats the Studio's test tone", () => {
+    const tone = performance({ source: { kind: "sample", title: "Test tone", artist: null, license: "CC0-1.0", license_url: null, track_id: null, start_s: 0, duration_s: 8 } });
+    expect(sameExcerptFor(tone as never, "zayn")).toEqual({ persona_id: "zayn", maqam_id: "bayati", source: { kind: "sample" }, start_s: 0, duration_s: 8 });
+  });
+  it("never asks for more than the preview length", () => {
+    const long = performance({ source: { kind: "library", title: "t", artist: null, license: "CC0-1.0", license_url: null, track_id: "1", start_s: 2, duration_s: 40 } });
+    expect(sameExcerptFor(long as never, "zayn")?.duration_s).toBe(15);
+  });
+  it("has nothing to ask for a recording, a mock sample, or a name that is not a persona", () => {
+    const recording = performance({ source: { kind: "recording", title: "Our take", artist: null, license: "Our own recording", license_url: null, track_id: null, start_s: 0, duration_s: 8 } });
+    expect(sameExcerptFor(recording as never, "zayn")).toBeNull();
+    expect(sameExcerptFor(performance({ origin: "mock", provider: "mock" }) as never, "zayn")).toBeNull();
+    expect(sameExcerptFor(performance() as never, "Not A Persona")).toBeNull();
   });
 });

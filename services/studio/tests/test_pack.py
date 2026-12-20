@@ -191,3 +191,49 @@ def test_without_a_source_the_command_reads_the_studios_own_performances(tmp_pat
     assert main(["--out", str(tmp_path / "pack")]) == 0
     assert "1 performances" in capsys.readouterr().out
     assert len(read_index(tmp_path / "pack")) == 1
+
+
+# ---------------------------------------------------------------- contract 1.2: the original excerpt
+
+WITH_ORIGINAL = ("audio.mp3", "visemes.json", "expression.json", "pitch.json", "original.mp3")
+
+
+def test_the_original_excerpt_travels_with_its_performance(tmp_path):
+    source, out = tmp_path / "performances", tmp_path / "pack"
+    make(source, "aaaa1111", original_url="original.mp3", files=WITH_ORIGINAL)
+    (source / "aaaa1111" / "original.mp3").write_bytes(b"the song as it was")
+    report = build_pack(source, out)
+    folder = out / Path(read_index(out)[0]).parent
+    assert sorted(p.name for p in folder.iterdir()) == ["audio.mp3", "expression.json", "original.mp3", "performance.json", "visemes.json"]
+    assert (folder / "original.mp3").read_bytes() == b"the song as it was"
+    manifest = json.loads((folder / "performance.json").read_text(encoding="utf-8"))
+    assert manifest["original_url"] == "original.mp3" and Performance.from_dict(manifest).original_url == "original.mp3"
+    assert report.included[0]["original"] is True
+    assert report.included[0]["bytes"] == sum(p.stat().st_size for p in folder.iterdir())
+
+
+def test_a_performance_without_an_original_is_packed_with_none(tmp_path):
+    source, out = tmp_path / "performances", tmp_path / "pack"
+    make(source, "older")                                           # written before 1.2: no original_url at all
+    make(source, "lost", persona="nova", original_url="original.mp3")      # names one, but the file has gone
+    report = build_pack(source, out)
+    assert sorted(item["id"] for item in report.included) == ["lost", "older"] and not report.skipped
+    for listed in read_index(out):
+        folder = out / Path(listed).parent
+        assert json.loads((folder / "performance.json").read_text(encoding="utf-8"))["original_url"] is None
+        assert not list(folder.glob("original.*"))
+    assert [item["original"] for item in report.included] == [False, False]
+
+
+def test_an_original_that_is_not_a_plain_file_name_is_refused(tmp_path, capsys):
+    source, out = tmp_path / "performances", tmp_path / "pack"
+    make(source, "good", original_url="original.mp3", files=WITH_ORIGINAL)
+    (tmp_path / "secret.mp3").write_bytes(b"not part of any performance")
+    make(source, "sly", original_url="../../secret.mp3")
+    make(source, "away", original_url="https://example.com/original.mp3")
+    report = build_pack(source, out)
+    assert [item["id"] for item in report.included] == ["good"]
+    assert all("not a plain file name" in item["reason"] for item in report.skipped) and len(report.skipped) == 2
+    assert not list(out.rglob("secret.mp3"))
+    assert main(["--from", str(source), "--out", str(out), "--id", "good"]) == 0
+    assert "(no original to compare)" not in capsys.readouterr().out

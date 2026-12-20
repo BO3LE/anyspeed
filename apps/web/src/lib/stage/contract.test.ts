@@ -12,9 +12,9 @@ const v10: Performance = {
   origin: "mock", provider: "mock", credits_estimated: 0, credits_charged: 0, attribution: null, created_at: "2026-12-19T00:00:00Z",
 };
 
-describe("stage contract 1.1 (additions only)", () => {
+describe("stage contract 1.1 and 1.2 (additions only)", () => {
   it("keeps the four built-in personas and accepts a new one by its folder name", () => {
-    expect(CONTRACT_VERSION).toBe("1.1");
+    expect(CONTRACT_VERSION).toBe("1.2");
     expect([...PERSONA_IDS]).toEqual(["rashed", "layan", "zayn", "nova"]);
     const builtIn: BuiltInPersonaId = "rashed";
     const fifth: PersonaId = "mariam";                       // compiles: an id is no longer a closed list

@@ -1,6 +1,7 @@
 """The pipeline and its replaceable stages."""
 from __future__ import annotations
 
+import dataclasses
 import json
 import sys
 import types
@@ -37,7 +38,8 @@ def test_the_stages_run_in_the_contracts_order_and_write_every_file(settings):
     performance, seen = perform(studio, personas, provider="mock")
     assert tuple(seen) == STAGE_NAMES == ("separate", "voice", "pitch", "maqam", "mix", "visemes")
     folder = settings.performances_dir / ID
-    assert sorted(p.name for p in folder.iterdir()) == ["audio.wav", "expression.json", "performance.json", "pitch.json", "visemes.json"]
+    assert sorted(p.name for p in folder.iterdir()) == ["audio.wav", "expression.json", "original.wav", "performance.json", "pitch.json",
+                                                        "visemes.json"]
     manifest = Performance.from_dict(json.loads((folder / "performance.json").read_text()))
     assert manifest == performance
     assert (manifest.origin, manifest.provider, manifest.attribution, manifest.maqam_id) == ("mock", "mock", None, None)
@@ -331,3 +333,50 @@ def test_the_mix_follows_the_backing_the_maqam_allows():
     assert np.allclose(alone, vocal)                                      # silent stems: the mix is the vocal
     with pytest.raises(ValueError):
         mix(vocal, stems, backing="loud")
+
+
+def test_the_residue_of_a_muted_backing_is_not_turned_into_noise():
+    """A voice and a piano: without the harmony stem only separation residue is left, 60 dB down."""
+    vocal, residue = _tone(440.0), 0.001 * _tone(100.0)
+    stems = {"vocals": vocal, "drums": residue, "bass": np.zeros_like(vocal), "other": 0.3 * _tone(1000.0)}
+    reduced = mix(vocal, stems, backing="reduced")
+    assert _level_at(reduced, 100.0) < 0.003 * _level_at(reduced, 440.0)  # it stays where it was, not 3 dB under the vocal
+    assert np.isclose(audio.rms(reduced), audio.rms(vocal), rtol=0.01)    # and the vocal keeps its level
+    # The balance is the recording's own: a vocal that comes back twice as loud takes its backing with it.
+    full, louder = mix(0.5 * vocal, stems), mix(vocal, stems)
+    assert np.isclose(_level_at(louder, 1000.0) / _level_at(louder, 440.0), _level_at(full, 1000.0) / _level_at(full, 440.0), rtol=0.01)
+
+
+# ---------------------------------------------------------------- contract 1.2: the original excerpt
+
+def test_the_original_excerpt_is_written_next_to_the_performance(settings, sample):
+    studio, personas, _ = build_studio(settings)
+    performance, _ = perform(studio, personas, provider="mock", start_s=2.0, duration_s=3.0)
+    folder = settings.performances_dir / ID
+    assert performance.original_url == "original.wav"
+    assert json.loads((folder / "performance.json").read_text())["original_url"] == "original.wav"
+    original = audio.load_vocal(folder / "original.wav")
+    assert len(original) == len(audio.load_vocal(folder / "audio.wav")) == 3 * audio.SR           # the same seconds as the performance
+    assert np.max(np.abs(original - sample[2 * audio.SR: 5 * audio.SR])) < 2 / 32768              # the source as it was (16-bit)
+
+    as_mp3 = dataclasses.replace(settings, output_format="mp3")
+    studio, personas, _ = build_studio(as_mp3)
+    performance, _ = perform(studio, personas, performance_id="e" * 32, provider="mock")
+    assert (performance.audio_url, performance.original_url) == ("audio.mp3", "original.mp3")     # the same format as the performance
+    assert abs(audio.duration_of(as_mp3.performances_dir / ("e" * 32) / "original.mp3") - 3.0) < 0.1
+
+
+def test_a_performance_stands_when_its_original_cannot_be_written(settings, monkeypatch):
+    real_write = audio.write_wav
+
+    def write(path, x, *args, **kwargs):
+        if str(path).endswith("original.wav"):
+            raise OSError("disk full")
+        return real_write(path, x, *args, **kwargs)
+
+    monkeypatch.setattr(audio, "write_wav", write)
+    studio, personas, _ = build_studio(settings)
+    performance, _ = perform(studio, personas, provider="mock")
+    folder = settings.performances_dir / ID
+    assert performance.original_url is None and not (folder / "original.wav").exists() and (folder / "audio.wav").is_file()
+    assert any("nothing to compare" in warning for warning in performance.warnings)
