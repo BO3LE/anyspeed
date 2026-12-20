@@ -168,6 +168,23 @@ export interface Performance {
    * manifest, so the performance can be compared with what it was made from. Absent or null when there is none.
    */
   original_url?: string | null;
+  /**
+   * Studio field (docs/STUDIO.md section 15, not yet in contract 1.2): where the voice really came from.
+   * Optional; absent in older performances and packs. `label` is the one field the Stage reads.
+   */
+  provenance?: Provenance | null;
+}
+
+export const PROVENANCE_LABELS = ["elevenlabs-live", "elevenlabs-cached", "local-dsp", "mock"] as const;
+export type ProvenanceLabel = (typeof PROVENANCE_LABELS)[number];
+
+export interface Provenance {
+  label: ProvenanceLabel;
+  provider?: string | null;
+  origin?: string | null;
+  /** True for output of a test server on the laptop, never of ElevenLabs. */
+  simulated?: boolean;
+  [key: string]: unknown;
 }
 
 /** A folder of performances the site can play without the Studio service (index.json). */

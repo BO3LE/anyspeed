@@ -1,5 +1,29 @@
 # Test report
 
+## Final validation (20 December 2026, end of Phase 7)
+
+Same machine and commands as below, run after the last change (the website now prefers `provenance.label`).
+Nothing failed. No commit was made by the agent that ran this.
+
+| Suite | Result | Previous run (below) |
+|---|---|---|
+| Website, `npx vitest run` | **282 passed** (26 files) | 277 |
+| Studio, `.venv/Scripts/python -m pytest -rs` | **329 passed, 3 skipped** (the 3 real-Demucs tests) | 306 + 3 skipped |
+| Recognition API, `pytest -q` | **93 passed** (1 warning) | 93 |
+| Maqam engine | **99 passed** | 81 |
+| Mouth shapes (visemes) | **27 passed** | 27 |
+| Shared contract | **22 passed** | 21 |
+| Avatars | **20 passed** | 20 |
+| `npx tsc --noEmit` | clean | clean |
+| `npx eslint` | clean | clean |
+| `npx next build` | success, 13 static pages plus `/mock-audio/[id]` | success |
+
+Not run, as before: the 3 real-separation tests (Demucs not installed, little disk), `pipeline/parity_test.py`
+(needs TensorFlow 2.15 and the authors' checkpoint), the evaluation pipeline, browser tests in other
+browsers, anything against the real ElevenLabs service (none exists on this machine).
+
+# Earlier runs on this branch
+
 Run on 20 December 2026, Windows 11, Python 3.11.9, Node 24, CPU only, branch `phase-7-completion`
 (from `main` at 5da6e00). Commands are from `docs/SETUP.md`; "reported" is `docs/STATUS.md`.
 

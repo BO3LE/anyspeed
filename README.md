@@ -29,6 +29,8 @@ repository** with its own website, as the course requires.
 
 ## Run it locally
 
+On a fresh machine (Windows, macOS or Linux) start with [`docs/SETUP.md`](docs/SETUP.md): tools, environments and the order to run things. The commands below are the short form.
+
 ```bash
 # 1. API  (Python 3.11+)
 cd services/api
@@ -58,7 +60,7 @@ deployed, and needs no key to run: without one it uses its local voice.
 cd services/studio
 python3.11 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt -e ../../packages/contracts -e ../../packages/maqam -e ../../packages/visemes
-.venv/bin/python -m pytest -q          # 306 tests (3 skipped), no network
+.venv/bin/python -m pytest -q          # 329 tests (3 skipped), no network (Windows: .venv/Scripts/python)
 .venv/bin/python -m studio             # http://127.0.0.1:8100
 
 # optional: real vocal separation (a second environment, 810 MB, and 86 MB of weights)

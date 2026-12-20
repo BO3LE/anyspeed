@@ -34,6 +34,32 @@ describe("the origin of a performance", () => {
   });
 });
 
+describe("provenance.label", () => {
+  const base = { origin: "local" as const, provider: "local-dsp" as const, attribution: null };
+  it("is preferred when present", () => {
+    expect(describeOrigin({ ...base, origin: "cached", provider: "elevenlabs", provenance: { label: "elevenlabs-live" } }).label).toBe("ElevenLabs (live)");
+    expect(describeOrigin({ ...base, provenance: { label: "local-dsp" } }).label).toBe("Local DSP");
+    expect(describeOrigin({ ...base, origin: "live", provider: "elevenlabs", provenance: { label: "mock" } }).label).toBe("MOCK (synthetic)");
+  });
+  it("falls back to the origin when absent, null or unknown", () => {
+    expect(describeOrigin(base).label).toBe("Local DSP");
+    expect(describeOrigin({ ...base, provenance: null }).label).toBe("Local DSP");
+    expect(describeOrigin({ ...base, provenance: { label: "elevenlabs-live" as never, simulated: false } }).label).toBe("Local DSP");
+    expect(describeOrigin({ ...base, provenance: { label: "bogus" as never } }).label).toBe("Local DSP");
+  });
+  it("shows a simulated result as MOCK, never ElevenLabs", () => {
+    const note = describeOrigin({ origin: "live", provider: "elevenlabs", attribution: null, provenance: { label: "elevenlabs-live", simulated: true } });
+    expect(note.label).toBe("MOCK (synthetic)");
+    expect(note.converted).toBe(false);
+    expect(note.attribution).toBeNull();
+  });
+  it("never claims ElevenLabs when the provider is not ElevenLabs", () => {
+    const note = describeOrigin({ ...base, provenance: { label: "elevenlabs-cached" } });
+    expect(note.label).toBe("Local DSP");
+    expect(note.converted).toBe(false);
+  });
+});
+
 describe("the warnings of a performance", () => {
   it("are empty when the manifest has none, so nothing is shown", () => {
     expect(warningsOf({})).toEqual([]);
