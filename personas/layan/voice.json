@@ -1,0 +1,32 @@
+{
+  "schema": "anyspeed.persona.voice/1",
+  "persona_id": "layan",
+  "providers": {
+    "elevenlabs": {
+      "voice_id": null,
+      "model_id": "eleven_voice_changer_v2",
+      "voice_changer_mode": "singing",
+      "pitch_shift_semitones": 0,
+      "remove_background_noise": false,
+      "voice_design": {
+        "status": "not designed",
+        "brief": "soft female",
+        "prompt": "A woman in her early thirties with a soft, tender mezzo-soprano. Gentle and slightly breathy when quiet, clear and steady when she opens up; full of feeling without ever turning harsh. Native Arabic speaker with clear, unhurried pronunciation. Close, dry studio recording: no reverb, no music, no background noise.",
+        "preview_text": "مرحبا، أنا ليان. أغني الطرب بإحساس صادق وصوت ناعم، وأبدأ الجملة همسا ثم أفتحها شيئا فشيئا حتى تمتلئ.",
+        "preview_language": "ar",
+        "notes": "An original, fictional voice. Do not base it on, name, or steer it towards any real singer or speaker. A designed voice can sound different when it sings than in its spoken preview, so judge it on a converted excerpt."
+      }
+    },
+    "local-dsp": {
+      "pitch_semitones": 0,
+      "formant_ratio": 1.1,
+      "tilt_db_per_octave": 0.5
+    },
+    "seed-vc": {
+      "reference_audio": null
+    },
+    "mock": {
+      "tremolo_hz": 5.0
+    }
+  }
+}
