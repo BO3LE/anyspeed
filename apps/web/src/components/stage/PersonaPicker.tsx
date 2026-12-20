@@ -6,7 +6,7 @@ import type { PersonaId } from "@/lib/stage/contract";
 import type { StagePersona } from "@/lib/stage/personas";
 
 /**
- * The four personas as one radio group: Tab reaches the chosen one, the arrow keys move between them
+ * The personas as one radio group: Tab reaches the chosen one, the arrow keys move between them
  * and choose as they go, Home and End jump to the first and last.
  */
 export function PersonaPicker({
@@ -65,7 +65,7 @@ export function PersonaPicker({
               <span className="flex items-baseline gap-2">
                 <span className="truncate text-lg font-medium leading-tight">{persona.name}</span>
                 <span aria-hidden className={`num hidden text-xs sm:inline ${active ? "text-lime" : "text-ink-soft"}`}>
-                  {persona.order}
+                  {index < 9 ? index + 1 : ""}
                 </span>
               </span>
               <span className={`block truncate text-sm ${active ? "text-paper/80" : "text-ink-soft"}`}>{persona.style}</span>

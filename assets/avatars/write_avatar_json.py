@@ -1,7 +1,12 @@
-"""Write personas/<id>/avatar.json for the four personas and the copy the website bundles.
+"""Write personas/<id>/avatar.json for the built-in personas and the copy the website bundles.
 
     python3 assets/avatars/write_avatar_json.py            # write
     python3 assets/avatars/write_avatar_json.py --check    # exit 1 if a file on disk differs
+
+The cast is read from the folders under personas/, not from a list in this file. A persona generated here
+(one of AVATARS below) gets its avatar.json written; any other folder brings its own avatar.json, which is
+copied into the bundle as it is. So a new character is a new folder with persona.json, avatar.json and a
+model, followed by one run of this script.
 
 Standard library only. The shape of avatar.json (schema anyspeed.persona.avatar/1) is described in docs/AVATARS.md.
 """
@@ -12,8 +17,9 @@ import pathlib
 import sys
 
 REPO = pathlib.Path(__file__).resolve().parents[2]
-WEB_PUBLIC = REPO / "apps" / "web" / "public"
-WEB_COPY = REPO / "apps" / "web" / "src" / "lib" / "stage" / "personas.json"
+WEB_PUBLIC = pathlib.Path("apps") / "web" / "public"
+WEB_COPY = pathlib.Path("apps") / "web" / "src" / "lib" / "stage" / "personas.json"
+NOTE = "Copy of personas/*/persona.json and avatar.json. Written by assets/avatars/write_avatar_json.py; do not edit."
 
 AVATARS = {
     "rashed": {
@@ -63,14 +69,14 @@ AVATARS = {
 }
 
 
-def avatar(persona_id: str) -> dict:
+def avatar(persona_id: str, repo: pathlib.Path = REPO) -> dict:
     spec = AVATARS[persona_id]
     poster = f"/stage/posters/{persona_id}.webp"
     return {
         "schema": "anyspeed.persona.avatar/1",
         "persona_id": persona_id,
         "model_url": f"/models/personas/{persona_id}.glb",
-        "poster_url": poster if (WEB_PUBLIC / poster.lstrip("/")).exists() else None,
+        "poster_url": poster if (repo / WEB_PUBLIC / poster.lstrip("/")).exists() else None,
         "description": spec["description"],
         "colors": spec["colors"],
         "expression": spec["expression"],
@@ -82,18 +88,35 @@ def dump(value: dict) -> str:
     return json.dumps(value, indent=2, ensure_ascii=False) + "\n"
 
 
-def main(argv: list[str]) -> int:
-    check = "--check" in argv
+def build(repo: pathlib.Path = REPO) -> tuple[dict[pathlib.Path, str], list[str]]:
+    """The files this script owns, as {path: text}, and the folders it had to leave out, with the reason."""
     wanted: dict[pathlib.Path, str] = {}
     bundle = []
-    for persona_id in AVATARS:
-        folder = REPO / "personas" / persona_id
+    skipped = []
+    root = repo / "personas"
+    for folder in sorted(p for p in root.iterdir() if p.is_dir() and (p / "persona.json").exists()):
         persona = json.loads((folder / "persona.json").read_text())
-        data = avatar(persona_id)
-        wanted[folder / "avatar.json"] = dump(data)
-        bundle.append({"persona": persona, "avatar": data})
-    bundle.sort(key=lambda row: row["persona"]["order"])
-    wanted[WEB_COPY] = dump({"note": "Copy of personas/*/persona.json and avatar.json. Written by assets/avatars/write_avatar_json.py; do not edit.", "personas": bundle})
+        persona_id = persona.get("id")
+        if persona_id != folder.name:
+            skipped.append(f"{folder.name}: persona.json is for \"{persona_id}\"")
+        elif persona_id in AVATARS:
+            data = avatar(persona_id, repo)
+            wanted[folder / "avatar.json"] = dump(data)
+            bundle.append({"persona": persona, "avatar": data})
+        elif (folder / "avatar.json").exists():
+            bundle.append({"persona": persona, "avatar": json.loads((folder / "avatar.json").read_text())})
+        else:
+            skipped.append(f"{folder.name}: no avatar.json yet")
+    bundle.sort(key=lambda row: (row["persona"]["order"], row["persona"]["id"]))
+    wanted[repo / WEB_COPY] = dump({"note": NOTE, "personas": bundle})
+    return wanted, skipped
+
+
+def main(argv: list[str]) -> int:
+    check = "--check" in argv
+    wanted, skipped = build(REPO)
+    for line in skipped:
+        print(f"left out {line}")
     stale = [str(path.relative_to(REPO)) for path, text in wanted.items() if not path.exists() or path.read_text() != text]
     if check:
         for path in stale:

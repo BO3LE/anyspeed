@@ -32,6 +32,16 @@ export function describeOrigin(performance: Pick<Performance, "origin" | "provid
   return { origin: performance.origin, ...note, attribution: attribution ?? null };
 }
 
+/**
+ * What a performance could not do as asked (a fall-back, a skipped step), ready to show: trimmed, without
+ * blanks or repeats. Empty when there is nothing to say, and then nothing is shown.
+ */
+export function warningsOf(performance: Pick<Performance, "warnings">): string[] {
+  const list = Array.isArray(performance.warnings) ? performance.warnings : [];
+  const cleaned = list.filter((w): w is string => typeof w === "string").map((w) => w.trim()).filter((w) => w !== "");
+  return [...new Set(cleaned)];
+}
+
 /** A licence link is shown only when it is an ordinary web address. */
 export function safeLink(url: string | null | undefined): string | null {
   if (!url) return null;

@@ -1,11 +1,14 @@
 /**
- * The four personas as the Stage needs them: who they are (personas/<id>/persona.json) and how their
+ * The personas as the Stage needs them: who they are (personas/<id>/persona.json) and how their
  * avatar looks and behaves (personas/<id>/avatar.json, schema anyspeed.persona.avatar/1).
  *
  * personas.json next to this file is a copy of those files, written by assets/avatars/write_avatar_json.py,
  * because the website is built from apps/web alone. A test fails when the copy and the originals differ.
+ *
+ * The cast is whatever that data holds. A new character is a new folder under personas/ with the two files
+ * and a model; running the script puts it in the copy, and nothing in the code names the four built-in ones.
  */
-import { PERSONA_IDS, type Persona, type PersonaId } from "./contract";
+import { isPersonaId, type Persona, type PersonaId } from "./contract";
 import type { ExpressionPreset } from "./expression";
 import bundle from "./personas.json";
 
@@ -46,7 +49,7 @@ export function avatarProblems(value: unknown): string[] {
   const a = value as Partial<AvatarSpec> | null;
   if (!a || typeof a !== "object") return ["not an object"];
   if (a.schema !== "anyspeed.persona.avatar/1") problems.push("wrong or missing schema");
-  if (!PERSONA_IDS.includes(a.persona_id as PersonaId)) problems.push(`unknown persona "${String(a.persona_id)}"`);
+  if (!isPersonaId(a.persona_id)) problems.push(`"${String(a.persona_id)}" is not a persona id`);
   if (typeof a.model_url !== "string" || !a.model_url.startsWith("/") || !a.model_url.endsWith(".glb")) problems.push("model_url must be a site path to a .glb");
   if (a.poster_url !== null && (typeof a.poster_url !== "string" || !a.poster_url.startsWith("/"))) problems.push("poster_url must be a site path or null");
   if (typeof a.description !== "string" || a.description.length < 20) problems.push("description is missing");
@@ -63,7 +66,44 @@ export function avatarProblems(value: unknown): string[] {
   return problems;
 }
 
-export const STAGE_PERSONAS: readonly StagePersona[] = bundle.personas as unknown as StagePersona[];
+/** Check a persona.json. Returns what is wrong with it, or an empty list. */
+export function personaProblems(value: unknown): string[] {
+  const problems: string[] = [];
+  const p = value as Partial<Persona> | null;
+  if (!p || typeof p !== "object") return ["not an object"];
+  if (p.schema !== "anyspeed.persona/1") problems.push("wrong or missing schema");
+  if (!isPersonaId(p.id)) problems.push(`"${String(p.id)}" is not a persona id`);
+  for (const key of ["name", "style", "voice_brief"] as const) {
+    if (typeof p[key] !== "string" || p[key] === "") problems.push(`${key} is missing`);
+  }
+  if (typeof p.order !== "number" || !Number.isFinite(p.order)) problems.push("order must be a number");
+  if (p.fictional !== true) problems.push("fictional must be true: every persona is an invented character");
+  return problems;
+}
+
+/**
+ * The cast from a bundle of persona and avatar files, in the order the personas ask for.
+ * Throws on the first thing that is wrong, naming the persona: a broken file should stop the build,
+ * not show up later as an empty stage.
+ */
+export function readPersonaBundle(value: unknown): StagePersona[] {
+  const rows = (value as { personas?: unknown } | null)?.personas;
+  if (!Array.isArray(rows) || rows.length === 0) throw new Error("persona bundle: no personas");
+  const seen = new Set<string>();
+  const cast = rows.map((row, index) => {
+    const { persona, avatar } = (row ?? {}) as Partial<StagePersona>;
+    const who = isPersonaId(persona?.id) ? persona.id : `entry ${index + 1}`;
+    const problems = [...personaProblems(persona).map((p) => `persona.json: ${p}`), ...avatarProblems(avatar).map((p) => `avatar.json: ${p}`)];
+    if (problems.length === 0 && avatar!.persona_id !== persona!.id) problems.push(`avatar.json is for "${avatar!.persona_id}"`);
+    if (problems.length === 0 && seen.has(persona!.id)) problems.push("listed twice");
+    if (problems.length > 0) throw new Error(`persona bundle, ${who}: ${problems.join("; ")}`);
+    seen.add(persona!.id);
+    return { persona: persona!, avatar: avatar! };
+  });
+  return cast.sort((a, b) => a.persona.order - b.persona.order || a.persona.id.localeCompare(b.persona.id));
+}
+
+export const STAGE_PERSONAS: readonly StagePersona[] = readPersonaBundle(bundle);
 
 export function personaById(id: PersonaId): StagePersona {
   const found = STAGE_PERSONAS.find((p) => p.persona.id === id);

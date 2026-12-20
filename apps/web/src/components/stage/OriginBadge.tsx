@@ -1,5 +1,5 @@
 import type { Performance } from "@/lib/stage/contract";
-import { describeOrigin } from "@/lib/stage/origin";
+import { describeOrigin, warningsOf } from "@/lib/stage/origin";
 
 const TONE: Record<string, string> = {
   live: "bg-lime text-ink",
@@ -33,5 +33,30 @@ export function OriginNote({ performance }: { performance: Pick<Performance, "or
       {note.text}
       {note.attribution && <span className="num ml-2 text-ink">{note.attribution}</span>}
     </p>
+  );
+}
+
+/**
+ * What the performance could not do as asked, in the studio's own words: a fall-back to a local voice,
+ * a step that was skipped. Shown next to the origin badge; renders nothing when there are no warnings.
+ */
+export function PerformanceWarnings({ performance }: { performance: Pick<Performance, "warnings"> }) {
+  const warnings = warningsOf(performance);
+  if (warnings.length === 0) return null;
+  return (
+    <ul
+      data-testid="performance-warnings"
+      aria-label="Notes on this performance"
+      className="flex flex-col gap-1 rounded-xl border border-ink bg-mist px-3 py-2 text-sm text-ink"
+    >
+      {warnings.map((warning) => (
+        <li key={warning} className="flex min-w-0 gap-2">
+          <span aria-hidden className="num font-bold">
+            !
+          </span>
+          <span className="min-w-0 break-words">{warning}</span>
+        </li>
+      ))}
+    </ul>
   );
 }

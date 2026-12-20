@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * The 3D part of the Stage: one canvas holding all four personas, of which one is shown.
+ * The 3D part of the Stage: one canvas holding every persona of the cast, of which one is shown.
  *
  * - All models load together and are drawn once off screen, so switching character later only flips which
  *   one is visible: no loading, no shader compiling at that moment.

@@ -48,9 +48,25 @@ describe("parsing", () => {
     expect(parsePerformance({ ...valid(), expression_url: null }, "/m.json").expression_src).toBeNull();
   });
 
+  it("takes a performance for a persona the code has never heard of", () => {
+    // Contract 1.1: a persona id is any lower-case slug. Who is in the cast comes from the persona data.
+    const p = parsePerformance({ ...valid(), persona_id: "guest-five" }, "/stage/samples/x/performance.json");
+    expect(p.persona_id).toBe("guest-five");
+    expect(performancesFor([p, parsePerformance(valid(), "/m.json")], "guest-five")).toEqual([p]);
+  });
+
+  it("carries a performance's warnings, and has none when the manifest has none", () => {
+    expect(parsePerformance(valid(), "/m.json").warnings).toBeUndefined();
+    const warned = parsePerformance({ ...valid(), origin: "local", provider: "local-dsp", warnings: ["The voice service was not used."] }, "/m.json");
+    expect(warned.warnings).toEqual(["The voice service was not used."]);
+  });
+
   it.each([
     ["schema", { schema: "anyspeed.performance/2" }, /schema/],
-    ["persona", { persona_id: "someone" }, /unknown persona/],
+    ["persona id", { persona_id: "Not A Slug" }, /is not a persona id/],
+    ["missing persona id", { persona_id: undefined }, /is not a persona id/],
+    ["warnings", { warnings: "it fell back" }, /warnings must be a list/],
+    ["warning", { warnings: ["fine", 5] }, /warnings must be a list/],
     ["maqam", { maqam_id: "major" }, /unknown maqam/],
     ["origin", { origin: "real" }, /unknown origin/],
     ["duration", { duration_s: 0 }, /duration_s/],
@@ -86,7 +102,7 @@ describe("loading", () => {
     const files: Record<string, unknown> = {
       "/i.json": { schema: "anyspeed.performance-index/1", performances: ["a.json", "b.json", "c.json"] },
       "/a.json": valid(),
-      "/b.json": { ...valid(), persona_id: "nobody" },
+      "/b.json": { ...valid(), origin: "real" },
     };
     const get = async (url: string) => {
       if (!(url in files)) throw new ManifestError("HTTP 404", url);

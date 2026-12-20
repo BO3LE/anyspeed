@@ -5,13 +5,13 @@ import { useEffect, useEffectEvent, useRef, useState, type PointerEvent, type Re
 import useSWRImmutable from "swr/immutable";
 import { ErrorState, LoadingBlock } from "@/components/ui/States";
 import { formatClock } from "@/lib/format";
-import { PERSONA_IDS, type PersonaId } from "@/lib/stage/contract";
+import type { PersonaId } from "@/lib/stage/contract";
 import { loadIndex, loadTracks, type PerformanceTracks, type StagePerformance } from "@/lib/stage/manifest";
 import { safeLink } from "@/lib/stage/origin";
 import { STAGE_PERSONAS } from "@/lib/stage/personas";
 import { MOUTH_LEAD_S, mouthAt, opennessOf } from "@/lib/stage/visemes";
 import { useOnScreen, usePageVisible, useReducedMotion } from "./hooks";
-import { OriginBadge, OriginNote } from "./OriginBadge";
+import { OriginBadge, OriginNote, PerformanceWarnings } from "./OriginBadge";
 import { PerformancePlayer } from "./PerformancePlayer";
 import { PersonaPicker } from "./PersonaPicker";
 import { createStageLive, type CastMember, type StageLive } from "./StageCanvas";
@@ -47,7 +47,7 @@ const title = (id: string) => id.charAt(0).toUpperCase() + id.slice(1);
 
 export function StageExperience() {
   const { data, error, isLoading, mutate } = useSWRImmutable("stage:shows", loadShows);
-  const [personaId, setPersonaId] = useState<PersonaId>(PERSONA_IDS[0]);
+  const [personaId, setPersonaId] = useState<PersonaId>(STAGE_PERSONAS[0].persona.id);
   const [chosen, setChosen] = useState<Partial<Record<PersonaId, string>>>({});
   const [playing, setPlaying] = useState(false);
   const [autoPlay, setAutoPlay] = useState(false);
@@ -113,7 +113,7 @@ export function StageExperience() {
     live.current!.redraw?.();
   };
 
-  // Page-wide keys: 1-4 choose a persona, Space or K plays and pauses, the arrows seek.
+  // Page-wide keys: a digit chooses a persona by its place in the cast, Space or K plays and pauses, the arrows seek.
   const onKey = useEffectEvent((event: KeyboardEvent) => {
     if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.altKey) return;
     const target = event.target instanceof HTMLElement ? event.target : null;
@@ -121,7 +121,7 @@ export function StageExperience() {
     const range = tag === "INPUT" && (target as HTMLInputElement).type === "range";
     if (target?.isContentEditable || tag === "TEXTAREA" || tag === "SELECT" || (tag === "INPUT" && !range)) return;
     const number = Number(event.key);
-    if (Number.isInteger(number) && number >= 1 && number <= STAGE_PERSONAS.length) {
+    if (event.key.length === 1 && Number.isInteger(number) && number >= 1 && number <= STAGE_PERSONAS.length) {
       event.preventDefault();
       pickPersona(STAGE_PERSONAS[number - 1].persona.id);
     } else if (event.key === "k" || event.key === "K" || (event.key === " " && tag !== "BUTTON" && tag !== "A" && !range)) {
@@ -231,7 +231,7 @@ export function StageExperience() {
             <p className="mt-2 text-sm text-paper/75">An invented character · {persona.voice_brief} voice</p>
           </div>
           <p className="eyebrow hidden text-right text-paper/60 sm:block">
-            1–4 persona
+            1–{Math.min(STAGE_PERSONAS.length, 9)} persona
             <br />
             space play · ← → seek
           </p>
@@ -289,6 +289,7 @@ export function StageExperience() {
                   <OriginBadge performance={show.performance} />
                   <OriginNote performance={show.performance} />
                 </div>
+                <PerformanceWarnings performance={show.performance} />
                 <p className="text-sm text-ink-soft">
                   Source: {show.performance.source.title}
                   {show.performance.source.artist ? `, ${show.performance.source.artist}` : ""}. Licence:{" "}

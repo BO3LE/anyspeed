@@ -7,9 +7,9 @@
 import {
   MAQAM_IDS,
   ORIGINS,
-  PERSONA_IDS,
   PROVIDERS,
   VISEME_IDS,
+  isPersonaId,
   type ExpressionTrack,
   type Performance,
   type VisemeCue,
@@ -88,7 +88,8 @@ export function parsePerformance(value: unknown, manifestUrl: string): StagePerf
   };
   if (!isRecord(value) || value.schema !== "anyspeed.performance/1") return fail("wrong or missing schema");
   if (typeof value.id !== "string" || value.id === "") fail("no id");
-  if (!oneOf(PERSONA_IDS, value.persona_id)) fail(`unknown persona "${String(value.persona_id)}"`);
+  // Any well-formed id: who is in the cast comes from the persona data, not from a list in the code.
+  if (!isPersonaId(value.persona_id)) fail(`"${String(value.persona_id)}" is not a persona id`);
   if (value.maqam_id !== null && !oneOf(MAQAM_IDS, value.maqam_id)) fail(`unknown maqam "${String(value.maqam_id)}"`);
   if (!oneOf(ORIGINS, value.origin)) fail(`unknown origin "${String(value.origin)}"`);
   if (!oneOf(PROVIDERS, value.provider)) fail(`unknown provider "${String(value.provider)}"`);
@@ -100,6 +101,9 @@ export function parsePerformance(value: unknown, manifestUrl: string): StagePerf
   // A live or cached voice can only come from ElevenLabs; anything else claiming so is mislabelled.
   const converted = value.origin === "live" || value.origin === "cached";
   if (converted !== (value.provider === "elevenlabs")) fail(`origin "${String(value.origin)}" does not fit provider "${String(value.provider)}"`);
+  if (value.warnings !== undefined && !(Array.isArray(value.warnings) && value.warnings.every((w) => typeof w === "string"))) {
+    fail("warnings must be a list of sentences");
+  }
 
   const performance = value as unknown as Performance;
   return {
