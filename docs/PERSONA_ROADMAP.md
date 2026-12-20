@@ -431,10 +431,15 @@ the slots, and whether any pre-made voice is usable.
 | Bayati | 0 150 300 500 700 800 1000 | No: neutral 2nd | Drums, bass, drone; harmony stem muted |
 | Saba | 0 150 300 400 700 800 1000 | No | Drums, bass, drone; harmony stem muted |
 
-Performed intonation differs from these nominal values by roughly 10–20 cents
-and varies by region: Rast's third is reported at 342–356 cents, Bayati's
-second at 130–155 ([Abu Shumays, Ableton maqam guide](https://tuning.ableton.com/arabic-maqam/maqam-guide);
-[MaqamWorld](https://www.maqamworld.com/en/maqam.php)).
+Performed intonation differs from these nominal values and varies by region
+and decade. In Sami Abu Shumays's tuning presets Rast's third lies at 342–356
+cents (nominal 350), Bayati's second at 138–143 and Saba's at 136 (nominal 150)
+([Abu Shumays, Ableton maqam guide](https://tuning.ableton.com/arabic-maqam/maqam-guide)
+and its preset pages). Across the presets the engine uses, the difference from
+the table above is under 10 cents for most degrees and reaches 25; the
+comparison and other reported figures are in `docs/MAQAM_ENGINE.md` §2.3,
+written in Phase 5. [MaqamWorld](https://www.maqamworld.com/en/maqam.php) is the
+source for the scales' structure; it gives no tuning figures.
 
 **Limitations (stated on the page)**
 
