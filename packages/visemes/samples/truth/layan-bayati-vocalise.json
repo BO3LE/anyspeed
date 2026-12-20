@@ -1,0 +1,135 @@
+{
+ "id": "layan-bayati-vocalise",
+ "persona_id": "layan",
+ "duration_s": 12.2909,
+ "segments": [
+  {
+   "start_s": 0.0,
+   "end_s": 0.3,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 0.3,
+   "end_s": 3.0273,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 3.0273,
+   "end_s": 3.0873,
+   "phoneme": "y",
+   "viseme": "I"
+  },
+  {
+   "start_s": 3.0873,
+   "end_s": 5.0727,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 5.0727,
+   "end_s": 5.1327,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 5.1327,
+   "end_s": 6.4364,
+   "phoneme": "e",
+   "viseme": "E"
+  },
+  {
+   "start_s": 6.4364,
+   "end_s": 7.1182,
+   "phoneme": "-",
+   "viseme": "sil"
+  },
+  {
+   "start_s": 7.1182,
+   "end_s": 7.1782,
+   "phoneme": "l",
+   "viseme": "nn"
+  },
+  {
+   "start_s": 7.1782,
+   "end_s": 9.8455,
+   "phoneme": "i",
+   "viseme": "I"
+  },
+  {
+   "start_s": 9.8455,
+   "end_s": 11.8909,
+   "phoneme": "a",
+   "viseme": "aa"
+  },
+  {
+   "start_s": 11.8909,
+   "end_s": 12.2909,
+   "phoneme": "-",
+   "viseme": "sil"
+  }
+ ],
+ "notes": [
+  {
+   "start_s": 0.3,
+   "end_s": 1.6636,
+   "f0_hz": 196.0
+  },
+  {
+   "start_s": 1.6636,
+   "end_s": 2.3455,
+   "f0_hz": 213.74
+  },
+  {
+   "start_s": 2.3455,
+   "end_s": 3.0273,
+   "f0_hz": 233.085
+  },
+  {
+   "start_s": 3.0273,
+   "end_s": 4.3909,
+   "f0_hz": 261.629
+  },
+  {
+   "start_s": 4.3909,
+   "end_s": 4.7318,
+   "f0_hz": 233.085
+  },
+  {
+   "start_s": 4.7318,
+   "end_s": 5.0727,
+   "f0_hz": 213.74
+  },
+  {
+   "start_s": 5.0727,
+   "end_s": 6.4364,
+   "f0_hz": 233.085
+  },
+  {
+   "start_s": 7.1182,
+   "end_s": 8.1409,
+   "f0_hz": 293.668
+  },
+  {
+   "start_s": 8.1409,
+   "end_s": 8.4818,
+   "f0_hz": 261.629
+  },
+  {
+   "start_s": 8.4818,
+   "end_s": 9.1636,
+   "f0_hz": 233.085
+  },
+  {
+   "start_s": 9.1636,
+   "end_s": 9.8455,
+   "f0_hz": 213.74
+  },
+  {
+   "start_s": 9.8455,
+   "end_s": 11.8909,
+   "f0_hz": 196.0
+  }
+ ]
+}

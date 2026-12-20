@@ -1,0 +1,193 @@
+{
+  "note": "Copy of personas/*/persona.json and avatar.json. Written by assets/avatars/write_avatar_json.py; do not edit.",
+  "personas": [
+    {
+      "persona": {
+        "schema": "anyspeed.persona/1",
+        "id": "rashed",
+        "name": "Rashed",
+        "style": "Traditional Gulf tarab",
+        "voice_brief": "deep, warm male",
+        "order": 1,
+        "fictional": true
+      },
+      "avatar": {
+        "schema": "anyspeed.persona.avatar/1",
+        "persona_id": "rashed",
+        "model_url": "/models/personas/rashed.glb",
+        "poster_url": "/stage/posters/rashed.webp",
+        "description": "Rashed, a stylised 3D character with a short dark beard, wearing a white thobe, a white ghutra held by a black agal, and a dark bisht edged in gold.",
+        "colors": {
+          "accent": "#C9A24B",
+          "backdrop": "#2A211C",
+          "glow": "#E9C98A"
+        },
+        "expression": {
+          "preset": "composed",
+          "brow_pitch": 0.55,
+          "brow_energy": 0.12,
+          "brow_furrow": 0.3,
+          "eye_wide": 0.15,
+          "eye_squint": 0.25,
+          "lid_drop": 0.55,
+          "head_nod": 0.03,
+          "head_lift": 0.045,
+          "head_sway": 0.035,
+          "head_tilt": 0.03,
+          "sway_hz": 0.16,
+          "blink_every_s": [
+            3.4,
+            5.8
+          ],
+          "idle_smile": 0.15
+        },
+        "source": {
+          "generator": "assets/avatars/rashed.py",
+          "tool": "Blender (headless), procedural geometry",
+          "third_party_assets": []
+        }
+      }
+    },
+    {
+      "persona": {
+        "schema": "anyspeed.persona/1",
+        "id": "layan",
+        "name": "Layan",
+        "style": "Emotional Arabic tarab",
+        "voice_brief": "soft female",
+        "order": 2,
+        "fictional": true
+      },
+      "avatar": {
+        "schema": "anyspeed.persona.avatar/1",
+        "persona_id": "layan",
+        "model_url": "/models/personas/layan.glb",
+        "poster_url": "/stage/posters/layan.webp",
+        "description": "Layan, a stylised 3D character with dark centre-parted hair under a loosely draped cream shawl, wearing an emerald kaftan with gold embroidery and a gold necklace.",
+        "colors": {
+          "accent": "#12735A",
+          "backdrop": "#0E3B30",
+          "glow": "#7FD6B8"
+        },
+        "expression": {
+          "preset": "tender",
+          "brow_pitch": 0.9,
+          "brow_energy": 0.2,
+          "brow_furrow": 0.1,
+          "eye_wide": 0.2,
+          "eye_squint": 0.2,
+          "lid_drop": 0.75,
+          "head_nod": 0.025,
+          "head_lift": 0.05,
+          "head_sway": 0.04,
+          "head_tilt": 0.075,
+          "sway_hz": 0.2,
+          "blink_every_s": [
+            2.8,
+            5.0
+          ],
+          "idle_smile": 0.25
+        },
+        "source": {
+          "generator": "assets/avatars/layan.py",
+          "tool": "Blender (headless), procedural geometry",
+          "third_party_assets": []
+        }
+      }
+    },
+    {
+      "persona": {
+        "schema": "anyspeed.persona/1",
+        "id": "zayn",
+        "name": "Zayn",
+        "style": "Modern pop",
+        "voice_brief": "youthful, energetic male",
+        "order": 3,
+        "fictional": true
+      },
+      "avatar": {
+        "schema": "anyspeed.persona.avatar/1",
+        "persona_id": "zayn",
+        "model_url": "/models/personas/zayn.glb",
+        "poster_url": "/stage/posters/zayn.webp",
+        "description": "Zayn, a stylised 3D character with swept-up dark hair, wearing a cobalt bomber jacket over a white tee and a silver chain.",
+        "colors": {
+          "accent": "#2B59C3",
+          "backdrop": "#16254A",
+          "glow": "#8FB0FF"
+        },
+        "expression": {
+          "preset": "bright",
+          "brow_pitch": 0.6,
+          "brow_energy": 0.3,
+          "brow_furrow": 0.15,
+          "eye_wide": 0.6,
+          "eye_squint": 0.15,
+          "lid_drop": 0.15,
+          "head_nod": 0.065,
+          "head_lift": 0.03,
+          "head_sway": 0.07,
+          "head_tilt": 0.05,
+          "sway_hz": 0.42,
+          "blink_every_s": [
+            2.4,
+            4.4
+          ],
+          "idle_smile": 0.4
+        },
+        "source": {
+          "generator": "assets/avatars/zayn.py",
+          "tool": "Blender (headless), procedural geometry",
+          "third_party_assets": []
+        }
+      }
+    },
+    {
+      "persona": {
+        "schema": "anyspeed.persona/1",
+        "id": "nova",
+        "name": "Nova",
+        "style": "R&B",
+        "voice_brief": "smooth, expressive female",
+        "order": 4,
+        "fictional": true
+      },
+      "avatar": {
+        "schema": "anyspeed.persona.avatar/1",
+        "persona_id": "nova",
+        "model_url": "/models/personas/nova.glb",
+        "poster_url": "/stage/posters/nova.webp",
+        "description": "Nova, a stylised 3D character with a cloud of dark curls and gold hoop earrings, wearing a violet jacket over a black high-neck top and a gold chain.",
+        "colors": {
+          "accent": "#6D4AD6",
+          "backdrop": "#2A1D5C",
+          "glow": "#B9A2FF"
+        },
+        "expression": {
+          "preset": "smooth",
+          "brow_pitch": 0.65,
+          "brow_energy": 0.15,
+          "brow_furrow": 0.2,
+          "eye_wide": 0.25,
+          "eye_squint": 0.45,
+          "lid_drop": 0.45,
+          "head_nod": 0.035,
+          "head_lift": 0.04,
+          "head_sway": 0.06,
+          "head_tilt": 0.08,
+          "sway_hz": 0.28,
+          "blink_every_s": [
+            2.8,
+            5.2
+          ],
+          "idle_smile": 0.3
+        },
+        "source": {
+          "generator": "assets/avatars/nova.py",
+          "tool": "Blender (headless), procedural geometry",
+          "third_party_assets": []
+        }
+      }
+    }
+  ]
+}

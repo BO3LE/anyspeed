@@ -1,0 +1,129 @@
+{
+ "ffmpeg": true,
+ "performances": [
+  {
+   "id": "rashed-hijaz-vocalise",
+   "duration_s": 13.557,
+   "cues": 12,
+   "visemes": [
+    "E",
+    "I",
+    "aa",
+    "sil"
+   ],
+   "audio_bytes": 108897,
+   "codec_lag_ms": 0.0
+  },
+  {
+   "id": "rashed-rast-hum",
+   "duration_s": 10.825,
+   "cues": 12,
+   "visemes": [
+    "O",
+    "aa",
+    "nn",
+    "sil"
+   ],
+   "audio_bytes": 87163,
+   "codec_lag_ms": 0.0
+  },
+  {
+   "id": "layan-bayati-vocalise",
+   "duration_s": 12.291,
+   "cues": 21,
+   "visemes": [
+    "E",
+    "I",
+    "U",
+    "aa",
+    "sil"
+   ],
+   "audio_bytes": 98866,
+   "codec_lag_ms": 0.0
+  },
+  {
+   "id": "layan-nahawand-lullaby",
+   "duration_s": 11.5,
+   "cues": 32,
+   "visemes": [
+    "I",
+    "U",
+    "aa",
+    "sil"
+   ],
+   "audio_bytes": 92596,
+   "codec_lag_ms": 0.0
+  },
+  {
+   "id": "zayn-pop-hook",
+   "duration_s": 10.2,
+   "cues": 41,
+   "visemes": [
+    "DD",
+    "E",
+    "FF",
+    "I",
+    "O",
+    "PP",
+    "U",
+    "aa",
+    "kk",
+    "nn",
+    "sil"
+   ],
+   "audio_bytes": 82148,
+   "codec_lag_ms": 0.0
+  },
+  {
+   "id": "zayn-pop-syllables",
+   "duration_s": 7.129,
+   "cues": 24,
+   "visemes": [
+    "CH",
+    "DD",
+    "FF",
+    "I",
+    "O",
+    "SS",
+    "U",
+    "aa",
+    "kk",
+    "sil"
+   ],
+   "audio_bytes": 57488,
+   "codec_lag_ms": 0.0
+  },
+  {
+   "id": "nova-rnb-run",
+   "duration_s": 11.057,
+   "cues": 10,
+   "visemes": [
+    "E",
+    "I",
+    "O",
+    "U",
+    "aa",
+    "nn",
+    "sil"
+   ],
+   "audio_bytes": 89044,
+   "codec_lag_ms": 0.0
+  },
+  {
+   "id": "nova-rnb-swell",
+   "duration_s": 10.075,
+   "cues": 13,
+   "visemes": [
+    "E",
+    "FF",
+    "O",
+    "SS",
+    "U",
+    "aa",
+    "sil"
+   ],
+   "audio_bytes": 81103,
+   "codec_lag_ms": 0.0
+  }
+ ]
+}

@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { ELEVENLABS_ATTRIBUTION, ORIGINS } from "./contract";
+import { describeOrigin, safeLink, warningsOf } from "./origin";
+
+describe("the origin of a performance", () => {
+  it("has a label and a sentence for every origin", () => {
+    for (const origin of ORIGINS) {
+      const note = describeOrigin({ origin, provider: origin === "live" || origin === "cached" ? "elevenlabs" : origin === "local" ? "local-dsp" : "mock", attribution: null });
+      expect(note.label).toBe(origin.toUpperCase());
+      expect(note.text.length).toBeGreaterThan(10);
+    }
+  });
+
+  it("never lets a local or mock performance pass as a voice conversion", () => {
+    for (const origin of ["local", "mock"] as const) {
+      const note = describeOrigin({ origin, provider: origin === "local" ? "local-dsp" : "mock", attribution: null });
+      expect(note.converted).toBe(false);
+      expect(note.text).toMatch(/not a voice conversion/);
+      expect(note.attribution).toBeNull();
+    }
+  });
+
+  it("credits ElevenLabs on everything it converted, whether or not the manifest remembered to", () => {
+    expect(describeOrigin({ origin: "cached", provider: "elevenlabs", attribution: null }).attribution).toBe(ELEVENLABS_ATTRIBUTION);
+    expect(describeOrigin({ origin: "live", provider: "elevenlabs", attribution: "something else" }).attribution).toBe(ELEVENLABS_ATTRIBUTION);
+  });
+});
+
+describe("the warnings of a performance", () => {
+  it("are empty when the manifest has none, so nothing is shown", () => {
+    expect(warningsOf({})).toEqual([]);
+    expect(warningsOf({ warnings: undefined })).toEqual([]);
+    expect(warningsOf({ warnings: [] })).toEqual([]);
+    expect(warningsOf({ warnings: ["", "   "] })).toEqual([]);
+  });
+
+  it("are shown as written, trimmed, once each", () => {
+    expect(warningsOf({ warnings: ["  The voice service was not used; a local voice was made instead. ", "Pitch correction was skipped.", "Pitch correction was skipped."] })).toEqual([
+      "The voice service was not used; a local voice was made instead.",
+      "Pitch correction was skipped.",
+    ]);
+  });
+
+  it("survive a manifest that was not checked", () => {
+    expect(warningsOf({ warnings: "one sentence" as unknown as string[] })).toEqual([]);
+    expect(warningsOf({ warnings: ["kept", 5 as unknown as string, null as unknown as string] })).toEqual(["kept"]);
+  });
+});
+
+describe("licence links", () => {
+  it("are shown only for ordinary web addresses", () => {
+    expect(safeLink("https://creativecommons.org/publicdomain/zero/1.0/")).toBe("https://creativecommons.org/publicdomain/zero/1.0/");
+    expect(safeLink("javascript:alert(1)")).toBeNull();
+    expect(safeLink("not a link")).toBeNull();
+    expect(safeLink(null)).toBeNull();
+  });
+});

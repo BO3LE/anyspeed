@@ -1,0 +1,36 @@
+{
+  "schema": "anyspeed.persona.avatar/1",
+  "persona_id": "rashed",
+  "model_url": "/models/personas/rashed.glb",
+  "poster_url": "/stage/posters/rashed.webp",
+  "description": "Rashed, a stylised 3D character with a short dark beard, wearing a white thobe, a white ghutra held by a black agal, and a dark bisht edged in gold.",
+  "colors": {
+    "accent": "#C9A24B",
+    "backdrop": "#2A211C",
+    "glow": "#E9C98A"
+  },
+  "expression": {
+    "preset": "composed",
+    "brow_pitch": 0.55,
+    "brow_energy": 0.12,
+    "brow_furrow": 0.3,
+    "eye_wide": 0.15,
+    "eye_squint": 0.25,
+    "lid_drop": 0.55,
+    "head_nod": 0.03,
+    "head_lift": 0.045,
+    "head_sway": 0.035,
+    "head_tilt": 0.03,
+    "sway_hz": 0.16,
+    "blink_every_s": [
+      3.4,
+      5.8
+    ],
+    "idle_smile": 0.15
+  },
+  "source": {
+    "generator": "assets/avatars/rashed.py",
+    "tool": "Blender (headless), procedural geometry",
+    "third_party_assets": []
+  }
+}

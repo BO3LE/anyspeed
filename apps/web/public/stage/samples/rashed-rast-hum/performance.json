@@ -1,0 +1,28 @@
+{
+  "schema": "anyspeed.performance/1",
+  "id": "rashed-rast-hum",
+  "persona_id": "rashed",
+  "maqam_id": "rast",
+  "source": {
+    "kind": "sample",
+    "title": "Hum and vowels on the Rast degrees (synthesised)",
+    "artist": "AnySpeed formant synthesiser",
+    "license": "CC0-1.0",
+    "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "track_id": null,
+    "start_s": 0.0,
+    "duration_s": 10.825
+  },
+  "audio_url": "audio.mp3",
+  "audio_mime": "audio/mpeg",
+  "duration_s": 10.825,
+  "visemes_url": "visemes.json",
+  "expression_url": "expression.json",
+  "pitch_url": null,
+  "origin": "mock",
+  "provider": "mock",
+  "credits_estimated": 0,
+  "credits_charged": 0,
+  "attribution": null,
+  "created_at": "2026-12-19T21:00:00Z"
+}
