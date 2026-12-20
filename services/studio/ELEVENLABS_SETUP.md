@@ -93,8 +93,12 @@ recorded either. So:
 - if that is not enough, the Studio says so in plain words:
   `the API key lacks a permission this call needs (HTTP 403, insufficient_permissions); see ELEVENLABS_SETUP.md`.
   Add **one** permission, try again, and write down here which one was needed;
-- never add a write permission (`voices_write`, `user_write`) or text to speech. The voices are
-  designed on the website by the account holder, not with the key.
+- never add `user_write` or text to speech. The voices can be designed on the website by the
+  account holder (section 5), which needs no extra permission. To design them through the API
+  instead, with `python -m studio.voice_design`, the key also needs `voice_generation` and
+  `voices_write`: see [`docs/ELEVENLABS_RUNBOOK.md`](../../docs/ELEVENLABS_RUNBOOK.md), which is the
+  step-by-step for the first real session (key, account check, voice design, the first 15-second
+  conversion with `python -m studio.trial`, and checking the result's `provenance`).
 
 Two more things the documentation says:
 
@@ -151,7 +155,7 @@ For each persona the brief is in `personas/<id>/voice.json`, under
 
 | Field | Goes into | Limits (documentation) | Ours |
 |---|---|---|---|
-| `prompt` | the voice description | 20 to 1,000 characters | 288, 314, 267 and 246 characters (Rashed, Layan, Zayn, Nova) |
+| `prompt` | the voice description | 20 to 1,000 characters | 348, 314, 267 and 246 characters (Rashed, Layan, Zayn, Nova) |
 | `preview_text` | the text the previews speak | 100 to 1,000 characters | exactly 100 each, the least the service takes |
 
 - **Cost.** One generation returns three previews and is charged once, by the number of

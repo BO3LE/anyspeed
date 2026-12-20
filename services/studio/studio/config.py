@@ -28,8 +28,9 @@ KEY_NAME = "ELEVENLABS_API_KEY"
 # which leaves 8,500 for the Studio; 1,800 of those are the live reserve for the presentation.
 DEFAULT_MONTH_CAP = 8500
 DEFAULT_LIVE_RESERVE = 1800
-# Voice Changer is documented at 1,000 credits per minute on the pricing page and at about 1,200 on
-# the API pricing page (roadmap 3.1). Estimates use the higher figure until a real call measures it.
+# Voice Changer is documented at 1,000 credits per minute on the pricing page (read again on 20 December
+# 2026; the API pricing page now gives $0.12 a minute and no credit figure). Estimates keep the older,
+# higher planning figure of 1,200 until a real call measures it: an estimate errs on the safe side.
 DEFAULT_CREDITS_PER_MINUTE = 1200
 # Documented input limits of the Voice Changer (roadmap 3.1): under 50 MB, up to 5 minutes.
 DEFAULT_MAX_UPLOAD_MB = 50

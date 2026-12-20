@@ -35,6 +35,14 @@ exactly; no recording of a person was used.
 - **Tonic detection** was right on 60 of 68 test vocals, within 7 cents. All eight misses are one
   melody built to be hard: it ends on the fifth, and the engine takes the fifth for the tonic.
   The engine reported all eight as uncertain and none of the 60 it got right.
+- **Real songs were all called uncertain, and the reason was a miscalibrated bar** (section 4.6.1).
+  The fit the engine demanded had been set on test vocals sung within 8 cents of their notes; real
+  singing is looser, so the bar failed on 240 of 244 library excerpts whatever the tonic. The bar
+  now falls with the measured looseness of the notes: on synthetic vocals sung 25 cents out of tune,
+  false alarms fell from 6 of 20 right answers to 1. On the library songs, which here reach the engine
+  as whole mixes (no separation installed), the engine still calls 236 of 244 uncertain, and on
+  those mixes that is the truthful answer: its tonic agrees between two halves of a song only half
+  the time. The tonic can now be chosen by name on the Stage.
 - **Where it loses accuracy.** Wide vibrato, an out-of-tune singer, noise at 10 dB and an 8 kHz
   sample rate brought the share of notes within 15 cents down to as low as 87%, still above the
   bar. A wrong tonic is what breaks the result: given 50 to 200 cents too high, 0% to 42% of the
@@ -310,14 +318,27 @@ degrees 0.5. To that is added up to 0.15 for the share of phrases that end on th
 tonic, the last note of the excerpt counting double. The best (scale, tonic) pair wins, and the
 tonic's octave is the one that puts the middle of the melody about 350 cents above it.
 
-The estimate carries two signs of doubt, and either one adds a warning that names the runner-up:
-a **margin** (its score minus the best score of any other tonic) under 0.05, and a **score**
-under 0.85, which means the melody fits no scale closely wherever the tonic is put. The second
-threshold was set from the test vocals (section 4.6). `maqam.detect_tonic(pitch)` returns the
-contract's `(tonic_hz, source_mode)`.
+Rast, Bayati and Saba have neutral (quarter-tone) degrees. As *source* scales they must beat the
+12-tone scales by 0.03 to be chosen (`QUARTER_TONE_PRIOR`): without that they fitted most 12-tone
+songs best, usually with a twin 50 cents away as the runner-up (section 4.6.1). A melody really
+sung with neutral degrees still wins by far more than that.
+
+The estimate carries three signs of doubt, and each adds a warning that names the runner-up:
+a **margin** (its score minus the best score of any other tonic) under 0.05; a **score** under the
+bar for this singer, which means the melody fits no scale closely wherever the tonic is put; and
+less than **2 s of held notes** to go on. The bar is 0.85 for notes that sit within 10 cents of
+the singer's own pitch grid and falls by 0.008 for every cent of looser singing, to no lower than
+0.70. The looseness (`spread_cents`) is the length-weighted RMS distance of the note centres from
+an equal grid of semitones (quarter tones for a scale with neutral degrees), the grid placed where
+it fits the notes best, so a singer need not be tuned to A = 440 Hz. Until December 2026 the bar
+was a fixed 0.85 (section 4.6.1). `maqam.detect_tonic(pitch)` returns the contract's
+`(tonic_hz, source_mode)`.
 
 A tonic passed as `tonic_hz` replaces the detection everywhere; only the scale is then looked
-for, at that tonic. Any octave of the tonic gives the same result.
+for, at that tonic. Any octave of the tonic gives the same result. `maqam.parse_tonic` reads a
+tonic given by hand as Hz or as a note name (`"D"`, `"Eb"`, `"F#3"`; octave 3 when none is given),
+and the command line takes `--tonic D` as well as `--tonic-hz 146.83`. The Stage offers the twelve
+note names (contract 1.3, `tonic_note`).
 
 ### Step 5. Degree mapping (`maqam/mapping.py`)
 
@@ -594,6 +615,72 @@ time the note was.
   kind, and it has not been tried on a recording. One false alarm appeared among the hard cases:
   the singer 40 cents out of tune was reported as uncertain although the tonic was right.
 
+### 4.6.1 Real songs: why every one was called uncertain, and what changed
+
+Measured with `packages/maqam/scripts/tonic_eval.py` on 20 December 2026, on a Windows laptop; the
+tables are `packages/maqam/results/tonic-before.md` and `tonic-after.md`, both made from the same
+cached pitch curves, so they differ only in the detector.
+
+**Reproduced.** 122 library songs whose licence allows changes and that the Studio's table says are
+sung, two 15-second windows each where the preview allows (244 windows). As the Studio does on
+this machine, where Demucs is not installed, the whole mix went to the engine. Before the change it
+called the tonic uncertain on **240 of 244 windows**. All 240 failed the fit bar of 0.85 (70 were also
+close calls): the
+library's scores were 0.50, 0.68 and 0.79 at the 10th, 50th and 90th percentile.
+
+**Root cause.** The bar was an absolute correlation between the notes' pitch histogram and a scale
+template, set on synthetic vocals whose notes lie within about 8 cents of the scale. The correlation
+falls with the width of the histogram's peaks, and those widen with every source of looseness a real
+recording has: intonation (a singer's notes spread 15 to 30 cents), vibrato centred imperfectly,
+leftover instruments. So a real vocal could fail the bar with its tonic right: on synthetic vocals
+sung 25 cents out of tune, 6 of the 20 right answers were called uncertain. The bar measured how
+clean the recording was, not whether the tonic was right. A second, smaller cause: the quarter-tone
+templates (Rast, Bayati, Saba) are allowed as source scales and fitted a smeared 12-tone histogram
+better than major or minor did: 182 of 244 windows were named a maqam (Hijaz and Nahawand included),
+and the runner-up was often the same scale 50 cents away, which also triggers the margin warning.
+Three other suspects were checked and cleared: the histogram (5-cent bins, octave folding and the
+cents arithmetic are exact, and the tonic test vocals are found within 7 cents), the reference pitch
+(the templates slide continuously, so a song tuned away from A = 440 Hz is no harder), and octave
+errors of the tracker (folded away by construction).
+
+**Fix.** The bar now falls with the measured spread of the notes (section 3, step 4); quarter-tone
+source scales need to win by 0.03; and too little held-note time is a reason to doubt of its own.
+
+**Results on vocals whose tonic is known** (synthetic; "realistic" adds the faults named; the
+accompaniment is a block-chord progression in the melody's key):
+
+| Vocals | n | Right, before → after | Called uncertain though right, before → after | Called sure though wrong, before → after |
+|---|---|---|---|---|
+| clean, major and minor | 48 | 40 → 40 | 0 → 0 | 0 → 0 |
+| clean, sung in a maqam (scale named right 20 → 20) | 20 | 20 → 20 | 0 → 0 | 0 → 0 |
+| sung 25 cents out of tune | 24 | 20 → 20 | 6 → 1 | 0 → 0 |
+| accompaniment leaking in at −20 dB | 24 | 20 → 20 | 0 → 0 | 0 → 0 |
+| out of tune and leaking | 24 | 19 → 19 | 6 → 2 | 1 → 1 |
+| accompaniment at the vocal's level (not separated) | 24 | 5 → 7 | 4 → 4 | 0 → 2 |
+
+Every miss in the first five rows is the melody that ends on its fifth (section 4.6), and every one of
+them is still called uncertain. On the unseparated vocals the detector is mostly wrong before and
+after; there the change bought two right answers and two confident wrong ones.
+
+**Results on the library songs** (no true tonic; whole mixes):
+
+| | Before | After |
+|---|---|---|
+| windows called uncertain | 240 of 244 | 236 of 244 |
+| windows whose source scale was named a maqam | 182 | 150 |
+| songs whose two windows give the same tonic | 60 of 122 | 61 of 122 |
+| agreement with a key read from the mix's spectrum (on the 59 songs where that key is itself stable) | 39 of 118 windows | 41 of 118 |
+
+**What this says, honestly.** On whole mixes the engine is not reliable, before or after: its tonic
+agrees between the two halves of a song about half the time, and with an independent key estimate a
+third of the time (chance is one in twelve). Calling those uncertain is right, and the change
+does not hide it. The reference key is weak too (stable across windows for only 59 of 122 songs), so
+none of the library numbers is an accuracy. What the change fixes is that a correct tonic on a real,
+loosely sung vocal is no longer flagged for being loose. Whether separated vocals now pass as they
+should could not be measured here, because Demucs is not installed on this machine; the synthetic
+"leak −20 dB" row is the stand-in for them. Until it is measured, the manual tonic is the way out:
+the Stage offers the twelve note names.
+
 ### 4.7 Time and memory
 
 One thread each, at 44.1 kHz, on the four acceptance vocals (12.4 to 15.9 s). The four were timed
@@ -641,6 +728,10 @@ Stated plainly, most important first.
    does not rest on its tonic (section 4.6); the engine warned each time, on a threshold set from
    synthetic vocals of the same kind. A 15-second excerpt of a real song can easily be such a
    melody. The manual override is not a convenience; it is part of the method.
+   **On a whole mix (no separation) the detected tonic is close to a guess**: 7 of 24 right on
+   synthetic vocals with accompaniment at their own level, and on library songs it agrees between
+   two halves of a song half the time (section 4.6.1). The engine says so on almost every such song.
+   The confidence bar is calibrated on synthetic vocals; on separated real vocals it is unmeasured.
 4. **The source scale is only named, not understood.** At a given tonic, major and minor lead to
    the same result (section 3, step 5), and a melody in a mode the engine does not know (Dorian,
    pentatonic, blues) is read as the nearest of major, minor and the five maqamat. The naming
@@ -701,6 +792,10 @@ sounds like Bayati".
 What the listener should be asked, on real converted vocals from the Studio and not on the test
 voice (which is a synthetic vowel sound and proves nothing about musical effect):
 
+Samples and a rating form are now in [LISTENING_EVAL.md](LISTENING_EVAL.md): three licence-cleared
+library songs in Rast, Bayati and Hijaz, made with the local voice only. The ratings are still to
+be collected.
+
 1. For each of the five maqamat: is the result recognisable as that maqam, and if not, what is
    missing (the intervals, the resting notes, the phrasing)?
 2. `nominal` against `egyptian` on the same excerpt: which sounds right for Rast's third, for
@@ -758,7 +853,8 @@ result = maqam.retune(vocal, 44100, "rast", pitch=track)   # the contract's one-
 **The tonic override must be in the interface.** Show `result.tonic_hz`, `result.source_mode`
 and `result.tonic_detected`, and show `result.warnings` in full: contract 1.1 gives
 `Performance` and `StudioJob` a `warnings` field, and the maqam warnings belong in it. Let the
-user choose the home note by name; any octave of it works. A wrong tonic sends notes to the wrong
+user choose the home note by name; any octave of it works. (Done in contract 1.3: the Stage's
+tonic list sends `tonic_note`, and the Studio turns it into Hz.) A wrong tonic sends notes to the wrong
 places and `within_15_cents` will not show it: it said 100% with as few as none of the notes right
 (section 4.5). That number must not be presented as "the maqam is right". It means "the notes went
 where the engine sent them".
@@ -877,3 +973,9 @@ seed. It took 131 seconds on four processes. It writes `results/evaluation.md`, 
 quotes, and `results/evaluation.json`, which holds every row including each note that missed.
 `scripts/evaluate.py --quick` is a subset of 14 jobs that runs in under a minute on one thread
 and writes `results/quick.md`.
+
+Section 4.6.1 comes from `scripts/tonic_eval.py --label after` (and `--label before` on the old
+detector), run with the Studio's interpreter because it reads the Studio's licence check and its
+table of sung windows. It keeps the pitch curves in `out/tonic-cache/` (git-ignored); the first run
+took about 15 minutes on three processes, later ones a few seconds. The listening samples come from
+`scripts/listening_samples.py` (about 5 minutes).

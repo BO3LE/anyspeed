@@ -36,6 +36,8 @@ from typing import Sequence
 
 from anyspeed_contracts import MAQAM_IDS, PERSONA_IDS, ContractError, Performance
 
+from .provenance import StudioPerformance
+
 INDEX_SCHEMA = "anyspeed.performance-index/1"
 DEFAULT_ORIGINS = ("live", "cached", "local")
 _PLAIN_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
@@ -145,7 +147,7 @@ def build_pack(performances_dir: Path, out_dir: Path, *, ids: Sequence[str] | No
         try:
             if not _PLAIN_NAME.match(performance_id):
                 raise PackError("not a performance id")
-            performance = Performance.from_dict(json.loads((folder / "performance.json").read_text(encoding="utf-8")))
+            performance = StudioPerformance.from_dict(json.loads((folder / "performance.json").read_text(encoding="utf-8")))
             files = _files_of(performance, with_pitch=with_pitch)
             missing = [name for name in files if not (folder / name).is_file()]
             if missing:

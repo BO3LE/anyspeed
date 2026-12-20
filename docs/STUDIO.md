@@ -764,3 +764,37 @@ Contract 1.2 only adds to 1.1 (`docs/STUDIO_CONTRACT.md` has the exact shapes):
   API on the Free plan. A persona can therefore be converted only with a voice designed in the
   team's own account (section 5 of `services/studio/ELEVENLABS_SETUP.md`), and Free has three
   slots for four personas.
+
+## 15. Ready for the real key: voice design, the first conversion, provenance (20 December 2026)
+
+Checked against the current ElevenLabs documentation (sources in
+[`ELEVENLABS_RUNBOOK.md`](ELEVENLABS_RUNBOOK.md)): `eleven_voice_changer_v2` and
+`voice_changer_mode=singing` exist and are sent as multipart form fields, as the provider already
+did; the output format `mp3_44100_128` is the default; the pricing page gives 1,000 credits a minute
+(the Studio keeps planning with 1,200). No API key exists on this machine and nothing contacted
+ElevenLabs.
+
+- **`python -m studio.voice_design design|save`** designs a persona's voice through the API
+  (`POST /v1/text-to-voice/design`, then `POST /v1/text-to-voice`) and writes the new `voice_id`
+  into `voice.json`. Dry run unless `--yes` or a typed `yes`; Free-plan and ledger checks first;
+  the design call is a ledger row with purpose `voice-design`; previews and `design.json` go to
+  `var/voice-design/<persona>/<time>/`. Rashed's description now says "traditional Gulf tarab" and
+  describes timbre only (348 characters).
+- **`python -m studio.trial`** makes the first 15-second singing performance with the real
+  pipeline and every gate of a Stage request, after a dry run. It picks a CC0, fully sung library
+  track from `singing.json` (020086 today) or takes `--track` / `--upload-id`.
+- **Provenance.** `performance.json`, and so `StudioJob.performance`, carries a Studio field
+  `provenance` (`studio/provenance.py`): `label` is `elevenlabs-live`, `elevenlabs-cached`,
+  `local-dsp` or `mock`, with `provider`, `origin`, `model`, `voice_id`, `mode`, `seed`,
+  `generated_at`, ElevenLabs' `request_id` and `character_cost` headers, `credits_charged`,
+  `cache_key` and `simulated`. The cache keeps the same data in `meta.json`, so a cached result
+  shows the original request id. A result from the localhost test server is `mock` with
+  `simulated: true`. Readers that do not know the field ignore it, so the contract mirrors are
+  unchanged and `studio.pack` copies it into a pack.
+- **The key** is checked end to end by `tests/test_key_redaction.py`: loaded from a `.env` file, it
+  appears only in the `xi-api-key` header, never in the scripts' output, logs, HTTP answers, error
+  messages or any written file.
+
+**Contract change request.** Add `Performance.provenance` (optional, `object | null`, absent before
+1.4) with the shape above to `STUDIO_CONTRACT.md` and both mirrors, so the Stage can type it. Until
+then the Stage can read `performance.provenance?.label` and fall back to `origin`.

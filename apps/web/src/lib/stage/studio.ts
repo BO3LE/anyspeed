@@ -24,6 +24,7 @@ import type {
   StudioPerformanceRequest,
   StudioTrack,
   StudioTrackList,
+  TonicNote,
   TrackSinging,
 } from "./contract";
 import { parsePerformance, type StagePerformance } from "./manifest";
@@ -381,6 +382,8 @@ export interface StudioForm {
   maqamId: MaqamId | null;
   /** Empty: the Studio finds the tonic itself. */
   tonicHz: string;
+  /** Contract 1.3: the tonic chosen by name. When set it is sent in place of `tonicHz`. */
+  tonicNote?: TonicNote | "";
   /** `local` asks for the local voice outright; `auto` lets the Studio choose (a cached conversion, else the local voice). */
   voice: "auto" | "local";
   /** The presenter ticked "spend credits" for this one request. Nothing else ever sets allow_live. */
@@ -424,7 +427,9 @@ export function buildRequest(form: StudioForm): { request: StudioPerformanceRequ
     }
   }
   const request: StudioPerformanceRequest = { persona_id: form.personaId, maqam_id: form.maqamId, source, start_s: start, duration_s: duration };
-  if (form.maqamId !== null) {
+  if (form.maqamId !== null && form.tonicNote) {
+    request.tonic_note = form.tonicNote;
+  } else if (form.maqamId !== null) {
     const tonic = number(form.tonicHz);
     if (Number.isNaN(tonic) || (tonic !== null && (tonic < TONIC_RANGE_HZ[0] || tonic > TONIC_RANGE_HZ[1]))) {
       return { problem: `The tonic is a frequency between ${TONIC_RANGE_HZ[0]} and ${TONIC_RANGE_HZ[1]} Hz, or empty to let the Studio find it.` };

@@ -37,6 +37,13 @@ against a performance:
 2. optional `original_url` on `Performance`: the unchanged excerpt the performance was made from
    (section 3), served like the performance's other files and copied into a demo pack.
 
+**Version 1.3** (20 December 2026) only adds to 1.2: everything written for 1.0 to 1.2 still
+reads and validates. It lets the person at the Stage choose the maqam's tonic by name when the
+engine is unsure of it:
+
+1. optional `tonic_note` on `StudioPerformanceRequest`, one of `TONIC_NOTES` (section 5);
+2. `TONIC_NOTES` and, in Python, `tonic_note_hz(name, octave=3)` in both mirrors.
+
 Both mirrors carry `CONTRACT_VERSION`. A phase picks a new version up by merging the local
 branch `persona/shared-contracts` into its own branch; nothing in 1.1 forces it to do so early.
 
@@ -234,6 +241,16 @@ Added in 1.2:
 - `GET /v1/tracks/{id}/audio` answers `not_found` (404) for an id that is unknown, not eligible,
   or whose file is missing: it serves exactly the tracks the list offers. The id is looked up in
   the track list and never becomes part of a file path.
+
+Added in 1.3:
+
+- `TONIC_NOTES` is `["C", "C#", "D", "Eb", "E", "F", "F#", "G", "Ab", "A", "Bb", "B"]` in both
+  mirrors. `StudioPerformanceRequest.tonic_note` (`TonicNote | null`, optional) names the tonic as one
+  of them; the Studio also accepts the other spelling of a sharp or flat (`Db` for `C#`). It is turned
+  into Hz in octave 3 (A4 = 440 Hz, equal temperament; `tonic_note_hz` in the Python mirror) and
+  then treated exactly like `tonic_hz`: the maqam engine treats every octave of a tonic alike.
+- A request carries `tonic_hz` or `tonic_note`, never both (`bad_request`); an unknown name is
+  `bad_request` too. Neither has any effect without a `maqam_id`.
 
 Pipeline order (roadmap 5.3): cut the excerpt → separate → convert the voice → extract pitch →
 apply the maqam → mix → visemes. Converting before the maqam step means one paid conversion per
