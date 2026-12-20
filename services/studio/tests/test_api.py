@@ -465,7 +465,7 @@ def test_every_error_code_of_the_contract_has_a_status():
 
 # ---------------------------------------------------------------- contract 1.2: the library on the Stage
 
-TRACK_KEYS = {"id", "title", "artist", "genre", "license", "license_url", "duration_s", "audio_url"}
+TRACK_KEYS = {"id", "title", "artist", "genre", "license", "license_url", "duration_s", "audio_url", "singing"}
 
 
 def library_rows() -> tuple[list[dict], list[dict]]:

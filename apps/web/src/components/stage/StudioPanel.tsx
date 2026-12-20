@@ -109,6 +109,12 @@ export function StudioPanel({
   const chosen = song ? excerptWindow(song.duration_s, excerpt.startS, excerpt.lengthS) : null;
   const carryRequest = carry ? sameExcerptFor(carry, persona.id) : null;
 
+  /** Another song opens at the part of its clip with the most singing, where the Studio knows it. */
+  const pickSong = (next: StudioTrack) => {
+    if (next.id !== song?.id && next.singing) setExcerpt((before) => ({ ...before, startS: next.singing?.start_s ?? before.startS }));
+    setSong(next);
+  };
+
   /** Send one request and follow it to the end. */
   const run = async (request: StudioPerformanceRequest) => {
     if (running.current) return;
@@ -253,7 +259,7 @@ export function StudioPanel({
               <Skeleton className="h-64" />
             </div>
           )}
-          {browsing && listed && <TrackBrowser list={listed} selectedId={song?.id ?? null} onSelect={setSong} />}
+          {browsing && listed && <TrackBrowser list={listed} selectedId={song?.id ?? null} onSelect={pickSong} />}
           {kind === "library" && !awaitingList && !browsing && (
             <div className="min-w-0">
               <TrackPicker selectedId={track?.id ?? null} onSelect={setTrack} />
@@ -420,10 +426,16 @@ export function StudioPanel({
           </div>
         )}
         {phase.name === "idle" && last && (
-          <p role="status" data-testid="studio-done" className="text-sm text-ink-soft">
-            Made in <span className="num text-ink">{last.seconds.toFixed(1)} s</span> on this laptop. It is on stage above
-            {last.origin === "local" ? ", made with the local voice" : last.origin === "cached" ? ", from the cache" : last.origin === "live" ? ", converted just now" : ""}.
-          </p>
+          <div className="grid justify-items-start gap-2">
+            <p role="status" data-testid="studio-done" className="text-sm text-ink-soft">
+              Made in <span className="num text-ink">{last.seconds.toFixed(1)} s</span> on this laptop. It is on stage above
+              {last.origin === "local" ? ", made with the local voice" : last.origin === "cached" ? ", from the cache" : last.origin === "live" ? ", converted just now" : ""}.
+            </p>
+            {/* The player and the switch to the original are at the top of this column, a long scroll away. */}
+            <a href="#on-stage" className="btn btn-ghost btn-sm" data-testid="to-player">
+              Go to the player
+            </a>
+          </div>
         )}
       </form>
 

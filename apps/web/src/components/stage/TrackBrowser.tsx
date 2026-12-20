@@ -13,14 +13,15 @@ import { MAX_PREVIEW_SECONDS, type StudioTrack, type StudioTrackList } from "@/l
 import { safeLink } from "@/lib/stage/origin";
 import { claimPlaybackSession } from "@/lib/stage/playback";
 import { STAGE_SOUND } from "@/lib/stage/solo";
-import { EXCERPT_STEP_S, MIN_FORM_SECONDS, excerptLabel, searchTracks, trackAudioUrl, type ExcerptWindow } from "@/lib/stage/studio";
+import { EXCERPT_STEP_S, MIN_FORM_SECONDS, excerptLabel, littleSinging, searchTracks, singingFirst, trackAudioUrl, type ExcerptWindow } from "@/lib/stage/studio";
 
 /** More than this many results are not listed: the search narrows them down. */
 const SHOWN = 40;
 
 export function TrackBrowser({ list, selectedId, onSelect }: { list: StudioTrackList; selectedId: string | null; onSelect: (track: StudioTrack) => void }) {
   const [query, setQuery] = useState("");
-  const found = searchTracks(list.tracks, query);
+  const found = singingFirst(searchTracks(list.tracks, query));
+  const instrumentals = list.tracks.filter(littleSinging).length;
   const shown = found.slice(0, SHOWN);
   const leftOut = Math.max(0, list.total - list.eligible);
 
@@ -32,7 +33,13 @@ export function TrackBrowser({ list, selectedId, onSelect }: { list: StudioTrack
         <input type="search" value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search by song or artist" className="field pl-12" autoComplete="off" data-testid="track-search" />
       </label>
       <p className="text-sm text-ink-soft" data-testid="track-count">
-        <span className="num text-ink">{formatInt(list.eligible)}</span> songs whose licence allows changes.
+        <span className="num text-ink">{formatInt(list.eligible)}</span> songs whose licence allows changes
+        {instrumentals > 0 && (
+          <>
+            , those with singing first. <span className="num">{formatInt(instrumentals)}</span> have little or none
+          </>
+        )}
+        .
         {leftOut > 0 && (
           <>
             {" "}
@@ -64,7 +71,10 @@ export function TrackBrowser({ list, selectedId, onSelect }: { list: StudioTrack
                       {track.genre ? ` · ${track.genre}` : ""}
                     </span>
                   </span>
-                  <span className={`num flex-none text-xs ${selected ? "text-paper/75" : "text-ink-soft"}`}>{track.license}</span>
+                  <span className={`num flex-none text-right text-xs ${selected ? "text-paper/75" : "text-ink-soft"}`}>
+                    {track.license}
+                    {littleSinging(track) && <span className="block">little singing</span>}
+                  </span>
                 </button>
               </li>
             );

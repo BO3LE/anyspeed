@@ -102,4 +102,5 @@ wait_for http://localhost:3000/stage "The website" 90 || exit 1
 echo
 echo "Ready:  http://localhost:3000/stage"
 echo "Keep this window open. Press Ctrl+C here to stop everything."
+echo "Presenting: plug in the charger, keep the lid open, and disconnect AirPods (they can pause the song)."
 wait

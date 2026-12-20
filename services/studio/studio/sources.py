@@ -21,6 +21,7 @@ from anyspeed_contracts import MAX_PREVIEW_SECONDS, Source
 from . import audio, licenses
 from .config import Settings
 from .errors import StudioError
+from .singing import read_table
 
 MIN_EXCERPT_SECONDS = 0.5
 _ID = re.compile(r"^[0-9a-f]{32}$")
@@ -77,7 +78,9 @@ def synthesize_sample(sample_id: str = DEFAULT_SAMPLE) -> np.ndarray:
 class Library:
     """The recognition API's track list, read-only: titles, artists and licences."""
 
-    def __init__(self, tracks_json: Path, audio_dir: Path, extra_allowed: tuple[str, ...] = ()):
+    def __init__(self, tracks_json: Path, audio_dir: Path, extra_allowed: tuple[str, ...] = (), singing: dict[str, dict] | None = None):
+        # Where the singing is in each preview, measured once by ``python -m studio.singing``.
+        self._singing = read_table() if singing is None else singing
         self._tracks_json = Path(tracks_json)
         self._audio_dir = Path(audio_dir)
         self._extra_allowed = extra_allowed
@@ -161,6 +164,7 @@ class Library:
                 "genre": row.get("genre") or None, "license": str(licence.get("name") or licence.get("url")),
                 "license_url": licence.get("url") or None, "duration_s": self._duration(row, path),
                 "audio_url": f"/v1/tracks/{track_id}/audio",
+                "singing": self._singing.get(track_id),
             })
         tracks.sort(key=lambda t: (t["title"].casefold(), (t["artist"] or "").casefold(), t["id"]))
         return tracks, len(rows)

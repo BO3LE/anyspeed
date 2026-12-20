@@ -22,7 +22,9 @@ import {
   excerptWindow,
   parseTrackList,
   sameExcerptFor,
+  littleSinging,
   searchTracks,
+  singingFirst,
   trackAudioUrl,
 } from "./studio";
 
@@ -378,6 +380,20 @@ describe("the library songs the Studio may change (contract 1.2)", () => {
     await expect(studioClient(BASE, fake({}).fetcher).tracks()).rejects.toBeInstanceOf(StudioUnreachableError);
     const broken = fake({ "GET /v1/tracks": () => reply(500, { error: { code: "internal_error", message: "The library could not be read." } }) });
     await expect(studioClient(BASE, broken.fetcher).tracks()).rejects.toMatchObject({ status: 500, message: "The library could not be read." });
+  });
+
+  it("keeps where the singing is, and drops a measurement it cannot read", () => {
+    const singing = { start_s: 6.5, sung: 0.9, share: 0.4 };
+    const read = (value: unknown) => parseTrackList({ tracks: [track({ singing: value })] })?.tracks[0].singing;
+    expect(read(singing)).toEqual(singing);
+    for (const odd of [undefined, null, "yes", {}, { ...singing, start_s: -1 }, { ...singing, sung: 2 }, { ...singing, share: "0.4" }]) expect(read(odd)).toBeNull();
+  });
+
+  it("puts songs with singing first and never calls an unmeasured song an instrumental", () => {
+    const song = (id: string, sung: number | null, share = 0.5) => ({ id, singing: sung === null ? null : { start_s: 0, sung, share } });
+    const songs = [song("hum", 0.9, 0.01), song("sung", 0.9), song("silent", 0), song("unknown", null)];
+    expect(singingFirst(songs).map((s) => s.id)).toEqual(["sung", "unknown", "hum", "silent"]);
+    expect(songs.filter(littleSinging).map((s) => s.id)).toEqual(["hum", "silent"]);
   });
 
   it("leaves out entries it cannot use and never counts fewer songs than it lists", () => {

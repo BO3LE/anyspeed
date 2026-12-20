@@ -432,7 +432,7 @@ export function StageExperience() {
         data-canvas={canvas}
         onPointerMove={onPointerMove}
         onPointerLeave={onPointerLeave}
-        className="on-dark relative isolate aspect-[4/5] overflow-hidden rounded-[2rem] border border-ink bg-ink text-paper shadow-hard sm:aspect-[5/4] lg:sticky lg:top-6 lg:aspect-auto lg:h-[min(44rem,calc(100vh-3rem))]"
+        className="on-dark relative isolate aspect-[4/5] overflow-hidden rounded-[2rem] border border-ink bg-ink text-paper shadow-hard sm:aspect-[5/4] lg:sticky lg:top-[88px] lg:aspect-auto lg:h-[min(44rem,calc(100vh-7rem))]"
       >
         {/* One backdrop per persona, cross-faded, so the stage changes colour with the cast. */}
         {STAGE_PERSONAS.map((p) => (
@@ -517,7 +517,7 @@ export function StageExperience() {
 
         {STUDIO ? (
           <>
-            <section aria-label="Performance" className="card p-5 md:p-6">
+            <section id="on-stage" tabIndex={-1} aria-label="Performance" className="card scroll-mt-[88px] p-5 md:p-6">
               <p className="eyebrow mb-3 text-ink-soft">On stage · {persona.name}</p>
               {status}
               {versions}

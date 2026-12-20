@@ -219,9 +219,13 @@ Added in 1.2:
 
 - `StudioTrack` is `{ "id": string, "title": string, "artist": string | null,
   "genre": string | null, "license": string, "license_url": string | null,
-  "duration_s": number, "audio_url": string }`. `audio_url` is the path
+  "duration_s": number, "audio_url": string, "singing": TrackSinging | null }`. `audio_url` is the path
   `/v1/tracks/{id}/audio`, relative to the Studio's own address. `id` is what a library source
   names as `track_id`.
+- `TrackSinging` is `{ "start_s": number, "sung": number, "share": number }`: the 15 seconds of the
+  preview with the most singing, the part of that time that is sung and the part of its energy that
+  is in the separated voice (both 0..1). Null when the song was not measured. It is a hint for the
+  page, never a reason to refuse a song.
 - `GET /v1/tracks` takes no parameters; the page filters by title and artist itself. A track is
   listed only when its licence allows a changed version (the same check a performance request
   goes through, section 3) **and** its audio file is in the Studio's library audio folder.

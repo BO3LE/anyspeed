@@ -58,7 +58,7 @@ deployed, and needs no key to run: without one it uses its local voice.
 cd services/studio
 python3.11 -m venv .venv
 .venv/bin/pip install -r requirements-dev.txt -e ../../packages/contracts -e ../../packages/maqam -e ../../packages/visemes
-.venv/bin/python -m pytest -q          # 290 tests (3 skipped), no network
+.venv/bin/python -m pytest -q          # 306 tests (3 skipped), no network
 .venv/bin/python -m studio             # http://127.0.0.1:8100
 
 # optional: real vocal separation (a second environment, 810 MB, and 86 MB of weights)

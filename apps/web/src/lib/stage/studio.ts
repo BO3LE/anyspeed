@@ -24,6 +24,7 @@ import type {
   StudioPerformanceRequest,
   StudioTrack,
   StudioTrackList,
+  TrackSinging,
 } from "./contract";
 import { parsePerformance, type StagePerformance } from "./manifest";
 
@@ -141,12 +142,37 @@ export function parseTrackList(value: unknown): StudioTrackList | null {
       license_url: isText(entry.license_url) ? entry.license_url : null,
       duration_s: typeof entry.duration_s === "number" && Number.isFinite(entry.duration_s) && entry.duration_s > 0 ? entry.duration_s : 0,
       audio_url: entry.audio_url,
+      singing: parseSinging(entry.singing),
     });
   }
   const count = (n: unknown, least: number) => (typeof n === "number" && Number.isFinite(n) && n >= least ? Math.round(n) : least);
   const { eligible, total } = value as { eligible?: unknown; total?: unknown };
   const allowed = count(eligible, tracks.length);
   return { tracks, eligible: allowed, total: count(total, allowed) };
+}
+
+/** Below either of these a song counts as having little singing (see `littleSinging`). */
+const LEAST_SUNG = 0.4;
+const LEAST_SHARE = 0.05;
+
+const isShare = (n: unknown): n is number => typeof n === "number" && n >= 0 && n <= 1;
+
+function parseSinging(value: unknown): TrackSinging | null {
+  const found = value as Partial<TrackSinging> | null | undefined;
+  if (!found || typeof found.start_s !== "number" || !Number.isFinite(found.start_s) || found.start_s < 0) return null;
+  return isShare(found.sung) && isShare(found.share) ? { start_s: found.start_s, sung: found.sung, share: found.share } : null;
+}
+
+/**
+ * Whether the Studio measured so little singing in a song that a persona has next to nothing to sing.
+ * A song that was not measured is not called an instrumental.
+ */
+export const littleSinging = (track: Pick<StudioTrack, "singing">): boolean =>
+  track.singing !== null && (track.singing.sung < LEAST_SUNG || track.singing.share < LEAST_SHARE);
+
+/** The songs with singing first, each group in the order it came. */
+export function singingFirst<T extends Pick<StudioTrack, "singing">>(tracks: readonly T[]): T[] {
+  return [...tracks.filter((track) => !littleSinging(track)), ...tracks.filter(littleSinging)];
 }
 
 /**

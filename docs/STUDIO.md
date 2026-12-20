@@ -45,7 +45,7 @@ Also new: a job and a performance may carry `warnings` (left out when there are 
 cd services/studio
 /Applications/anaconda3/envs/anyspeed/bin/python -m venv .venv      # its own virtualenv; never install into the conda env
 .venv/bin/pip install -r requirements-dev.txt -e ../../packages/contracts
-.venv/bin/python -m pytest          # 270 tests pass and 3 are skipped; no network
+.venv/bin/python -m pytest          # 306 tests pass and 3 are skipped; no network
 .venv/bin/python -m studio          # http://127.0.0.1:8100
 ```
 
@@ -736,6 +736,11 @@ Contract 1.2 only adds to 1.1 (`docs/STUDIO_CONTRACT.md` has the exact shapes):
 - **`GET /v1/tracks/{id}/audio`** serves that song's 30-second preview from this laptop, with
   `Range` support, so the original can be heard with the network off. An unknown or refused id,
   and anything that is not an id from the list, is a 404.
+- **`singing`** on each listed song says where its singing is. `python -m studio.singing` separated
+  every eligible preview once on this laptop and wrote the numbers to `studio/singing.json` (no audio
+  is kept). The page lists songs with singing first, marks the others "little singing", and opens a
+  song at its best 15 seconds. Of the 213 songs, 125 have singing and 88 little or none; on 24 songs
+  generated at random earlier, the mark agreed with the Studio's own warning every time. Run it again when the library changes; it only measures new songs.
 - **`original_url`** in a performance manifest names `original.mp3` (or `.wav`) next to it: the
   unchanged excerpt, same start and length, cut before separation. The Stage plays it for the
   comparison with the converted version. Performances made before 1.2 have none. `studio.pack`
@@ -745,6 +750,12 @@ Contract 1.2 only adds to 1.1 (`docs/STUDIO_CONTRACT.md` has the exact shapes):
   requests only, and prints nothing of the key. A key that lacks the permission to read the
   account (`user_read`) cannot pass the Free-plan check, so the Studio will not spend with it;
   listing voices needs `voices_read`. It has been tested against the stand-in server only.
+- **Mix.** The backing is lifted towards 3 dB under the vocal, but never more than 6 dB above its
+  balance in the recording. Without that limit, a song that is only voice and one instrument had the
+  almost silent rest of its separation amplified by up to 51 dB, as noise.
+- **Disconnect AirPods before presenting.** In two rehearsals a song stopped just after it started.
+  The macOS log shows why: the AirPods software had sent a Pause command to whatever was playing.
+  The page shows Play again and a tap carries on.
 - **`scripts/stage-demo.sh`** starts the Studio, the recognition API and the website together and
   stops them on Ctrl+C. `--live` switches ElevenLabs on for that run; a request still needs its
   tick-box and the confirmation.

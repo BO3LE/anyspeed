@@ -262,6 +262,17 @@ export interface StudioTrack {
   duration_s: number;
   /** The preview clip, a path relative to the Studio's address (`/v1/tracks/{id}/audio`). Served from the laptop. */
   audio_url: string;
+  /** Where the singing is in the clip, measured once by the Studio; null when the song was not measured. */
+  singing: TrackSinging | null;
+}
+
+/** The 15 seconds of a preview clip that hold the most singing. */
+export interface TrackSinging {
+  start_s: number;
+  /** The part of those seconds that is sung, 0..1. */
+  sung: number;
+  /** The part of their energy that is in the separated voice, 0..1. */
+  share: number;
 }
 
 export interface StudioTrackList {
